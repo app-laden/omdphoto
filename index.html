@@ -22,6 +22,11 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #ff
 details{background:var(--fl);border-radius:14px;margin-top:12px;padding:0 16px}
 summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
 #neu{position:fixed;inset:auto 14px calc(14px + env(safe-area-inset-bottom));min-height:52px;border:0;border-radius:14px;background:#4cc38a;color:#0c1a13;font:700 17px system-ui}
+dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+dialog::backdrop{background:#000a}dialog h2{font-size:21px;margin:0 0 4px}
+dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px;cursor:pointer}dialog label:has(:checked){background:var(--li)}
+dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}
+dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}dialog button{min-height:50px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700;margin-top:14px}
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>omdphoto</h1><p class="l">Bilder der Kamera ansehen und laden</p>
@@ -33,6 +38,7 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <p class="l">Ansehen, auswählen und teilen, auch ohne Kamera und ohne a-Shell. Beim Öffnen zu a-Shell mini → Kamerabilder gehen und „Öffnen“ antippen.</p>
 <input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Ordner ansehen und teilen</label>
 <input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0 14px;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label>
+<button class="k kn2" id="einst">Einstellungen</button>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
@@ -44,6 +50,7 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
+<li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Fertig?</b> In der Kamera-Ansicht oben „✕ Beenden“ antippen, auf dem iPad geht es auch hier über den Knopf. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
@@ -52,17 +59,32 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <p><b>Datenschutz:</b> Die Bilder gehen direkt von der Kamera auf dieses Gerät. Auch beim Ansehen hier werden sie nicht hochgeladen; weitergegeben wird nur, was du selbst teilst. Diese Seite liegt bei GitHub, das beim Aufruf technische Daten (z. B. die IP-Adresse) verarbeitet.</p>
 <p><b>Haftung:</b> Nutzung auf eigene Gefahr. Bilder auf der Kamera erst löschen, wenn die Kopien geprüft sind.</p>
 <p class="l">Version <span id="v"></span></p></details>
-</main><button id="neu" hidden>Neue Version bereit – antippen</button>
+</main>
+<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
+<p class="l" style="margin:12px 0 0;font-size:15px">In der Kamera-Ansicht gilt das ab dem nächsten „Kamera öffnen“.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
+<script src="exif.js"></script>
+<script>
+'use strict';
+const EXIF_STANDARD=['brennweite','belichtung','blende'];
+function exifFelder(){try{const w=localStorage.getItem('omdphoto-exif');if(w!==null)return Object.keys(EXIF_NAMEN).filter(f=>w.split(',').includes(f))}catch(e){}return EXIF_STANDARD}
+function einstellungen(){const l=document.getElementById('einstl'),an=exifFelder();l.replaceChildren();
+ const text={kamera:'Kameramodell',objektiv:'Objektivmodell',datum:'Aufnahmedatum',uhrzeit:'Uhrzeit der Aufnahme',format:'Dateiformat (JPEG oder JPEG + RAW)'};
+ for(const f of Object.keys(EXIF_NAMEN)){const b=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=an.includes(f);s.textContent=text[f]||EXIF_NAMEN[f];b.append(c,s);l.append(b)}
+ document.getElementById('einstd').showModal()}
+document.getElementById('einst').onclick=einstellungen;
+document.getElementById('einstl').onchange=()=>{try{localStorage.setItem('omdphoto-exif',[...document.querySelectorAll('#einstl :checked')].map(c=>c.value).join(','))}catch(e){}};
+document.getElementById('einstz').onclick=()=>document.getElementById('einstd').close();
+</script>
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.6.2',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.7.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
 const FEHLT='python3 -c "__import__(\'os\').path.exists(__import__(\'sys\').argv[1]) or (print(\'Programm fehlt. Bitte zuerst mit Internet laden.\'), __import__(\'time\').sleep(8))" '+ZIEL;
 const start=document.getElementById('start');
-const frisch=()=>{start.href=link(['python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000),FEHLT,'exit'].join('\n'))};
+const frisch=()=>{start.href=link(['python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(','),FEHLT,'exit'].join('\n'))};
 frisch();start.addEventListener('click',frisch);
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.

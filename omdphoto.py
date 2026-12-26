@@ -17,7 +17,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.6.2"
+VERSION = "0.7.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -655,6 +655,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #gname{font-size:14px;color:#d5dae2;text-align:center}
 #gtext{position:absolute;z-index:3;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;white-space:nowrap}
 #gtext:empty{display:none}
+#gexif{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#gexif div{display:flex;justify-content:space-between;gap:18px}#gexif span{color:#b9c1cd}#gexif b{font-weight:600;text-align:right}#gx[aria-pressed=true]{background:var(--ak);color:#14161a;font-weight:700}
 #gw.an{background:var(--ak);color:#14161a;font-weight:700}
 .t{position:absolute;bottom:38px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px}
 #akt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;min-height:44px;color:var(--ls);font-size:14px}
@@ -678,9 +679,9 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
 <div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
 <footer><div id="info"></div><button id="los" disabled>Laden</button></footer>
-<div id="gross" hidden><div id="gbild"><img id="gimg" alt=""></div><div id="gtext" role="status"></div>
+<div id="gross" hidden><div id="gbild"><img id="gimg" alt=""></div><div id="gtext" role="status"></div><div id="gexif" hidden></div>
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><button class="kn" id="gw">Auswählen</button></div>
-<div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1">1:1</button><button class="kn" id="gn">Weiter ›</button></div></div>
+<div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1">1:1</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
@@ -689,6 +690,73 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
 <script>
 'use strict';
+/*EXIF-ANFANG*/
+// Aufnahmedaten aus JPEG und ORF lesen. Derselbe Text steht auch in omdphoto.py (zwischen den Marken).
+const EXIF_NAMEN = {brennweite: 'Brennweite', belichtung: 'Belichtungszeit', blende: 'Blende', iso: 'ISO', kamera: 'Kamera', objektiv: 'Objektiv', datum: 'Datum', uhrzeit: 'Uhrzeit', format: 'Format'};
+function exifLesen(puffer) {
+  const v = new DataView(puffer), n = v.byteLength, r = {};
+  const txt = (o, l) => { let s = ''; for (let i = 0; i < l && o + i < n; i++) { const c = v.getUint8(o + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
+  let t = 0;
+  if (n < 12) return r;
+  if (v.getUint16(0) === 0xFFD8) {
+    let p = 2; t = -1;
+    while (p + 10 < n && v.getUint8(p) === 0xFF && v.getUint8(p + 1) !== 0xDA) {
+      if (v.getUint8(p + 1) === 0xE1 && txt(p + 4, 4) === 'Exif') { t = p + 10; break; }
+      p += 2 + v.getUint16(p + 2);
+    }
+    if (t < 0) return r;
+  }
+  const ifd = (start, basis, le) => {
+    const m = new Map(); if (start < 0 || start + 2 > n) return m;
+    const z = v.getUint16(start, le);
+    for (let i = 0; i < z && start + 14 + 12 * i <= n; i++) {
+      const o = start + 2 + 12 * i, typ = v.getUint16(o + 2, le), l = v.getUint32(o + 4, le);
+      const g = l * ([0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4][typ] || 1);
+      m.set(v.getUint16(o, le), {typ, l, o: g > 4 ? basis + v.getUint32(o + 8, le) : o + 8, le});
+    }
+    return m;
+  };
+  const zahl = e => { if (!e || e.o + 2 > n) return null; if (e.typ === 3) return v.getUint16(e.o, e.le); if (e.o + 4 > n) return null; if (e.typ === 4 || e.typ === 13) return v.getUint32(e.o, e.le);
+    if ((e.typ === 5 || e.typ === 10) && e.o + 8 <= n) { const b = v.getUint32(e.o + 4, e.le); return b ? v.getUint32(e.o, e.le) / b : null; } return null; };
+  const wort = e => e ? txt(e.o, e.l) : '';
+  const le = v.getUint16(t) === 0x4949, a = ifd(t + v.getUint32(t + 4, le), t, le);
+  const zeiger = zahl(a.get(0x8769)), x = zeiger ? ifd(t + zeiger, t, le) : new Map();
+  r.kamera = wort(a.get(0x110)); r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
+  r.wann = wort(x.get(0x9003)) || wort(a.get(0x132)); r.objektiv = wort(x.get(0xA434));
+  const mk = x.get(0x927C);
+  if (!r.objektiv && mk) {   // Objektivname in den Herstellerangaben von Olympus / OM System
+    const kopf = txt(mk.o, 10), weit = kopf === 'OM SYSTEM' ? 16 : kopf === 'OLYMPUS' ? 12 : 0;
+    if (weit && mk.o + weit < n) {
+      const ml = v.getUint16(mk.o + weit - 4) === 0x4949, q = ifd(mk.o + weit, mk.o, ml).get(0x2010);
+      if (q) r.objektiv = wort(ifd(q.typ === 7 ? q.o : mk.o + zahl(q), mk.o, ml).get(0x203));
+    }
+  }
+  return r;
+}
+function exifWert(feld, r, arten) {
+  const de = (z, s) => z.toLocaleString('de-DE', {maximumFractionDigits: s, useGrouping: false}), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
+  switch (feld) {
+    case 'brennweite': return r.mm ? de(r.mm, 1) + ' mm' : '–';
+    case 'belichtung': return r.t ? (r.t < .3 ? '1/' + Math.round(1 / r.t) : de(r.t, 1)) + ' s' : '–';
+    case 'blende': return r.f ? 'f/' + de(r.f, 1) : '–';
+    case 'iso': return r.iso ? String(r.iso) : '–';
+    case 'kamera': return r.kamera || '–';
+    case 'objektiv': return r.objektiv || '–';
+    case 'datum': return w ? w[3] + '.' + w[2] + '.' + w[1] : '–';
+    case 'uhrzeit': return w ? w[4] : '–';
+    case 'format': return arten.includes('film') ? 'Video' : arten.includes('jpg') ? (arten.includes('raw') ? 'JPEG + RAW' : 'JPEG') : 'RAW';
+  }
+}
+function exifZeigen(kasten, felder, r, arten) {
+  kasten.replaceChildren();
+  if (!felder.length) { kasten.textContent = 'In den Einstellungen ist nichts ausgewählt.'; return; }
+  for (const f of felder) {
+    const z = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = EXIF_NAMEN[f]; b.textContent = exifWert(f, r, arten); z.append(a, b); kasten.append(z);
+  }
+}
+/*EXIF-ENDE*/
+const EXIF_FELDER='__EXIF__'.split(',').filter(f=>EXIF_NAMEN[f]);
 const $=i=>document.getElementById(i);
 let ziel='ordner',gefragt=false,st=null,artM='markiert',beendet=false,gruppen=[],sicht='alle',art='jpg',wahl=new Set(),offen=-1,job=null,verbunden=false,liest=false,lief=false,schluss='';
 try{ziel=localStorage.getItem('kb-ziel')||ziel;art=localStorage.getItem('kb-art')||art}catch(e){}
@@ -833,7 +901,14 @@ async function einszu(x,y){if(k>1.01){k=1;setzen();return}const i=offen;await or
 function auf(i){const v=sichtbar();if(i<0||i>=v.length)return;offen=i;const g=v[i];$('gross').hidden=false;document.body.style.overflow='hidden';
  k=1;cx=cy=.5;orig=0;lade=0;$('gtext').textContent='';I.style.visibility='hidden';I.onload=()=>{I.style.visibility='';setzen()};I.src=url('gross',g);
  $('gname').textContent=g.s.split('/').pop()+(g.sterne?' '+'★'.repeat(g.sterne):'')+' · '+g.zeit.slice(0,5)+' · '+(i+1)+' von '+v.length;
- $('gv').disabled=i===0;$('gn').disabled=i===v.length-1;zeigen();if(v[i+1])new Image().src=url('gross',v[i+1])}
+ $('gv').disabled=i===0;$('gn').disabled=i===v.length-1;zeigen();if(v[i+1])new Image().src=url('gross',v[i+1]);exif()}
+let exifAn=false;const exifDaten=new Map();try{exifAn=localStorage.getItem('kb-exif')==='1'}catch(e){}
+async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribute('aria-pressed',exifAn);K.hidden=!exifAn;if(!g||!exifAn)return;
+ const b=bildvon(g),arten=g.d.map(x=>x.art);let r=exifDaten.get(b.path);
+ if(!r&&b.art!=='film'){K.textContent='Wird gelesen …';try{const a=await fetch('/kopf?p='+encodeURIComponent(b.path));if(!a.ok)throw 0;r=exifLesen(await a.arrayBuffer());exifDaten.set(b.path,r)}
+  catch(e){if(sichtbar()[offen]===g)K.textContent='Aufnahmedaten nicht lesbar.';return}}
+ if(sichtbar()[offen]===g&&exifAn)exifZeigen(K,EXIF_FELDER,r||{},arten)}
+$('gx').onclick=()=>{exifAn=!exifAn;try{localStorage.setItem('kb-exif',exifAn?'1':'0')}catch(e){}exif()};
 function zu(){$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(sicht==='stern')malen()}
 $('gzu').onclick=zu;$('gv').onclick=()=>auf(offen-1);$('gn').onclick=()=>auf(offen+1);$('gw').onclick=()=>um(sichtbar()[offen]);
 $('g1').onclick=()=>einszu(G.clientWidth/2,G.clientHeight/2);
@@ -881,7 +956,7 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden({}, code=403)
         u = urlsplit(self.path)
         if u.path == "/":
-            return self.senden(SEITE.encode(), "text/html; charset=utf-8")
+            return self.senden(SEITE.replace("__EXIF__", EXIF).encode(), "text/html; charset=utf-8")
         if u.path == "/api/status":
             if self.headers.get("X-Kamerabilder") != "1":   # Abfrage der Oberflaeche
                 kontakt[0] = time.time()
@@ -893,6 +968,17 @@ class Seite(BaseHTTPRequestHandler):
                 return self.senden({"fehler": str(e)})
         if u.path == "/api/sterne":
             return self.senden({k: v if k != "werte" else dict(v) for k, v in sterne.items()})
+        if u.path == "/kopf":   # Dateianfang fuer die Aufnahmedaten
+            b = bilder.get(parse_qs(u.query).get("p", [""])[0])
+            if b:
+                try:
+                    da, datei = vorhanden(b)
+                    if da:
+                        with open(datei, "rb") as f:
+                            return self.senden(f.read(262144), "application/octet-stream")
+                    return self.senden(hol_kopf(b, 262144), "application/octet-stream")
+                except (KeineKamera, KameraFehler, OSError):
+                    return self.senden({}, code=502)
         if u.path in ("/klein", "/gross", "/original"):
             p = parse_qs(u.query).get("p", [""])[0]
             if PFAD.match(p):
@@ -924,6 +1010,11 @@ class Seite(BaseHTTPRequestHandler):
 
 
 ende = threading.Event()
+# Welche Aufnahmedaten gezeigt werden, stellt die Startseite ein und gibt es im Link mit (exif=...).
+EXIF = "brennweite,belichtung,blende"
+for _a in sys.argv[1:]:
+    if re.match(r"^exif=[a-z,]*$", _a):
+        EXIF = _a[5:]
 kontakt = [time.time()]   # letzte Meldung der Oberflaeche
 RUHE = int(os.environ.get("RUHE", "120"))
 ADRESSE = "http://localhost:%d" % PORT

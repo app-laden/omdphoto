@@ -40,17 +40,19 @@ h.innerHTML = `<style>
 #vn{font-size:14px;color:#d5dae2;text-align:center}
 #vt{position:absolute;z-index:3;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
 #vt:empty{display:none}
+#vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
+#ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
-<div class="kopf"><h1>Geladene Bilder</h1><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><h1>Geladene Bilder</h1><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <button class="kn" id="galle">Alle auswählen</button></div>
 <div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="haupt" id="gteil">Teilen …</button></div>
-<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div>
+<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
-<div class="l unten"><button class="kn" id="vz">‹ Zurück</button><button class="kn" id="v1">1:1</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm">Weiter ›</button></div></div>`;
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
@@ -205,7 +207,7 @@ async function auf(i) {
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
   if (g.klein) I.src = g.klein; else I.removeAttribute('src');
   const film = g.d.find(x => x.art === 'film'), da = () => sichtbar()[offen] === g && !$('voll').hidden;
-  $('v1').hidden = !!film;
+  $('v1').hidden = !!film; exif();
   if (film) { adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g); } catch (e) { q = null; }
   if (!da()) return;
@@ -214,6 +216,21 @@ async function auf(i) {
   try { await n.decode(); } catch (e) { URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
   if (!da()) { URL.revokeObjectURL(u); return; }
   adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
+// ---- Aufnahmedaten ----
+let exifAn = false; const exifDaten = new WeakMap();
+try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
+async function exif() {
+  const g = sichtbar()[offen], K = $('vx'); $('ve').setAttribute('aria-pressed', exifAn); K.hidden = !exifAn; if (!g || !exifAn) return;
+  const x = g.d.find(q => q.art === 'jpg') || g.d.find(q => q.art === 'raw');
+  if (x && !exifDaten.has(g)) {
+    K.textContent = 'Wird gelesen …';
+    try { exifDaten.set(g, exifLesen(await x.f.slice(0, 262144).arrayBuffer())); }
+    catch (e) { if (sichtbar()[offen] === g) K.textContent = 'Aufnahmedaten nicht lesbar.'; return; }
+  }
+  if (sichtbar()[offen] === g && exifAn) exifZeigen(K, exifFelder(), exifDaten.get(g) || {}, g.d.map(q => q.art));
+}
+$('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
+$('geinst').onclick = () => einstellungen();
 function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);

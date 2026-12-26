@@ -1,6 +1,6 @@
-const VERSION = '0.6.2';
+const VERSION = '0.7.0';
 const CACHE = 'omdphoto-cache-' + VERSION;
-const DATEIEN = ['./', 'index.html', 'galerie.js', 'manifest.webmanifest', 'symbol-180.png', 'symbol-192.png', 'symbol-512.png'];
+const DATEIEN = ['./', 'index.html', 'galerie.js', 'exif.js', 'manifest.webmanifest', 'symbol-180.png', 'symbol-192.png', 'symbol-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c =>
   Promise.all(DATEIEN.map(async d => {
     const r = await fetch(new Request(d, { cache: 'reload' }));
