@@ -22,6 +22,8 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #ff
 details{background:var(--fl);border-radius:14px;margin-top:12px;padding:0 16px}
 summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padding-left:22px}li{margin:6px 0}
 #neu{position:fixed;inset:auto 14px calc(14px + env(safe-area-inset-bottom));min-height:52px;border:0;border-radius:14px;background:#4cc38a;color:#0c1a13;font:700 17px system-ui}
+section{background:var(--fl);border-radius:18px;padding:18px 18px 14px;margin:18px 0}section h2{font-size:21px;margin:0 0 6px}section p{margin:0}section .start{min-height:62px;font-size:19px;margin:14px 0 10px;cursor:pointer}section .k{margin:12px 0 4px}.klein{font-size:15px}
+input[type=file]:focus-visible+label{outline:3px solid #fff;outline-offset:3px}
 dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
 dialog::backdrop{background:#000a}dialog h2{font-size:21px;margin:0 0 4px}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px;cursor:pointer}dialog label:has(:checked){background:var(--li)}
@@ -29,15 +31,16 @@ dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}dialog button{min-height:50px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700;margin-top:14px}
 [hidden]{display:none!important}
 </style></head><body><main>
-<h1>omdphoto</h1><p class="l">Bilder der Kamera ansehen und laden</p>
-<p>Zuerst an der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p>
+<h1>omdphoto</h1>
+<section><h2>Bilder von der Kamera laden</h2>
+<p class="l">Für Kameras von OM System und Olympus. Zuerst an der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p>
 <a class="start" id="start" href="#">Kamera öffnen</a>
-<p class="l">Fragt das Gerät, ob a-Shell mini geöffnet werden darf: „Öffnen“.</p>
-<a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a>
-<h2 style="font-size:20px;margin:26px 0 4px">Geladene Bilder</h2>
-<p class="l">Ansehen, auswählen und teilen, auch ohne Kamera und ohne a-Shell. Beim Öffnen zu a-Shell mini → Kamerabilder gehen und „Öffnen“ antippen.</p>
-<input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Ordner ansehen und teilen</label>
-<input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0 14px;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label>
+<p class="l klein">Fragt das Gerät, ob a-Shell mini geöffnet werden darf: „Öffnen“.</p>
+<a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a></section>
+<section><h2>Bilder in einem Verzeichnis ansehen</h2>
+<p class="l">Ansehen, sortieren, Sterne vergeben und teilen. Geht mit jedem Ordner der Dateien-App, auch mit Netzlaufwerken. Bilder von der Kamera liegen unter a-Shell mini → Kamerabilder.</p>
+<input type="file" id="ordner" webkitdirectory multiple><label class="start" for="ordner">Verzeichnis öffnen</label>
+<input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label></section>
 <button class="k kn2" id="einst">Einstellungen</button>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
@@ -46,7 +49,8 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p></details>
 <details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
-<li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Unter „Geladene Bilder“ den Ordner öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
+<li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Unter „Bilder in einem Verzeichnis ansehen“ den Ordner öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
+<li><b>Sterne:</b> Im Vollbild unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Die App merkt sich die Sterne auf diesem Gerät. Die Originaldatei bleibt unverändert, weil iPad und iPhone das nicht erlauben. Beim Teilen stehen die Sterne in der geteilten Kopie.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
@@ -78,7 +82,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.7.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.8.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

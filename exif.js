@@ -28,7 +28,8 @@ function exifLesen(puffer) {
   const wort = e => e ? txt(e.o, e.l) : '';
   const le = v.getUint16(t) === 0x4949, a = ifd(t + v.getUint32(t + 4, le), t, le);
   const zeiger = zahl(a.get(0x8769)), x = zeiger ? ifd(t + zeiger, t, le) : new Map();
-  r.kamera = wort(a.get(0x110)); r.dreh = zahl(a.get(0x112)); r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
+  r.kamera = wort(a.get(0x110)); r.dreh = zahl(a.get(0x112));
+  const st = a.get(0x4746); if (st && st.typ === 3 && st.o + 2 <= n) { r.sterne = zahl(st); r.sterneOrt = st.o; r.le = le; } r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
   r.wann = wort(x.get(0x9003)) || wort(a.get(0x132)); r.objektiv = wort(x.get(0xA434));
   const mk = x.get(0x927C);
   if (!r.objektiv && mk) {   // Objektivname in den Herstellerangaben von Olympus / OM System

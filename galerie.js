@@ -24,6 +24,11 @@ h.innerHTML = `<style>
 #gal .w{position:absolute;top:0;right:0;width:48px;height:48px;display:grid;place-items:center}
 #gal .w i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0007;font:700 15px/22px system-ui;text-align:center;color:transparent}
 #gal .an .w i{background:var(--ak);border-color:var(--ak);color:#14161a}
+#gal select{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 10px;max-width:100%}
+#gal .st{position:absolute;bottom:36px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px;pointer-events:none}#gal .st:empty{display:none}
+#gal .zeile{display:flex;justify-content:center;gap:2px}#gal .zeile button{width:46px;height:46px;font-size:27px;line-height:46px;color:#8b94a3}#gal .zeile button.an{color:#ffd34d}
+#vsterne{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:2;background:#0009;border-radius:14px;transition:opacity .15s}#voll.pur #vsterne{opacity:0;pointer-events:none}
+#gsterne{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;background:var(--li);border-radius:14px;padding:8px 12px;text-align:center;font-size:14px;box-shadow:0 6px 24px #0008}
 #gal .u{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;font-size:13px;color:var(--ls)}
 #gal .fuss{position:fixed;inset:auto 0 0;z-index:3;background:var(--fl);border-top:1px solid var(--li);display:flex;align-items:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 #gal .fuss span{flex:1;font-size:14px;color:var(--ls)}
@@ -38,19 +43,22 @@ h.innerHTML = `<style>
 #vf img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #voll video{position:absolute;inset:80px 0;width:100%;height:calc(100% - 160px);z-index:1}
 #vn{font-size:14px;color:#d5dae2;text-align:center}
-#vt{position:absolute;z-index:3;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
+#vt{position:absolute;z-index:3;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
 #vt:empty{display:none}
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 0;min-width:0}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
-<div class="kopf"><h1>Geladene Bilder</h1><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><h1>Bilder</h1><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
+<select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
+<select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
 <button class="kn" id="galle">Alle auswählen</button></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="haupt" id="gteil">Teilen …</button></div>
-<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
+<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
 <div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
@@ -59,7 +67,93 @@ const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4
 let gruppen = [], art = 'jpg', wahl = new Set(), offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
-const sichtbar = () => gruppen.filter(g => dateien(g).length);
+let liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', veraltet = false;
+try { const w = localStorage.getItem('omdphoto-sort'); if (/^(datum|name)-(auf|ab)$/.test(w)) sort = w; } catch (e) {}
+const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wird
+const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
+function ordnen() {
+  const [was, wie] = sort.split('-'), v = wie === 'ab' ? -1 : 1;
+  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab));
+  liste.sort((a, b) => v * (was === 'name' ? nachName(a, b) : (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.zeit && b.zeit && a.zeit !== b.zeit ? (a.zeit < b.zeit ? -1 : 1) : nachName(a, b))));
+}
+
+// ---- Sterne ----
+// Safari darf Originale nicht aendern. Darum merkt sich die App die Sterne und schreibt sie in die geteilte Kopie.
+let merkliste = {};
+try { merkliste = JSON.parse(localStorage.getItem('omdphoto-sterne')) || {}; } catch (e) {}
+const schluessel = x => x.f.name + '|' + x.f.size;
+const gemerkt = g => { for (const x of g.d) if (schluessel(x) in merkliste) return merkliste[schluessel(x)]; return null; };
+const latein = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
+const bytes = s => Uint8Array.from(s, c => c.charCodeAt(0));
+const XMP = 'http://ns.adobe.com/xap/1.0/\0', RATING = /(xmp:Rating\s*(?:=\s*["']|>)\s*)(-?\d)/;
+function teileVon(b) {   // JPEG-Abschnitte bis zum Bild: [Kennung, Anfang, Ende]
+  const l = []; let p = 2;
+  while (p + 4 < b.length && b[p] === 0xFF && b[p + 1] !== 0xDA) { const n = p + 2 + b[p + 2] * 256 + b[p + 3]; if (n > b.length) break; l.push([b[p + 1], p, n]); p = n; }
+  return l;
+}
+function sterneAus(b, r) { const m = latein(b).match(RATING); return Math.min(5, Math.max(0, r.sterne || 0, m ? +m[2] : 0)); }
+// Kopf mit neuer Bewertung; null = in dieser Datei ist kein Platz dafuer (manche ORF)
+function kopfMit(b, r, n) {
+  b = b.slice(); let ok = false;
+  if (r.sterneOrt !== undefined) { new DataView(b.buffer).setUint16(r.sterneOrt, n, r.le); ok = true; }
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return ok ? b : null;
+  const teile = teileVon(b), x = teile.find(t => t[0] === 0xE1 && latein(b.subarray(t[1] + 4, t[1] + 4 + XMP.length)) === XMP);
+  let von, nach, t;
+  if (x) {
+    t = latein(b.subarray(x[1] + 4, x[2])); [, von, nach] = x;
+    if (RATING.test(t)) t = t.replace(RATING, '$1' + n);
+    else {
+      const d = t.match(/<rdf:Description[^>]*?(?=\/?>)/); if (!d) return ok ? b : null;
+      t = t.replace(d[0], () => d[0] + (/xmlns:xmp=/.test(d[0]) ? '' : ' xmlns:xmp="http://ns.adobe.com/xap/1.0/"') + ' xmp:Rating="' + n + '"');
+    }
+  } else {
+    const exif = teile.find(q => q[0] === 0xE1), jfif = teile.find(q => q[0] === 0xE0); von = nach = exif ? exif[2] : jfif ? jfif[2] : 2;
+    t = XMP + '<?xpacket begin="\xEF\xBB\xBF" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="' + n + '"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  }
+  if (t.length > 65500) return ok ? b : null;
+  const neu = bytes('\xFF\xE1' + String.fromCharCode((t.length + 2) >> 8, (t.length + 2) & 255) + t), aus = new Uint8Array(b.length - (nach - von) + neu.length);
+  aus.set(b.subarray(0, von)); aus.set(neu, von); aus.set(b.subarray(nach), von + neu.length);
+  return aus;
+}
+const lesen = async f => new Uint8Array(await f.slice(0, 262144).arrayBuffer());
+const haupt = g => g.d.find(q => q.art === 'jpg') || g.d.find(q => q.art === 'raw');
+// Kopf lesen: Aufnahmezeit und Sterne. Ergebnis bleibt an der Gruppe.
+const kopf = g => g.gelesen || (g.gelesen = (async () => {
+  const x = haupt(g); if (!x) { g.sterne = gemerkt(g) || 0; return {}; }
+  const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
+  if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
+  g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
+  return r;
+})().catch(e => { g.gelesen = null; throw e; }));
+// Kopien mit den vergebenen Sternen vorbereiten, damit Teilen sofort aus dem Tipp heraus geht
+async function vorbereiten(g) {
+  const n = g.sterne || 0; if (g.kopieFuer === n) return;
+  for (const x of g.d) {
+    if (x.art === 'film') continue;
+    const b = await lesen(x.f), r = exifLesen(b.buffer);
+    x.neu = null; x.ohne = false; if (sterneAus(b, r) === n) continue;
+    const k = kopfMit(b, r, n); if (k) x.neu = new File([k, x.f.slice(b.length)], x.f.name, {type: x.f.type, lastModified: x.f.lastModified}); else x.ohne = true;
+  }
+  if ((g.sterne || 0) === n) g.kopieFuer = n; else return vorbereiten(g);
+}
+const bereit = g => gemerkt(g) === null || g.kopieFuer === (g.sterne || 0) || g.kaputt;
+function vorsorgen(l) { l.filter(g => !bereit(g)).reduce((p, g) => p.then(() => kopf(g)).then(() => vorbereiten(g)).catch(() => { g.kaputt = true; }), Promise.resolve()).then(zeigen); }
+async function bewerten(l, n) {
+  for (const g of l) { g.sterne = n; g.kopieFuer = undefined; g.kaputt = false; for (const x of g.d) merkliste[schluessel(x)] = n; }
+  try { localStorage.setItem('omdphoto-sterne', JSON.stringify(merkliste)); } catch (e) { meldung = 'Sterne konnten nicht gespeichert werden.'; }
+  if (ab) veraltet = true;
+  zeigen(); vorsorgen(l);
+}
+function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.textContent = '★'; b.setAttribute('aria-label', i + (i === 1 ? ' Stern' : ' Sterne')); b.onclick = () => tun(i); z.append(b); } }
+// Fuer Sortierung nach Aufnahme und fuer den Sterne-Filter alle Koepfe lesen (3 gleichzeitig)
+async function alleLesen() {
+  const n = ++lauf, l = gruppen.filter(g => !g.fertig); let i = 0, da = 0; if (!l.length) return;
+  const arbeit = async () => { while (i < l.length && n === lauf && !h.hidden) { const g = l[i++]; try { await kopf(g); } catch (e) {} g.fertig = true; da++; if (da % 5 === 0) { stand = 'Aufnahmedaten werden gelesen: ' + da + ' von ' + l.length; if (offen < 0) zeigen(); } } };
+  stand = 'Aufnahmedaten werden gelesen …'; zeigen(); await Promise.all([arbeit(), arbeit(), arbeit()]);
+  if (n !== lauf || h.hidden) return; stand = '';
+  if (offen < 0) neuOrdnen(); else veraltet = true;
+}
+function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(); h.scrollTop = y; }
 const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : t; };
 
 function einlesen(liste) {
@@ -74,11 +168,12 @@ function einlesen(liste) {
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
   for (const g of gruppen) if (g.klein) URL.revokeObjectURL(g.klein);
-  gruppen = [...m.values()].sort((a, b) => (b.tag + b.name).localeCompare(a.tag + a.name));
-  wahl.clear(); meldung = '';
+  gruppen = [...m.values()];
+  wahl.clear(); meldung = ''; stand = ''; lauf++; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
+  for (const g of gruppen) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
   art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden'; h.scrollTop = 0;
-  malen();
+  malen(); if (sort.startsWith('datum')) alleLesen();
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
@@ -124,6 +219,7 @@ async function bild(g) {
 let kette = Promise.resolve();
 const klein = g => g.klein ? Promise.resolve(g.klein) : kette = kette.then(async () => {
   if (g.klein || h.hidden || !gruppen.includes(g)) return g.klein;
+  kopf(g).then(() => marke(g)).catch(() => {});
   const {blob} = await bild(g);
   if (!blob) return null;
   const u = URL.createObjectURL(blob), i = new Image();
@@ -139,8 +235,10 @@ const klein = g => g.klein ? Promise.resolve(g.klein) : kette = kette.then(async
   return g.klein;
 }).catch(() => null);
 
+const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne || 0); };
 let blick;
 function malen() {
+  ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
   if (blick) blick.disconnect();
   blick = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) {
@@ -149,10 +247,11 @@ function malen() {
   } }, {root: h, rootMargin: '400px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
-    p.textContent = gruppen.length ? 'Keine passenden Bilder. Oben auf „Alles“ umschalten.' : 'In dieser Auswahl sind keine Bilder. Bitte in der Dateien-Auswahl zu a-Shell mini → Kamerabilder gehen und „Öffnen“ antippen.'; r.append(p); }
+    p.textContent = gruppen.length ? (ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
   let tag = null, gr;
   v.forEach((g, i) => {
-    if (g.tag !== tag) {
+    if (nurName) { if (!gr) { gr = document.createElement('div'); gr.className = 'gr'; gr.style.marginTop = '14px'; r.append(gr); } }
+    else if (g.tag !== tag) {
       tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
       k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag auswählen';
       b.onclick = () => umschalten(sichtbar().filter(q => q.tag === t));
@@ -162,25 +261,31 @@ function malen() {
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; o.textContent = '…'; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
     w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' auswählen'); w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
-    e.append(o, w, u); gr.append(e); blick.observe(o);
+    g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
+    e.append(o, w, g.stern, u); gr.append(e); blick.observe(o);
   });
   zeigen();
 }
-function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); }
+function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); if (!an) vorsorgen(l); }
 const gewaehlt = () => sichtbar().filter(g => wahl.has(g.s));
 function zeigen() {
   for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.querySelector('.w').setAttribute('aria-pressed', an); }
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
   $('galle').textContent = v.length && w.length === v.length ? 'Auswahl aufheben' : 'Alle auswählen'; $('galle').disabled = !v.length;
-  $('gteil').disabled = !d.length;
-  $('ginfo').textContent = meldung || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
-  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen'; }
+  const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : 'Teilen …';
+  $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
+  const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
+  [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
+  $('ginfo').textContent = meldung || stand || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
+  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen';
+    [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
+    $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
 // Direkt aus dem Tipp aufrufen: iOS erlaubt den Teilen-Dialog nur als Antwort darauf.
 function teilen(d, sagen) {
-  const files = d.map(x => x.f);
+  const files = d.map(x => x.neu || x.f), ohne = d.some(x => x.ohne);
   if (!navigator.share || !navigator.canShare || !navigator.canShare({files})) { sagen('Teilen geht hier nicht. Bitte die Seite in Safari oder über das Symbol auf dem Home-Bildschirm öffnen.'); return; }
-  sagen('');
+  sagen(ohne ? 'Hinweis: Im RAW lassen sich die Sterne nicht speichern, nur im JPEG.' : '');
   navigator.share({files}).catch(e => {
     if (e.name === 'AbortError') return;
     sagen(e.name === 'InvalidStateError' ? 'Der Teilen-Dialog ist noch offen.' : 'Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen oder den Ordner neu wählen.');
@@ -190,7 +295,13 @@ $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = 
 $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
 $('galle').onclick = () => umschalten(sichtbar());
 $('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
-$('gzurueck').onclick = () => { h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
+$('gsort').onchange = e => { sort = e.target.value; try { localStorage.setItem('omdphoto-sort', sort); } catch (x) {} meldung = ''; malen(); h.scrollTop = 0; if (sort.startsWith('datum')) alleLesen(); };
+$('gfilter').onchange = e => { ab = +e.target.value; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
+sternzeile($('vsterne'), n => { const g = sichtbar()[offen]; bewerten([g], g.sterne === n ? 0 : n); });
+sternzeile($('gsterne').querySelector('.zeile'), n => { bewerten(gewaehlt(), n); $('gsterne').hidden = true; });
+$('gkeine').onclick = () => { bewerten(gewaehlt(), 0); $('gsterne').hidden = true; };
+$('gstern').onclick = () => { $('gsterne').hidden = !$('gsterne').hidden; };
+$('gzurueck').onclick = () => { lauf++; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
 
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), start = null, tipp = 0, tippzeit = 0;
@@ -218,7 +329,7 @@ async function auf(i) {
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
   if (g.klein) I.src = g.klein; else I.removeAttribute('src');
   const film = g.d.find(x => x.art === 'film'), da = () => sichtbar()[offen] === g && !$('voll').hidden;
-  $('v1').hidden = !!film; exif();
+  $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
   if (film) { adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g); } catch (e) { q = null; }
   if (!da()) return;
@@ -228,21 +339,17 @@ async function auf(i) {
   if (!da()) { URL.revokeObjectURL(u); return; }
   adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
 // ---- Aufnahmedaten ----
-let exifAn = false; const exifDaten = new WeakMap();
+let exifAn = false;
 try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
 async function exif() {
   const g = sichtbar()[offen], K = $('vx'); $('ve').setAttribute('aria-pressed', exifAn); K.hidden = !exifAn; if (!g || !exifAn) return;
-  const x = g.d.find(q => q.art === 'jpg') || g.d.find(q => q.art === 'raw');
-  if (x && !exifDaten.has(g)) {
-    K.textContent = 'Wird gelesen …';
-    try { exifDaten.set(g, exifLesen(await x.f.slice(0, 262144).arrayBuffer())); }
-    catch (e) { if (sichtbar()[offen] === g) K.textContent = 'Aufnahmedaten nicht lesbar.'; return; }
-  }
-  if (sichtbar()[offen] === g && exifAn) exifZeigen(K, exifFelder(), exifDaten.get(g) || {}, g.d.map(q => q.art));
+  let r; K.textContent = 'Wird gelesen …';
+  try { r = await kopf(g); } catch (e) { if (sichtbar()[offen] === g) K.textContent = 'Aufnahmedaten nicht lesbar.'; return; }
+  if (sichtbar()[offen] === g && exifAn) exifZeigen(K, exifFelder(), r, g.d.map(q => q.art));
 }
 $('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
 $('geinst').onclick = () => einstellungen();
-function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); }
+function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
@@ -262,6 +369,6 @@ const hoch = e => {
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
-addEventListener('keydown', e => { if (offen < 0) return; if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+addEventListener('keydown', e => { if (offen < 0) return; if (/^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
 for (const i of ['ordner', 'einzeln']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) einlesen(l); };
 })();
