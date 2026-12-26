@@ -65,7 +65,7 @@ h.innerHTML = `<style>
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 @media(max-width:480px){#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
-<div class="kopf"><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
@@ -197,7 +197,7 @@ async function alleLesen() {
     const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); } };
   stand = [0, l.length, '']; balken(); await Promise.all([arbeit(), arbeit(), arbeit(), arbeit()]);
   if (n !== lauf || h.hidden) return; stand = ''; balken();
-  if (offen < 0) neuOrdnen(); else veraltet = true;
+  if (offen >= 0) veraltet = true; else if (sort.startsWith('datum') || ab) neuOrdnen();
 }
 // Fortschritt: erst Aufnahmedaten aller Bilder, sonst die sichtbaren Vorschaubilder
 let balkenBild = 0, kommt = false, nummer = 0;
@@ -205,10 +205,12 @@ function balken() {
   if (balkenBild) return;
   balkenBild = requestAnimationFrame(() => {
     balkenBild = 0; const k = $('gbar'), alle = [...blickfeld], da = alle.filter(g => g.o && g.o.fertig).length; let text = '', teil = 0;
-    if (stand) { text = 'Aufnahmedaten werden gelesen: ' + stand[0] + ' von ' + stand[1] + stand[2]; teil = stand[0] / stand[1]; }
-    else if (kommt) text = LOKAL ? 'Ordner wird durchsucht: ' + gruppen.length.toLocaleString('de-DE') + ' Bilder gefunden' : 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
+    const wert = n => n.toLocaleString('de-DE');
+    if (LOKAL && (stand || kommt) && gruppen.length) { const n = gruppen.filter(g => g.fertig).length; text = kommt ? 'Verzeichnis wird durchsucht: ' + wert(gruppen.length) + ' Bilder gefunden' + (stand ? ', ' + wert(n) + ' geladen' : '') : wert(n) + ' von ' + wert(gruppen.length) + ' Bildern geladen' + stand[2]; teil = stand ? n / gruppen.length : 0; }
+    else if (stand) { text = 'Aufnahmedaten werden gelesen: ' + wert(stand[0]) + ' von ' + wert(stand[1]) + stand[2]; teil = stand[0] / stand[1]; }
+    else if (kommt) text = LOKAL ? 'Verzeichnis wird geöffnet …' : 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
     else if (da < alle.length) { text = 'Vorschaubilder werden geladen: ' + da + ' von ' + alle.length; teil = da / alle.length; }
-    k.hidden = !text; k.classList.toggle('offen', !stand && kommt); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
+    k.hidden = !text; k.classList.toggle('offen', kommt && (LOKAL || !stand)); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
   });
 }
 function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(gezeichnet); h.scrollTop = y; }
@@ -239,7 +241,7 @@ function einlesen(neue, dazu, still) {
   if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden';
   if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
-  if (sort.startsWith('datum') || ab) alleLesen(); balken();
+  if (LOKAL || sort.startsWith('datum') || ab) alleLesen(); balken();
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
@@ -498,24 +500,30 @@ addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
-  $('gzurueck').onclick = async () => { if (offenGesamt && !eilig) {   // auf das Schreiben warten, solange es vorangeht; ein zweiter Tipp beendet sofort
-      eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
-      while (offenGesamt && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } if (aus) return; }
-    } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gheim').hidden = false;
+  const abwarten = async () => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
+    if (!offenGesamt || eilig) return; eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
+    while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
+  };
+  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
+  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
     foto = ''; meldung = a ? a.fertig.length + (a.fertig.length === 1 ? ' Datei' : ' Dateien') + ' in der Fotos-App.' + (a.fehler.length ? ' ' + a.fehler.slice(0, 3).join(' · ') : '') : 'Das Programm antwortet nicht.'; zeigen();
   };
   (async () => {   // Ordner schrittweise uebernehmen, waehrend Python noch sucht
-    let ab = 0, erst = true, pause = 150; kommt = true;
+    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = true;
+    for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art); $('gsort').value = sort;
+    const p = document.createElement('p'); p.id = 'gwarte'; p.style.cssText = 'margin:40px 0;text-align:center;color:var(--ls)'; p.textContent = 'Verzeichnis wird geöffnet. Die ersten Bilder erscheinen gleich.'; $('gin').append(p); balken();
+    const spaet = setTimeout(() => { p.textContent = 'Das Laufwerk antwortet langsam. Bitte noch etwas Geduld.'; }, 8000);
     while (!aus) {
       let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
-      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
       if (a.fertig && ab >= a.anzahl) break;
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
-    kommt = false; if (erst) einlesen([]); balken();
+    kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
   })();
   setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 10000);
   return;

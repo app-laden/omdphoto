@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.11.1"
+VERSION = "0.12.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -729,7 +729,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #frage>div{width:100%;max-width:420px}#frage h2{font-size:24px;margin:0 0 8px}#frage p{color:var(--ls);margin:0 0 20px}
 #frage button{display:block;width:100%;min-height:60px;margin-top:12px;border-radius:14px;background:var(--fl);font-size:18px;font-weight:600}
 #frage .haupt{background:var(--ak);color:#14161a}
-@media(max-width:480px){h1{font-size:16px}header{gap:8px 6px}header .kn{padding:0 9px;font-size:15px}.seg button{padding:0 9px;font-size:15px}.tag h2{font-size:15px}#gross .kn{padding:0 11px;font-size:15px}}
+@media(max-width:480px){h1{font-size:16px}header{gap:8px 6px}header .kn{padding:0 9px;font-size:15px}header h1{order:-1;flex:1 0 100%}.seg button{padding:0 9px;font-size:15px}.tag h2{font-size:15px}#gross .kn{padding:0 11px;font-size:15px}}
 #ende{color:var(--rt);box-shadow:inset 0 0 0 1px var(--rt)}#fende{color:var(--rt)}
 #dlg{position:fixed;inset:0;z-index:15;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}
 #dlg>div{width:100%;max-width:460px;background:var(--fl);border-radius:18px;padding:20px}
@@ -740,7 +740,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #dlg .z{display:flex;gap:10px}#dlg .z button{flex:1;min-height:50px;border-radius:12px;background:var(--li);font-weight:600}
 #dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
 </style></head><body>
-<header><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
+<header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
 <div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
@@ -749,7 +749,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><button class="kn" id="gw">Auswählen</button></div>
 <div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1">1:1</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
-<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fende">✕ Beenden</button></div></div>
+<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
 <fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small>Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
@@ -855,6 +855,7 @@ async function einlesen(){
 function fragen(){const n=gruppen.filter(g=>g.markiert).length,k=$('fk').children;
  $('fh').textContent=$('titel').textContent.split(' · ')[1]+' ist verbunden';$('fp').textContent='Was möchtest du sehen?';
  k[0].textContent='Markierte Bilder ('+n+')';k[0].disabled=!n;k[0].className=n?'haupt':'';k[0].style.opacity=n?1:.45;k[2].textContent='Alle Bilder ('+gruppen.length+')';k[2].className=n?'':'haupt';$('fk').hidden=false}
+$('heim').onclick=$('fheim').onclick=()=>{beendet=true;location.href='/'};
 $('fende').onclick=()=>$('ende').click();
 $('fk').onclick=e=>{const v=e.target.dataset.v;if(!v)return;gefragt=true;$('frage').hidden=true;zurSicht(v)};
 function zurSicht(v){sicht=v;schluss='';if(v==='stern'&&!st)sterneholen();malen()}
@@ -949,7 +950,7 @@ $('fsicht').onclick=e=>{const v=e.target.dataset.v;if(v)zurSicht(v)};
 $('fart').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sicht==='markiert')artM=v;else{art=v;try{localStorage.setItem('kb-art',v)}catch(x){}}schluss='';malen()};
 $('neu').onclick=()=>{schluss='';st=null;einlesen()};
 $('ende').onclick=async()=>{if(job&&job.laeuft&&!confirm('Es wird noch geladen. Trotzdem beenden?'))return;
- beendet=true;try{await api('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden. Geladene Bilder ansehen und teilen: omdphoto auf dem Home-Bildschirm öffnen.</p>'};
+ beendet=true;try{await api('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let k=1,cx=.5,cy=.5,orig=0,lade=0,finger=new Map(),start=null,tipp=0,tippzeit=0;
 const G=$('gbild'),I=$('gimg');
@@ -1079,7 +1080,7 @@ h.innerHTML = `<style>
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 @media(max-width:480px){#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
-<div class="kopf"><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
@@ -1211,7 +1212,7 @@ async function alleLesen() {
     const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); } };
   stand = [0, l.length, '']; balken(); await Promise.all([arbeit(), arbeit(), arbeit(), arbeit()]);
   if (n !== lauf || h.hidden) return; stand = ''; balken();
-  if (offen < 0) neuOrdnen(); else veraltet = true;
+  if (offen >= 0) veraltet = true; else if (sort.startsWith('datum') || ab) neuOrdnen();
 }
 // Fortschritt: erst Aufnahmedaten aller Bilder, sonst die sichtbaren Vorschaubilder
 let balkenBild = 0, kommt = false, nummer = 0;
@@ -1219,10 +1220,12 @@ function balken() {
   if (balkenBild) return;
   balkenBild = requestAnimationFrame(() => {
     balkenBild = 0; const k = $('gbar'), alle = [...blickfeld], da = alle.filter(g => g.o && g.o.fertig).length; let text = '', teil = 0;
-    if (stand) { text = 'Aufnahmedaten werden gelesen: ' + stand[0] + ' von ' + stand[1] + stand[2]; teil = stand[0] / stand[1]; }
-    else if (kommt) text = LOKAL ? 'Ordner wird durchsucht: ' + gruppen.length.toLocaleString('de-DE') + ' Bilder gefunden' : 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
+    const wert = n => n.toLocaleString('de-DE');
+    if (LOKAL && (stand || kommt) && gruppen.length) { const n = gruppen.filter(g => g.fertig).length; text = kommt ? 'Verzeichnis wird durchsucht: ' + wert(gruppen.length) + ' Bilder gefunden' + (stand ? ', ' + wert(n) + ' geladen' : '') : wert(n) + ' von ' + wert(gruppen.length) + ' Bildern geladen' + stand[2]; teil = stand ? n / gruppen.length : 0; }
+    else if (stand) { text = 'Aufnahmedaten werden gelesen: ' + wert(stand[0]) + ' von ' + wert(stand[1]) + stand[2]; teil = stand[0] / stand[1]; }
+    else if (kommt) text = LOKAL ? 'Verzeichnis wird geöffnet …' : 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
     else if (da < alle.length) { text = 'Vorschaubilder werden geladen: ' + da + ' von ' + alle.length; teil = da / alle.length; }
-    k.hidden = !text; k.classList.toggle('offen', !stand && kommt); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
+    k.hidden = !text; k.classList.toggle('offen', kommt && (LOKAL || !stand)); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
   });
 }
 function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(gezeichnet); h.scrollTop = y; }
@@ -1253,7 +1256,7 @@ function einlesen(neue, dazu, still) {
   if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden';
   if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
-  if (sort.startsWith('datum') || ab) alleLesen(); balken();
+  if (LOKAL || sort.startsWith('datum') || ab) alleLesen(); balken();
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
@@ -1512,24 +1515,30 @@ addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
-  $('gzurueck').onclick = async () => { if (offenGesamt && !eilig) {   // auf das Schreiben warten, solange es vorangeht; ein zweiter Tipp beendet sofort
-      eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
-      while (offenGesamt && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } if (aus) return; }
-    } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gheim').hidden = false;
+  const abwarten = async () => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
+    if (!offenGesamt || eilig) return; eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
+    while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
+  };
+  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
+  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
     foto = ''; meldung = a ? a.fertig.length + (a.fertig.length === 1 ? ' Datei' : ' Dateien') + ' in der Fotos-App.' + (a.fehler.length ? ' ' + a.fehler.slice(0, 3).join(' · ') : '') : 'Das Programm antwortet nicht.'; zeigen();
   };
   (async () => {   // Ordner schrittweise uebernehmen, waehrend Python noch sucht
-    let ab = 0, erst = true, pause = 150; kommt = true;
+    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = true;
+    for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art); $('gsort').value = sort;
+    const p = document.createElement('p'); p.id = 'gwarte'; p.style.cssText = 'margin:40px 0;text-align:center;color:var(--ls)'; p.textContent = 'Verzeichnis wird geöffnet. Die ersten Bilder erscheinen gleich.'; $('gin').append(p); balken();
+    const spaet = setTimeout(() => { p.textContent = 'Das Laufwerk antwortet langsam. Bitte noch etwas Geduld.'; }, 8000);
     while (!aus) {
       let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
-      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
       if (a.fertig && ab >= a.anzahl) break;
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
-    kommt = false; if (erst) einlesen([]); balken();
+    kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
   })();
   setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 10000);
   return;
@@ -1560,10 +1569,77 @@ MEDIEN = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "orf": "application/octet-s
           "mov": "video/quicktime", "mp4": "video/mp4"}
 STERNE_DATEI = os.path.join(ZIEL, ".sterne.json")
 STERNE_AN = "sterne=0" not in sys.argv[1:]
-ordner = {"wurzel": None, "liste": [], "index": {}, "fertig": False}
+
+
+def neuer_ordner(wurzel):
+    return {"wurzel": wurzel, "liste": [], "index": {}, "fertig": wurzel is None}
+
+
+ordner = neuer_ordner(None)
+lage = {"phase": "", "text": "", "seit": 0}   # Stand der Ordnerauswahl fuer die Uebersicht
+auftraege = []   # Befehle, die nur der Hauptfaden an a-Shell geben darf
+EINST_DATEI = os.path.join(ZIEL, ".einstellungen.json")
+EINST_FELDER = ("brennweite", "belichtung", "blende", "iso", "kamera", "objektiv", "datum", "uhrzeit", "format")
 
 
 SCHREIBEN = "schreiben=1" in sys.argv[1:] and STERNE_AN   # Sterne in die Originale, nur auf Wunsch
+
+
+def einstellungen_setzen(d):
+    global EXIF, STERNE_AN, SCHREIBEN
+    EXIF = ",".join(f for f in EINST_FELDER if f in str(d.get("felder", EXIF)).split(","))
+    STERNE_AN = d.get("sterne", STERNE_AN) is True
+    SCHREIBEN = STERNE_AN and d.get("schreiben", SCHREIBEN) is True
+
+
+def einstellungen_lesen():
+    """Eigene Datei geht vor; beim ersten Start gelten die Angaben der Startseite."""
+    try:
+        with open(EINST_DATEI, encoding="utf-8") as f:
+            einstellungen_setzen(json.load(f))
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def einstellungen_merken(d):
+    einstellungen_setzen(d)
+    os.makedirs(ZIEL, exist_ok=True)
+    with open(EINST_DATEI + ".neu", "w", encoding="utf-8") as f:
+        json.dump({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN}, f)
+    os.replace(EINST_DATEI + ".neu", EINST_DATEI)
+
+
+def ordner_oeffnen(wurzel):
+    global ordner
+    ordner = neuer_ordner(os.path.abspath(wurzel))
+    threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
+
+
+def waehlen(art):
+    """Laeuft im Hauptfaden: Dateien-Auswahl von a-Shell zeigen oder zum gemerkten Ordner springen."""
+    eigen = os.path.dirname(os.path.abspath(__file__))
+    try:
+        os.system("cd")
+        os.chdir(eigen)
+        vorher = os.path.realpath(os.getcwd())
+        os.system("pickFolder" if art == "neu" else "jump omdphoto")
+        wo = os.getcwd()
+        if os.path.realpath(wo) == vorher or not os.path.isdir(wo):
+            lage.update(phase="aus", text="" if art == "neu" else
+                        "Das zuletzt geöffnete Verzeichnis ist nicht erreichbar. Ist das Netzlaufwerk verbunden? Sonst bitte neu auswählen.")
+            return
+        if art == "neu":
+            os.system("deletemark omdphoto")
+            os.system("bookmark omdphoto")
+        ordner_oeffnen(wo)
+        lage.update(phase="bereit", text="")
+    except Exception as e:
+        lage.update(phase="aus", text="Das Verzeichnis ließ sich nicht öffnen: %s" % e)
+    finally:   # nicht auf dem Laufwerk stehen bleiben, falls es verschwindet
+        os.system("cd")
+        os.chdir(eigen)
+
+
 XMP_KOPF = b"http://ns.adobe.com/xap/1.0/\0"
 XMP_WERT = re.compile(rb"(xmp:Rating\s*(?:=\s*[\"']|>)\s*)(-?\d)")
 
@@ -1755,9 +1831,9 @@ def nebeneinander(f, werte):
     return ergebnis
 
 
-def ordner_suchen():
+def ordner_suchen(ordner):
     """Dateien schrittweise sammeln, neueste Ordnernamen zuerst. Nur lesen."""
-    wurzel = ordner["wurzel"]
+    alle, wurzel = globals(), ordner["wurzel"]
     name = os.path.basename(wurzel.rstrip("/")) or "Ordner"
 
     def eintrag(e):
@@ -1768,7 +1844,7 @@ def ordner_suchen():
             return None
     offen = [wurzel]
     try:
-        while offen and not ende.is_set():
+        while offen and not ende.is_set() and alle["ordner"] is ordner:
             d = offen.pop()
             dateien, unter = [], []
             try:
@@ -1785,7 +1861,7 @@ def ordner_suchen():
             offen += sorted(unter)
             dateien.sort(key=lambda e: e.name, reverse=True)
             for i in range(0, len(dateien), 200):
-                if ende.is_set():
+                if ende.is_set() or alle["ordner"] is not ordner:   # beendet oder anderer Ordner gewaehlt
                     return
                 # RAW und JPEG eines Bildes bleiben im selben Abruf: erst sammeln, dann auf einmal anhaengen
                 neu = [x for x in nebeneinander(eintrag, dateien[i:i + 200]) if x]
@@ -1793,6 +1869,58 @@ def ordner_suchen():
                 ordner["liste"] += [x[0] for x in neu]
     finally:
         ordner["fertig"] = True
+
+
+UEBERSICHT = r"""<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>omdphoto</title>
+<style>:root{--bg:#14161a;--fl:#20242b;--li:#343a44;--tx:#f1f3f6;--ls:#a4adba;--ak:#ff9f2e;--rt:#ff6b5e}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:600px;margin:0 auto}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:26px;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ende{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl);color:var(--rt);box-shadow:inset 0 0 0 1px var(--rt)}
+section{background:var(--fl);border-radius:18px;padding:18px;margin:16px 0}h2{font-size:20px;margin:0 0 4px}p{margin:0;color:var(--ls)}
+.g,.k{display:block;width:100%;border-radius:14px;font-weight:700;margin-top:12px}.g{min-height:62px;font-size:19px;background:var(--ak);color:#14161a}.k{min-height:50px;background:var(--li)}
+#meld{margin:16px 0 0;padding:14px;border-radius:12px;background:var(--fl);border-left:4px solid var(--rt);color:var(--tx)}#meld:empty,#lauf:empty{display:none}#lauf{margin-top:14px}
+#warte{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px}#warte>div{width:100%;max-width:420px}#warte i{display:block;height:6px;border-radius:3px;background:var(--li);margin:10px 0 14px;overflow:hidden}
+#warte b{display:block;height:100%;width:30%;background:var(--ak);border-radius:3px;animation:l 1.5s linear infinite}@keyframes l{from{transform:translateX(-100%)}to{transform:translateX(330%)}}
+dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#000a}
+dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px}dialog label:has(:checked){background:var(--li)}dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}dialog p{margin:6px 0 12px;font-size:15px}
+[hidden]{display:none!important}</style></head><body><main>
+<header><h1>omdphoto</h1><button id="ende">✕ Beenden</button></header><div id="meld" role="alert"></div><p id="lauf" role="status"></p>
+<section><h2>Bilder von der Kamera laden</h2><p>An der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p><button class="g" id="kamera">Kamera öffnen</button></section>
+<section><h2>Bilder in einem Verzeichnis ansehen</h2><p>Ordner der Dateien-App und Netzlaufwerke.</p><button class="g" id="neu">Verzeichnis öffnen</button><button class="k" id="letzter">Zuletzt geöffnetes Verzeichnis</button><button class="k" id="eigene">Von der Kamera geladene Bilder</button></section>
+<button class="k" id="einst" style="background:var(--fl)">Einstellungen</button><p style="text-align:center;margin-top:14px;font-size:14px">Version __VERSION__</p></main>
+<div id="warte" role="status" hidden><div><h2 id="wt"></h2><i><b></b></i><p id="wp"></p><button class="k" id="wzu" hidden>Zurück zur Übersicht</button></div></div>
+<dialog id="dlg"><h2>Einstellungen</h2><label><input type="checkbox" id="es"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label><input type="checkbox" id="eo"><span>Sterne in die Originaldateien schreiben</span></label><p>Auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p>Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="ef"></div><button class="g" id="ez">Fertig</button></dialog>
+<script>
+'use strict';
+const E=__EINST__,$=i=>document.getElementById(i),ruf=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
+let aus=false,wartet=0;
+const NAMEN={brennweite:'Brennweite',belichtung:'Belichtungszeit',blende:'Blende',iso:'ISO',kamera:'Kameramodell',objektiv:'Objektivmodell',datum:'Aufnahmedatum',uhrzeit:'Uhrzeit der Aufnahme',format:'Dateiformat (JPEG oder JPEG + RAW)'};
+for(const f in NAMEN){const l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=E.felder.split(',').includes(f);s.textContent=NAMEN[f];l.append(c,s);$('ef').append(l)}
+$('es').checked=E.sterne;$('eo').checked=E.schreiben;$('eo').disabled=!E.sterne;
+$('dlg').onchange=()=>{$('eo').disabled=!$('es').checked;ruf('/api/einstellungen',{felder:[...$('ef').querySelectorAll(':checked')].map(c=>c.value).join(','),sterne:$('es').checked,schreiben:$('es').checked&&$('eo').checked}).catch(()=>weg())};
+$('einst').onclick=()=>$('dlg').showModal();$('ez').onclick=()=>$('dlg').close();
+const weg=()=>{$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.';$('warte').hidden=true;wartet=0};
+$('kamera').onclick=()=>{location.href='/kamera'};
+const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …','']};
+for(const a in T)$(a).onclick=async()=>{$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
+async function schau(a){
+ while(wartet&&!aus){let l;try{l=await ruf('/api/lage')}catch(e){weg();return}
+  if(l.phase==='bereit'){$('wt').textContent='Verzeichnis wird geöffnet …';$('wp').textContent='';location.href='/ordner';return}
+  if(l.phase==='aus'){$('warte').hidden=true;wartet=0;$('meld').textContent=l.text;return}
+  if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a==='neu'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite „Verzeichnis direkt öffnen“ nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
+  await new Promise(f=>setTimeout(f,300))}}
+$('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
+$('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
+(async()=>{while(!aus){try{const j=await ruf('/api/status');if(aus)break;$('lauf').textContent=j.laeuft?'Es wird noch geladen: '+j.nr+' von '+j.anzahl+'. Die Anzeige findest du unter „Kamera öffnen“.':''}catch(e){if(!aus)weg()}await new Promise(f=>setTimeout(f,3000))}})();
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+</script></body></html>"""
+
+
+def uebersicht_seite():
+    e = json.dumps({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN})
+    return UEBERSICHT.replace("__EINST__", e, 1).replace("__VERSION__", VERSION, 1)
 
 
 def galerie_seite():
@@ -1873,12 +2001,10 @@ class Seite(BaseHTTPRequestHandler):
 
     def ordner_get(self, u):
         q = parse_qs(u.query)
-        if u.path == "/":
+        if u.path == "/ordner":
+            if not ordner["wurzel"]:
+                return self.senden(uebersicht_seite().encode(), "text/html; charset=utf-8")
             return self.senden(galerie_seite().encode(), "text/html; charset=utf-8")
-        if u.path == "/api/status":
-            if self.headers.get("X-Kamerabilder") != "1":
-                kontakt[0] = time.time()
-            return self.senden(job)
         if u.path == "/api/dateien":
             kontakt[0] = time.time()
             fertig = ordner["fertig"]   # vor der Laenge lesen, sonst koennten Eintraege fehlen
@@ -1918,9 +2044,14 @@ class Seite(BaseHTTPRequestHandler):
         if not self.erlaubt():
             return self.senden({}, code=403)
         u = urlsplit(self.path)
-        if ordner["wurzel"]:
+        if u.path in ("/ordner", "/api/dateien", "/datei"):
             return self.ordner_get(u)
         if u.path == "/":
+            return self.senden(uebersicht_seite().encode(), "text/html; charset=utf-8")
+        if u.path == "/api/lage":
+            kontakt[0] = time.time()
+            return self.senden(lage)
+        if u.path == "/kamera":
             return self.senden(SEITE.replace("__EXIF__", EXIF).encode(), "text/html; charset=utf-8")
         if u.path == "/api/status":
             if self.headers.get("X-Kamerabilder") != "1":   # Abfrage der Oberflaeche
@@ -1957,6 +2088,22 @@ class Seite(BaseHTTPRequestHandler):
         if not self.erlaubt() or self.headers.get("X-Kamerabilder") != "1":
             return self.senden({}, code=403)
         daten = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if self.path == "/api/waehlen":
+            art = daten.get("art")
+            if art == "eigene":
+                if os.path.isdir(ZIEL):
+                    ordner_oeffnen(ZIEL)
+                    lage.update(phase="bereit", text="")
+                else:
+                    lage.update(phase="aus", text="Es sind noch keine Bilder von der Kamera geladen.")
+            elif art in ("neu", "letzter"):
+                if lage["phase"] != "waehlt":
+                    lage.update(phase="waehlt", text="", seit=time.time())
+                    auftraege.append(art)
+            return self.senden({"ok": True})
+        if self.path == "/api/einstellungen":
+            einstellungen_merken(daten)
+            return self.senden({"ok": True})
         if self.path == "/api/merken":
             sterne_merken(daten)
             return self.senden({"ok": True})
@@ -1983,6 +2130,8 @@ class Seite(BaseHTTPRequestHandler):
             job["abbruch"] = True
             self.senden({"ok": True})
             ende.set()
+            if lage["phase"] == "waehlt":   # Hauptfaden wartet auf a-Shell: Anschluss hier freigeben
+                threading.Thread(target=zumachen, args=(aktuell[0],), daemon=True).start()
             return
         if self.path == "/api/abbruch":
             job["abbruch"] = True
@@ -2009,8 +2158,12 @@ def eigener(pfad, daten=None):
         return json.loads(r.read())
 
 
+aktuell = [None]   # laufender Server
+
+
 def neuer_server():
     s = ThreadingHTTPServer(("127.0.0.1", PORT), Seite)
+    aktuell[0] = s
     s.daemon_threads = True
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s
@@ -2026,7 +2179,7 @@ def zumachen(s):
 
 def anzeigen():
     if "innen" in sys.argv[1:]:
-        os.system("internalbrowser " + ADRESSE)
+        os.system("internalbrowser " + ADRESSE + ("/ordner" if ordner["wurzel"] else "/"))
 
 
 def main():
@@ -2061,7 +2214,7 @@ def main():
             print("Es sind noch keine Bilder von der Kamera geladen.")
             time.sleep(7)
             return
-        ordner["wurzel"] = os.path.abspath(wurzel)
+        ordner.update(neuer_ordner(os.path.abspath(wurzel)))
         if "innen" in args and "eigene" not in args and "letzter" not in args:   # fuer "Zuletzt geoeffnet"
             os.system("deletemark omdphoto")
             os.system("bookmark omdphoto")
@@ -2094,20 +2247,24 @@ def main():
     print("Bilder landen in: " + ZIEL)
     print("Beenden: Knopf in der App oder Strg+C")
     fotos_lesen()
+    einstellungen_lesen()
     if ordner["wurzel"]:
-        threading.Thread(target=ordner_suchen, daemon=True).start()
+        threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
     kontakt[0] = time.time()
     anzeigen()
     zuletzt = time.time()
     takt = 0
     try:
-        while not ende.wait(1):
+        while not ende.wait(0.2):
+            if auftraege:
+                waehlen(auftraege.pop(0))
+                kontakt[0] = zuletzt = time.time()
             jetzt = time.time()
             takt += 1
             pause = jetzt - zuletzt > 5   # iOS hatte das Programm angehalten
             if pause:
                 kontakt[0] = jetzt
-            if pause or takt % 5 == 0:
+            if pause or takt % 25 == 0:
                 try:
                     if eigener("/api/status").get("id") != job["id"]:
                         break   # ein neueres Fenster hat uebernommen

@@ -4,11 +4,11 @@ Bilder von OM-System- und Olympus-Kameras per WLAN auf iPad und iPhone ansehen, 
 
 - **Startseite:** https://app-laden.github.io/omdphoto/ (auf den Home-Bildschirm legen)
 - `index.html`, `sw.js`, `manifest.webmanifest`, `symbol-*.png`: Startseite, läuft auch ohne Internet
-- `galerie.js`: geladene Bilder auf der Startseite ansehen, auswählen und teilen
+- `galerie.js`: Verzeichnisse ansehen, auswählen, bewerten und teilen (im Browser und in a-Shell mini)
 - `bauen.py`: vor jedem Push ausführen; setzt die Version und bettet `exif.js` und `galerie.js` in `omdphoto.py` ein
 - `exif.js`: Aufnahmedaten lesen (derselbe Text steckt in `omdphoto.py`)
 - `omdphoto.py`: eigentliches Programm für a-Shell mini (nur Python-Standardbibliothek)
 
-Eine https-Seite darf nicht direkt auf die Kamera (`http://192.168.0.10`) zugreifen. Darum startet die Startseite per Link das Python-Programm in a-Shell mini. Dieses zeigt die Oberfläche im eingebauten Browser an.
+Eine https-Seite darf nicht direkt auf die Kamera (`http://192.168.0.10`) zugreifen. Darum startet die Startseite mit „Starten“ das Python-Programm in a-Shell mini. Dessen Übersicht im eingebauten Browser führt zu Kamera, Verzeichnissen und Einstellungen, ohne weitere App-Wechsel.
 
 Privates Projekt, kein Angebot von OM Digital Solutions oder Olympus.

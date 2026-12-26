@@ -32,29 +32,27 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>omdphoto</h1>
-<section><h2>Bilder von der Kamera laden</h2>
-<p class="l">Für Kameras von OM System und Olympus. Zuerst an der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p>
-<a class="start" id="start" href="#">Kamera öffnen</a>
-<p class="l klein">Fragt das Gerät, ob a-Shell mini geöffnet werden darf: „Öffnen“.</p>
+<section><h2>Kamera und Verzeichnisse</h2>
+<p class="l">Bilder von OM-System- und Olympus-Kameras laden, Ordner und Netzlaufwerke ansehen, Sterne vergeben und teilen.</p>
+<a class="start" id="start" href="#">Starten</a>
+<p class="l klein">Öffnet sich in a-Shell mini. Fragt das Gerät nach, „Öffnen“ antippen.</p>
 <a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a></section>
-<section><h2>Bilder in einem Verzeichnis ansehen</h2>
-<p class="l">Ansehen, sortieren, Sterne vergeben und teilen. Geht mit Ordnern der Dateien-App und mit Netzlaufwerken. Die ersten Bilder erscheinen sofort, der Rest kommt nach.</p>
-<a class="start" id="vwahl" href="#">Verzeichnis öffnen</a>
-<a class="k" id="vletzt" href="#">Zuletzt geöffnetes Verzeichnis</a>
-<a class="k" id="veigen" href="#">Von der Kamera geladene Bilder</a>
-<p class="l klein" style="margin-top:12px">Öffnet a-Shell mini. Ohne a-Shell geht es auch im Browser, große Ordner brauchen dort länger:</p>
+<section><h2>Ohne a-Shell ansehen</h2>
+<p class="l">Ein Verzeichnis direkt im Browser öffnen. Große Ordner und Netzlaufwerke brauchen hier länger.</p>
 <input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Im Browser öffnen</label>
 <input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label></section>
-<button class="k kn2" id="einst">Einstellungen</button>
+<button class="k kn2" id="einst">Einstellungen für die Browser-Ansicht</button>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
 <a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
-<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p></details>
+<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p>
+<a class="k" id="direkt" href="#">Verzeichnis direkt öffnen</a>
+<p class="l">Nur nötig, wenn sich nach „Verzeichnis öffnen“ keine Auswahl zeigt.</p></details>
 <details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
-<li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Unter „Bilder in einem Verzeichnis ansehen“ den Ordner öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
-<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. In den Einstellungen kannst du einschalten, dass sie in die Originale geschrieben werden (nur über a-Shell mini). Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat. Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
+<li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
+<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. In a-Shell mini kannst du in den Einstellungen der Übersicht einschalten, dass sie in die Originale geschrieben werden. Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat. Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
@@ -63,7 +61,8 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Verzeichnis öffnen:</b> In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen. Beim nächsten Mal geht es über „Zuletzt geöffnetes Verzeichnis“ ohne Auswahl. „Im Browser öffnen“ braucht kein a-Shell, zeigt große Ordner aber erst, wenn das Gerät die ganze Liste fertig hat. Dort hilft es, klein anzufangen und mit „＋ Ordner“ weitere dazuzuladen.</li>
 <li><b>Sterne aus dem Browser</b> und Sterne aus a-Shell mini werden getrennt gemerkt.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
-<li><b>Fertig?</b> In der Kamera-Ansicht oben „✕ Beenden“ antippen, auf dem iPad geht es auch hier über den Knopf. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
+<li><b>Wechseln:</b> „‹ Übersicht“ führt aus der Kamera oder einem Verzeichnis zurück zur Auswahl.</li>
+<li><b>Fertig?</b> Oben „✕ Beenden“ antippen. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
 <details><summary>Über diese App</summary>
 <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: github.com/app-laden. Kein Angebot von OM Digital Solutions oder Olympus.</p>
@@ -71,8 +70,8 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p><b>Haftung:</b> Nutzung auf eigene Gefahr. Bilder auf der Kamera erst löschen, wenn die Kopien geprüft sind.</p>
 <p class="l">Version <span id="v"></span></p></details>
 </main>
-<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label style="margin:-8px 0 0" id="einstol"><input type="checkbox" id="einsto"><span>Sterne in die Originaldateien schreiben</span></label><p class="l" style="margin:4px 12px 16px;font-size:14px">Nur über a-Shell mini, auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
-<p class="l" style="margin:12px 0 0;font-size:15px">In a-Shell mini gilt das ab dem nächsten Öffnen.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
+<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
+<p class="l" style="margin:12px 0 0;font-size:15px">Gilt für „Im Browser öffnen“. In a-Shell mini gibt es eigene Einstellungen in der Übersicht.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script src="exif.js"></script>
 <script>
 'use strict';
@@ -81,11 +80,9 @@ function exifFelder(){try{const w=localStorage.getItem('omdphoto-exif');if(w!==n
 function einstellungen(){const l=document.getElementById('einstl'),an=exifFelder();l.replaceChildren();
  const text={kamera:'Kameramodell',objektiv:'Objektivmodell',datum:'Aufnahmedatum',uhrzeit:'Uhrzeit der Aufnahme',format:'Dateiformat (JPEG oder JPEG + RAW)'};
  for(const f of Object.keys(EXIF_NAMEN)){const b=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=an.includes(f);s.textContent=text[f]||EXIF_NAMEN[f];b.append(c,s);l.append(b)}
- document.getElementById('einsts').checked=sterneAn();document.getElementById('einsto').checked=sterneOrig();document.getElementById('einsto').disabled=!sterneAn();document.getElementById('einstd').showModal()}
+ document.getElementById('einsts').checked=sterneAn();document.getElementById('einstd').showModal()}
 function sterneAn(){try{return localStorage.getItem('omdphoto-sterne-an')!=='0'}catch(e){return true}}
-document.getElementById('einsts').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-an',e.target.checked?'1':'0')}catch(x){}document.getElementById('einsto').disabled=!e.target.checked;sterneAnwenden()};
-function sterneOrig(){try{return localStorage.getItem('omdphoto-sterne-original')==='1'}catch(e){return false}}
-document.getElementById('einsto').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-original',e.target.checked?'1':'0')}catch(x){}};
+document.getElementById('einsts').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-an',e.target.checked?'1':'0')}catch(x){}sterneAnwenden()};
 document.getElementById('einst').onclick=einstellungen;
 document.getElementById('einstl').onchange=()=>{try{localStorage.setItem('omdphoto-exif',[...document.querySelectorAll('#einstl :checked')].map(c=>c.value).join(','))}catch(e){}};
 document.getElementById('einstz').onclick=()=>document.getElementById('einstd').close();
@@ -93,18 +90,18 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.11.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.12.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
 const FEHLT='python3 -c "__import__(\'os\').path.exists(__import__(\'sys\').argv[1]) or (print(\'Programm fehlt. Bitte zuerst mit Internet laden.\'), __import__(\'time\').sleep(8))" '+ZIEL;
 const start=document.getElementById('start');
-const frisch=()=>{start.href=link(['python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(','),FEHLT,'exit'].join('\n'))};
+// Einstellungen gelten in a-Shell nur beim allerersten Start; danach zaehlen die der Uebersicht dort
+const ANGABEN=()=>'exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0);
+const frisch=()=>{start.href=link(['cd','python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};
 frisch();start.addEventListener('click',frisch);
-// Verzeichnis ueber a-Shell: pickFolder zeigt die Dateien-Auswahl und wechselt in den Ordner
-const PROG='python3 '+ZIEL+' ordner ';
-for(const[id,vor,art]of[['vwahl',['cd','pickFolder'],''],['vletzt',['cd','jump omdphoto'],'letzter '],['veigen',['cd'],'eigene ']]){
- const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0)+' schreiben='+(sterneOrig()?1:0),'cd',FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
+// Ersatzweg, falls sich die Auswahl aus dem laufenden Programm heraus nicht oeffnet
+const direkt=document.getElementById('direkt'),dneu=()=>{direkt.href=link(['cd','pickFolder','python3 '+ZIEL+' ordner innen '+Math.floor(Date.now()/1000)+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};dneu();direkt.addEventListener('click',dneu);
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.
 ende.hidden=/iPhone/.test(navigator.userAgent);
