@@ -17,7 +17,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.8.1"
+VERSION = "0.9.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -765,7 +765,10 @@ function exifLesen(puffer) {
   const zahl = e => { if (!e || e.o + 2 > n) return null; if (e.typ === 3) return v.getUint16(e.o, e.le); if (e.o + 4 > n) return null; if (e.typ === 4 || e.typ === 13) return v.getUint32(e.o, e.le);
     if ((e.typ === 5 || e.typ === 10) && e.o + 8 <= n) { const b = v.getUint32(e.o + 4, e.le); return b ? v.getUint32(e.o, e.le) / b : null; } return null; };
   const wort = e => e ? txt(e.o, e.l) : '';
+  if (t + 8 > n) return r;
   const le = v.getUint16(t) === 0x4949, a = ifd(t + v.getUint32(t + 4, le), t, le);
+  const ab0 = t + v.getUint32(t + 4, le), folge = ab0 + 2 <= n ? ab0 + 2 + 12 * v.getUint16(ab0, le) : n;   // eingebettetes Vorschaubild
+  if (folge + 4 <= n && v.getUint32(folge, le)) { const q = ifd(t + v.getUint32(folge, le), t, le), vo = zahl(q.get(0x201)), vl = zahl(q.get(0x202)); if (vo && vl && t + vo + vl <= n && v.getUint16(t + vo) === 0xFFD8) r.mini = [t + vo, vl]; }
   const zeiger = zahl(a.get(0x8769)), x = zeiger ? ifd(t + zeiger, t, le) : new Map();
   r.kamera = wort(a.get(0x110)); r.dreh = zahl(a.get(0x112));
   const st = a.get(0x4746); if (st && st.typ === 3 && st.o + 2 <= n) { r.sterne = zahl(st); r.sterneOrt = st.o; r.le = le; } r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));

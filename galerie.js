@@ -27,8 +27,11 @@ h.innerHTML = `<style>
 #gal select{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 10px;max-width:100%}
 #gal .st{position:absolute;bottom:36px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px;pointer-events:none}#gal .st:empty{display:none}
 #gal .zeile{display:flex;justify-content:center;gap:2px}#gal .zeile button{width:46px;height:46px;font-size:27px;line-height:46px;color:#8b94a3}#gal .zeile button.an{color:#ffd34d}
-#vsterne{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:2;background:#0009;border-radius:14px;transition:opacity .15s}#voll.pur #vsterne{opacity:0;pointer-events:none}
+#gal #vsterne{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));z-index:2;gap:0;transition:opacity .15s;filter:drop-shadow(0 0 2px #000)}#gal #vsterne button{width:30px;height:40px;font-size:17px;line-height:40px;color:#ffffff80}#gal #vsterne button.an{color:#ffd34d}#voll.pur #vsterne{opacity:0;pointer-events:none}
+#gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne,#gal.ohne #gfilter{display:none}
 #gsterne{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;background:var(--li);border-radius:14px;padding:8px 12px;text-align:center;font-size:14px;box-shadow:0 6px 24px #0008}
+#gbar{padding:8px 14px;font-size:14px;color:var(--ls);background:var(--bg);width:calc(100% + 28px);margin:0 -14px -10px}#gbar i,#warte i{display:block;height:6px;border-radius:3px;background:var(--li);margin-top:6px;overflow:hidden}#gbar b,#warte b{display:block;height:100%;width:0;background:var(--ak);border-radius:3px;transition:width .2s}
+@keyframes puls{50%{opacity:.45}}#gal .o:not(:has(img)){animation:puls 1.4s infinite}#gal .o.leer{animation:none}
 #gal .u{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;font-size:13px;color:var(--ls)}
 #gal .fuss{position:fixed;inset:auto 0 0;z-index:3;background:var(--fl);border-top:1px solid var(--li);display:flex;align-items:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
 #gal .fuss span{flex:1;font-size:14px;color:var(--ls)}
@@ -54,7 +57,7 @@ h.innerHTML = `<style>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
-<button class="kn" id="galle">Alle auswählen</button></div>
+<button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
@@ -123,6 +126,10 @@ const kopf = g => g.gelesen || (g.gelesen = (async () => {
   const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
   if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
   g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
+  if (!g.mini) {
+    const v = r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
+    if (v) g.mini = URL.createObjectURL(new Blob(mitDrehung(v, r.dreh), {type: 'image/jpeg'}));
+  }
   return r;
 })().catch(e => { g.gelesen = null; throw e; }));
 // Kopien mit den vergebenen Sternen vorbereiten, damit Teilen sofort aus dem Tipp heraus geht
@@ -136,7 +143,7 @@ async function vorbereiten(g) {
   }
   if ((g.sterne || 0) === n) g.kopieFuer = n; else return vorbereiten(g);
 }
-const bereit = g => gemerkt(g) === null || g.kopieFuer === (g.sterne || 0) || g.kaputt;
+const bereit = g => !sterneAn() || gemerkt(g) === null || g.kopieFuer === (g.sterne || 0) || g.kaputt;
 function vorsorgen(l) { l.filter(g => !bereit(g)).reduce((p, g) => p.then(() => kopf(g)).then(() => vorbereiten(g)).catch(() => { g.kaputt = true; }), Promise.resolve()).then(zeigen); }
 async function bewerten(l, n) {
   for (const g of l) { g.sterne = n; g.kopieFuer = undefined; g.kaputt = false; for (const x of g.d) merkliste[schluessel(x)] = n; }
@@ -148,10 +155,22 @@ function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.
 // Fuer Sortierung nach Aufnahme und fuer den Sterne-Filter alle Koepfe lesen (3 gleichzeitig)
 async function alleLesen() {
   const n = ++lauf, l = gruppen.filter(g => !g.fertig); let i = 0, da = 0; if (!l.length) return;
-  const arbeit = async () => { while (i < l.length && n === lauf && !h.hidden) { const g = l[i++]; try { await kopf(g); } catch (e) {} g.fertig = true; da++; if (da % 5 === 0) { stand = 'Aufnahmedaten werden gelesen: ' + da + ' von ' + l.length; if (offen < 0) zeigen(); } } };
-  stand = 'Aufnahmedaten werden gelesen …'; zeigen(); await Promise.all([arbeit(), arbeit(), arbeit()]);
-  if (n !== lauf || h.hidden) return; stand = '';
+  const t0 = Date.now(), arbeit = async () => { while (i < l.length && n === lauf && !h.hidden) { const g = l[i++]; try { await kopf(g); } catch (e) {} g.fertig = true; da++;
+    const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); } };
+  stand = [0, l.length, '']; balken(); await Promise.all([arbeit(), arbeit(), arbeit(), arbeit()]);
+  if (n !== lauf || h.hidden) return; stand = ''; balken();
   if (offen < 0) neuOrdnen(); else veraltet = true;
+}
+// Fortschritt: erst Aufnahmedaten aller Bilder, sonst die sichtbaren Vorschaubilder
+let balkenBild = 0;
+function balken() {
+  if (balkenBild) return;
+  balkenBild = requestAnimationFrame(() => {
+    balkenBild = 0; const k = $('gbar'), alle = [...blickfeld], da = alle.filter(g => g.o && g.o.fertig).length; let text = '', teil = 0;
+    if (stand) { text = 'Aufnahmedaten werden gelesen: ' + stand[0] + ' von ' + stand[1] + stand[2]; teil = stand[0] / stand[1]; }
+    else if (da < alle.length) { text = 'Vorschaubilder werden geladen: ' + da + ' von ' + alle.length; teil = da / alle.length; }
+    k.hidden = !text; k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
+  });
 }
 function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(); h.scrollTop = y; }
 const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : t; };
@@ -167,7 +186,8 @@ function einlesen(liste) {
     if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
-  for (const g of gruppen) if (g.klein) URL.revokeObjectURL(g.klein);
+  for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
+  blickfeld.clear(); zeiten = [];
   gruppen = [...m.values()];
   wahl.clear(); meldung = ''; stand = ''; lauf++; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
   for (const g of gruppen) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
@@ -177,8 +197,8 @@ function einlesen(liste) {
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
-async function rawVorschau(f) {
-  const b = new Uint8Array(await f.slice(0, 6e6).arrayBuffer()), v = new DataView(b.buffer);
+function jpegIn(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length);
   let beste = null;
   for (let i = 0; i < b.length - 4; i++) {
     if (b[i] !== 0xFF || b[i + 1] !== 0xD8 || b[i + 2] !== 0xFF) continue;
@@ -196,7 +216,15 @@ async function rawVorschau(f) {
     if (!beste || e - i > beste[1] - beste[0]) beste = [i, e + 2];
     i = e + 1;
   }
-  return beste && new Blob([b.subarray(beste[0], beste[1])], {type: 'image/jpeg'});
+  return beste && b.slice(beste[0], beste[1]);
+}
+async function rawVorschau(f) { const v = jpegIn(new Uint8Array(await f.slice(0, 6e6).arrayBuffer())); return v && new Blob([v], {type: 'image/jpeg'}); }
+// JPEG-Daten mit eingesetzter Drehung (fuer Vorschauen ohne eigene Angabe)
+const drehKopf = d => new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, d, 0, 0, 0, 0, 0, 0, 0]);
+function mitDrehung(v, d) {
+  if (!(d > 1 && d < 9) || exifLesen(v.slice(0, 70000).buffer).dreh) return [v];
+  const s = teileVon(v).length ? (() => { let p = 2; while (p + 9 < v.length && v[p] === 0xFF) { if (v[p + 1] >= 0xC0 && v[p + 1] <= 0xC3) return [v[p + 7] * 256 + v[p + 8], v[p + 5] * 256 + v[p + 6]]; p += 2 + v[p + 2] * 256 + v[p + 3]; } return [1, 0]; })() : [1, 0];
+  return s[1] > s[0] ? [v] : [drehKopf(d), v.subarray(2)];
 }
 // Die eingebettete Vorschau kennt die Drehung nicht: aus dem Kopf des ORF uebernehmen
 async function drehen(vorschau, f) {
@@ -206,8 +234,7 @@ async function drehen(vorschau, f) {
   if (exifLesen(await vorschau.slice(0, 70000).arrayBuffer()).dreh) return vorschau;
   const i = new Image(), u = URL.createObjectURL(vorschau); i.src = u;
   try { await i.decode(); if (i.naturalHeight > i.naturalWidth) return vorschau; } finally { URL.revokeObjectURL(u); }
-  const k = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, d, 0, 0, 0, 0, 0, 0, 0]);
-  return new Blob([k, vorschau.slice(2)], {type: 'image/jpeg'});
+  return new Blob([drehKopf(d), vorschau.slice(2)], {type: 'image/jpeg'});
 }
 async function bild(g) {
   const j = g.d.find(x => x.art === 'jpg'), r = g.d.find(x => x.art === 'raw');
@@ -215,13 +242,28 @@ async function bild(g) {
   if (r) return {blob: await drehen(await rawVorschau(r.f), r.f), voll: false};
   return {blob: null};
 }
-// Kleine Bilder nacheinander rechnen, damit der Speicher des Geraets reicht
-let kette = Promise.resolve();
-const klein = g => g.klein ? Promise.resolve(g.klein) : kette = kette.then(async () => {
-  if (g.klein || h.hidden || !gruppen.includes(g)) return g.klein;
-  kopf(g).then(() => marke(g)).catch(() => {});
-  const {blob} = await bild(g);
-  if (!blob) return null;
+// Vorschaubilder: sofort das kleine aus dem Dateikopf, danach fuer sichtbare Bilder scharf aus dem Original.
+// Nacheinander, damit der Speicher reicht. Ist das Laufwerk langsam, bleibt es beim kleinen Bild.
+const blickfeld = new Set(); let zeiten = [], schaerft = false;
+const langsam = () => zeiten.length >= 3 && zeiten.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, zeiten.length) > 1200;
+function setzeBild(g, u) { const o = g.o; if (!o) return; if (u) { const i = document.createElement('img'); i.alt = ''; i.src = u; o.replaceChildren(i); } else { o.classList.add('leer'); o.textContent = g.d.some(x => x.art === 'film') ? '▶ Video' : 'Keine Vorschau'; } o.fertig = true; balken(); }
+async function zeigeKlein(g) {
+  if (g.klein) return setzeBild(g, g.klein);
+  if (!haupt(g)) { g.ohneBild = true; return setzeBild(g, null); }
+  try { await kopf(g); marke(g); } catch (e) {}
+  if (g.klein || g.mini) setzeBild(g, g.klein || g.mini);
+  schaerfen();
+}
+async function schaerfen() {
+  if (schaerft) return; schaerft = true;
+  try { for (;;) {
+    const g = [...blickfeld].find(q => !q.klein && !q.ohneBild && !(q.mini && langsam())); if (!g || h.hidden || offen >= 0) break;
+    const t = Date.now(); let u = null; try { u = await rechneKlein(g); } catch (e) {}
+    zeiten.push(Date.now() - t); if (!u) g.ohneBild = true; if (blickfeld.has(g) && (u || !g.mini)) setzeBild(g, u);
+  } } finally { schaerft = false; }
+}
+async function rechneKlein(g) {
+  const {blob} = await bild(g); if (!blob) return null;
   const u = URL.createObjectURL(blob), i = new Image();
   try {
     i.src = u; await i.decode();
@@ -230,10 +272,10 @@ const klein = g => g.klein ? Promise.resolve(g.klein) : kette = kette.then(async
     c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
     const k = await new Promise(f => c.toBlob(f, 'image/jpeg', .82));
     c.width = c.height = 0;
-    if (k) g.klein = URL.createObjectURL(k);
+    if (k && gruppen.includes(g)) g.klein = URL.createObjectURL(k);
   } finally { i.src = ''; URL.revokeObjectURL(u); }
   return g.klein;
-}).catch(() => null);
+}
 
 const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne || 0); };
 let blick;
@@ -241,10 +283,8 @@ function malen() {
   ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
   if (blick) blick.disconnect();
-  blick = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) {
-    blick.unobserve(e.target); const o = e.target, g = o.g;
-    klein(g).then(u => { if (u) { const i = document.createElement('img'); i.alt = ''; i.src = u; o.replaceChildren(i); } else o.textContent = g.d.some(x => x.art === 'film') ? '▶ Video' : 'Keine Vorschau'; });
-  } }, {root: h, rootMargin: '400px'});
+  blickfeld.clear(); for (const g of gruppen) g.o = null;
+  blick = new IntersectionObserver(es => { for (const e of es) { const g = e.target.g; if (e.isIntersecting) { blickfeld.add(g); if (!e.target.fertig) zeigeKlein(g); else schaerfen(); } else blickfeld.delete(g); } balken(); }, {root: h, rootMargin: '200px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
     p.textContent = gruppen.length ? (ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
@@ -258,7 +298,7 @@ function malen() {
       k.append(x, b); gr = document.createElement('div'); gr.className = 'gr'; r.append(k, gr);
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
-    e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; o.textContent = '…'; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
+    e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
     w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' auswählen'); w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
     g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
@@ -276,14 +316,14 @@ function zeigen() {
   $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
-  $('ginfo').textContent = meldung || stand || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
+  $('ginfo').textContent = meldung || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
   const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen';
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
 // Direkt aus dem Tipp aufrufen: iOS erlaubt den Teilen-Dialog nur als Antwort darauf.
 function teilen(d, sagen) {
-  const files = d.map(x => x.neu || x.f), ohne = d.some(x => x.ohne);
+  const files = d.map(x => sterneAn() && x.neu || x.f), ohne = sterneAn() && d.some(x => x.ohne);
   if (!navigator.share || !navigator.canShare || !navigator.canShare({files})) { sagen('Teilen geht hier nicht. Bitte die Seite in Safari oder über das Symbol auf dem Home-Bildschirm öffnen.'); return; }
   sagen(ohne ? 'Hinweis: Im RAW lassen sich die Sterne nicht speichern, nur im JPEG.' : '');
   navigator.share({files}).catch(e => {
@@ -327,17 +367,19 @@ async function auf(i) {
   const g = v[i]; offen = i; leeren(); $('voll').hidden = false; k = 1; cx = cy = .5; $('vt').textContent = '';
   $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + v.length; $('vz').disabled = i === 0; $('vm').disabled = i === v.length - 1; zeigen();
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
-  if (g.klein) I.src = g.klein; else I.removeAttribute('src');
+  if (g.klein || g.mini) I.src = g.klein || g.mini; else I.removeAttribute('src');
+  const spaet = setTimeout(() => { if (offen === i && sichtbar()[i] === g && !adresse) $('vt').textContent = 'Bild wird geladen (' + mb((haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => sichtbar()[offen] === g && !$('voll').hidden;
   $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
-  if (film) { adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
+  if (film) { clearTimeout(spaet); adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g); } catch (e) { q = null; }
+  if (!q || !q.blob) clearTimeout(spaet);
   if (!da()) return;
   if (!q || !q.blob) { $('vt').textContent = q ? 'Dieses RAW enthält keine Vorschau.' : 'Bild nicht mehr lesbar. Bitte den Ordner neu wählen.'; return; }
   const u = URL.createObjectURL(q.blob), n = new Image(); n.src = u;
-  try { await n.decode(); } catch (e) { URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
-  if (!da()) { URL.revokeObjectURL(u); return; }
-  adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
+  try { await n.decode(); } catch (e) { clearTimeout(spaet); URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
+  clearTimeout(spaet); if (!da()) { URL.revokeObjectURL(u); return; }
+  $('vt').textContent = ''; adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
 // ---- Aufnahmedaten ----
 let exifAn = false;
 try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
@@ -349,7 +391,10 @@ async function exif() {
 }
 $('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
 $('geinst').onclick = () => einstellungen();
-function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); }
+// Sterne nach den Einstellungen ein- oder ausblenden
+window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); if (!sterneAn() && ab) { ab = 0; $('gfilter').value = '0'; if (!h.hidden) neuOrdnen(); } if (!h.hidden) { zeigen(); if (sterneAn()) vorsorgen(gewaehlt()); } };
+sterneAnwenden();
+function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
@@ -369,6 +414,21 @@ const hoch = e => {
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
-addEventListener('keydown', e => { if (offen < 0) return; if (/^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
-for (const i of ['ordner', 'einzeln']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) einlesen(l); };
+addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+// Solange iOS nach der Auswahl die Dateiliste zusammenstellt, erfaehrt die Seite nichts. Darum liegt der Hinweis
+// schon hinter der Dateien-Auswahl und ist zu sehen, sobald sie zugeht.
+const W = document.createElement('div'); W.id = 'warte'; W.hidden = true; W.setAttribute('role', 'status');
+W.innerHTML = '<style>#warte{position:fixed;inset:0;z-index:29;background:var(--bg);display:grid;place-items:center;padding:24px}#warte>div{width:100%;max-width:420px}#warte h2{margin:0 0 8px;font-size:22px}#warte p{color:var(--ls);margin:14px 0 0}#warte button{font:inherit;color:inherit;border:0;margin-top:20px;width:100%;min-height:50px;border-radius:12px;background:var(--li)}@keyframes lauf{from{transform:translateX(-100%)}to{transform:translateX(330%)}}#warte.offen b{width:30%;animation:lauf 1.5s linear infinite}</style><div><h2></h2><i><b></b></i><p></p><button>Ausblenden</button></div>';
+document.body.append(W);
+const warte = (t, p) => { W.querySelector('h2').textContent = t; W.querySelector('p').textContent = p; W.classList.add('offen'); W.hidden = false; };
+W.querySelector('button').onclick = () => { W.hidden = true; };
+for (const i of ['ordner', 'einzeln']) {
+  $(i).onclick = () => setTimeout(() => warte('Verzeichnis wird geöffnet …', 'Dein Gerät stellt die Dateiliste zusammen. Bei Netzlaufwerken und großen Ordnern kann das dauern, und das Gerät verrät nicht, wie weit es ist. Danach öffnen sich die Bilder von selbst. Schneller geht es mit einem kleineren Unterordner.'), 250);
+  $(i).addEventListener('cancel', () => setTimeout(() => { W.hidden = true; }, 300));
+  $(i).onchange = e => {
+    const l = [...e.target.files]; e.target.value = '';
+    warte(l.length.toLocaleString('de-DE') + (l.length === 1 ? ' Datei gefunden' : ' Dateien gefunden'), 'Die Übersicht wird aufgebaut …');
+    setTimeout(() => { einlesen(l); W.hidden = true; }, 60);
+  };
+}
 })();
