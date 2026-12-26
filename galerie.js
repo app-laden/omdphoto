@@ -163,7 +163,31 @@ async function bewerten(l, n) {
   if (LOKAL) ruf('/api/merken', merkliste).catch(() => { meldung = 'Sterne konnten nicht gespeichert werden.'; zeigen(); });
   else try { localStorage.setItem('omdphoto-sterne', JSON.stringify(merkliste)); } catch (e) { meldung = 'Sterne konnten nicht gespeichert werden.'; }
   if (ab) veraltet = true;
-  zeigen(); vorsorgen(l);
+  zeigen(); if (window.OMD_SCHREIBEN) schreiben(l, n); else vorsorgen(l);
+}
+// Nur in a-Shell und nur, wenn eingeschaltet: Sterne in die Originale schreiben, ein Bild nach dem anderen
+let schreibt = Promise.resolve(), offenGesamt = 0, offenFertig = 0;
+function schreiben(l, n) {
+  offenGesamt += l.length;
+  schreibt = schreibt.then(async () => {
+    let gut = 0; const probleme = [];
+    for (const g of l) {
+      offenFertig++; if (g.sterne !== n) continue;   // inzwischen neu bewertet
+      if (l.length > 3) { meldung = 'Sterne werden gespeichert: ' + offenFertig + ' von ' + offenGesamt; zeigen(); }
+      try {
+        const x = g.d.filter(q => q.art !== 'film'), a = await ruf('/api/sterne-schreiben', {n, pfade: x.map(q => q.f.webkitRelativePath)}); if (!a.fertig) throw 0;
+        for (const e of a.fertig) { const q = x.find(z => z.f.webkitRelativePath === e[0]); delete merkliste[schluessel(q)]; q.f = new NetzDatei(...e); q.neu = null; gut++; }
+        const jpg = a.fertig.some(e => /\.jpe?g$/i.test(e[0]));
+        if (jpg) for (const q of x) delete merkliste[schluessel(q)];   // das JPEG traegt die Sterne, mehr muss die App nicht merken
+        g.eigen = n; g.kopieFuer = undefined; for (const e of a.fehler) if (!jpg || !/ohne Feld/.test(e[1])) probleme.push(e[0].split('/').pop() + ': ' + e[1]);
+      } catch (e) { probleme.push(g.name + ': keine Antwort'); }
+    }
+    ruf('/api/merken', merkliste).catch(() => {});
+    if (offenFertig >= offenGesamt) offenGesamt = offenFertig = 0;
+    meldung = probleme.length ? 'Nicht im Original gespeichert, nur in der App: ' + probleme.slice(0, 3).join(' · ') + (probleme.length > 3 ? ' und ' + (probleme.length - 3) + ' weitere' : '') : gut ? 'Sterne in ' + gut + (gut === 1 ? ' Datei' : ' Dateien') + ' gespeichert.' : '';
+    if (offen >= 0 && probleme.length) $('vt').textContent = meldung;
+    zeigen(); vorsorgen(l);
+  });
 }
 function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.textContent = '★'; b.setAttribute('aria-label', i + (i === 1 ? ' Stern' : ' Sterne')); b.onclick = () => tun(i); z.append(b); } }
 // Fuer Sortierung nach Aufnahme und fuer den Sterne-Filter alle Koepfe lesen (3 gleichzeitig)
@@ -474,7 +498,7 @@ addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false;
-  $('gzurueck').onclick = async () => { aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gzurueck').onclick = async () => { if (offenGesamt) { meldung = 'Sterne werden noch gespeichert …'; zeigen(); await schreibt; } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}

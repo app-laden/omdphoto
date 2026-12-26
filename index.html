@@ -54,7 +54,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
 <li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Unter „Bilder in einem Verzeichnis ansehen“ den Ordner öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
-<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Die App merkt sich die Sterne auf diesem Gerät. Die Originaldatei bleibt unverändert, weil iPad und iPhone das nicht erlauben. Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
+<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. In den Einstellungen kannst du einschalten, dass sie in die Originale geschrieben werden (nur über a-Shell mini). Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat. Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
@@ -71,7 +71,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p><b>Haftung:</b> Nutzung auf eigene Gefahr. Bilder auf der Kamera erst löschen, wenn die Kopien geprüft sind.</p>
 <p class="l">Version <span id="v"></span></p></details>
 </main>
-<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
+<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label style="margin:-8px 0 0" id="einstol"><input type="checkbox" id="einsto"><span>Sterne in die Originaldateien schreiben</span></label><p class="l" style="margin:4px 12px 16px;font-size:14px">Nur über a-Shell mini, auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
 <p class="l" style="margin:12px 0 0;font-size:15px">In a-Shell mini gilt das ab dem nächsten Öffnen.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script src="exif.js"></script>
 <script>
@@ -81,9 +81,11 @@ function exifFelder(){try{const w=localStorage.getItem('omdphoto-exif');if(w!==n
 function einstellungen(){const l=document.getElementById('einstl'),an=exifFelder();l.replaceChildren();
  const text={kamera:'Kameramodell',objektiv:'Objektivmodell',datum:'Aufnahmedatum',uhrzeit:'Uhrzeit der Aufnahme',format:'Dateiformat (JPEG oder JPEG + RAW)'};
  for(const f of Object.keys(EXIF_NAMEN)){const b=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=an.includes(f);s.textContent=text[f]||EXIF_NAMEN[f];b.append(c,s);l.append(b)}
- document.getElementById('einsts').checked=sterneAn();document.getElementById('einstd').showModal()}
+ document.getElementById('einsts').checked=sterneAn();document.getElementById('einsto').checked=sterneOrig();document.getElementById('einsto').disabled=!sterneAn();document.getElementById('einstd').showModal()}
 function sterneAn(){try{return localStorage.getItem('omdphoto-sterne-an')!=='0'}catch(e){return true}}
-document.getElementById('einsts').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-an',e.target.checked?'1':'0')}catch(x){}sterneAnwenden()};
+document.getElementById('einsts').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-an',e.target.checked?'1':'0')}catch(x){}document.getElementById('einsto').disabled=!e.target.checked;sterneAnwenden()};
+function sterneOrig(){try{return localStorage.getItem('omdphoto-sterne-original')==='1'}catch(e){return false}}
+document.getElementById('einsto').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-original',e.target.checked?'1':'0')}catch(x){}};
 document.getElementById('einst').onclick=einstellungen;
 document.getElementById('einstl').onchange=()=>{try{localStorage.setItem('omdphoto-exif',[...document.querySelectorAll('#einstl :checked')].map(c=>c.value).join(','))}catch(e){}};
 document.getElementById('einstz').onclick=()=>document.getElementById('einstd').close();
@@ -91,7 +93,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.10.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.11.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -102,7 +104,7 @@ frisch();start.addEventListener('click',frisch);
 // Verzeichnis ueber a-Shell: pickFolder zeigt die Dateien-Auswahl und wechselt in den Ordner
 const PROG='python3 '+ZIEL+' ordner ';
 for(const[id,vor,art]of[['vwahl',['cd','pickFolder'],''],['vletzt',['cd','jump omdphoto'],'letzter '],['veigen',['cd'],'eigene ']]){
- const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0),FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
+ const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0)+' schreiben='+(sterneOrig()?1:0),FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.
 ende.hidden=/iPhone/.test(navigator.userAgent);

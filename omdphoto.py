@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -84,6 +84,24 @@ def zielordner(b):
     return os.path.join(ZIEL, b["tag"])
 
 
+GEAENDERT = os.path.join(ZIEL, ".geaendert.json")   # Datei -> Groesse beim Laden, falls Sterne dazukamen
+try:
+    with open(GEAENDERT, encoding="utf-8") as _f:
+        geaendert = json.load(_f)
+except (OSError, ValueError):
+    geaendert = {}
+
+
+def geaendert_merken(pfad, groesse):
+    rel = os.path.relpath(os.path.realpath(pfad), os.path.realpath(ZIEL))
+    if rel.startswith(".."):
+        return
+    geaendert.setdefault(rel, groesse)
+    with open(GEAENDERT + ".neu", "w", encoding="utf-8") as f:
+        json.dump(geaendert, f)
+    os.replace(GEAENDERT + ".neu", GEAENDERT)
+
+
 def vorhanden(b):
     """Schon geladen? Beruecksichtigt auch _2, _3 ... bei gleichem Namen."""
     stamm, endung = os.path.splitext(b["name"])
@@ -92,7 +110,7 @@ def vorhanden(b):
         p = os.path.join(zielordner(b), stamm + ("_%d" % n if n > 1 else "") + endung)
         if not os.path.exists(p):
             return False, p
-        if os.path.getsize(p) == b["size"]:
+        if b["size"] in (os.path.getsize(p), geaendert.get(os.path.relpath(p, ZIEL))):
             return True, p
         n += 1
 
@@ -1160,7 +1178,31 @@ async function bewerten(l, n) {
   if (LOKAL) ruf('/api/merken', merkliste).catch(() => { meldung = 'Sterne konnten nicht gespeichert werden.'; zeigen(); });
   else try { localStorage.setItem('omdphoto-sterne', JSON.stringify(merkliste)); } catch (e) { meldung = 'Sterne konnten nicht gespeichert werden.'; }
   if (ab) veraltet = true;
-  zeigen(); vorsorgen(l);
+  zeigen(); if (window.OMD_SCHREIBEN) schreiben(l, n); else vorsorgen(l);
+}
+// Nur in a-Shell und nur, wenn eingeschaltet: Sterne in die Originale schreiben, ein Bild nach dem anderen
+let schreibt = Promise.resolve(), offenGesamt = 0, offenFertig = 0;
+function schreiben(l, n) {
+  offenGesamt += l.length;
+  schreibt = schreibt.then(async () => {
+    let gut = 0; const probleme = [];
+    for (const g of l) {
+      offenFertig++; if (g.sterne !== n) continue;   // inzwischen neu bewertet
+      if (l.length > 3) { meldung = 'Sterne werden gespeichert: ' + offenFertig + ' von ' + offenGesamt; zeigen(); }
+      try {
+        const x = g.d.filter(q => q.art !== 'film'), a = await ruf('/api/sterne-schreiben', {n, pfade: x.map(q => q.f.webkitRelativePath)}); if (!a.fertig) throw 0;
+        for (const e of a.fertig) { const q = x.find(z => z.f.webkitRelativePath === e[0]); delete merkliste[schluessel(q)]; q.f = new NetzDatei(...e); q.neu = null; gut++; }
+        const jpg = a.fertig.some(e => /\.jpe?g$/i.test(e[0]));
+        if (jpg) for (const q of x) delete merkliste[schluessel(q)];   // das JPEG traegt die Sterne, mehr muss die App nicht merken
+        g.eigen = n; g.kopieFuer = undefined; for (const e of a.fehler) if (!jpg || !/ohne Feld/.test(e[1])) probleme.push(e[0].split('/').pop() + ': ' + e[1]);
+      } catch (e) { probleme.push(g.name + ': keine Antwort'); }
+    }
+    ruf('/api/merken', merkliste).catch(() => {});
+    if (offenFertig >= offenGesamt) offenGesamt = offenFertig = 0;
+    meldung = probleme.length ? 'Nicht im Original gespeichert, nur in der App: ' + probleme.slice(0, 3).join(' · ') + (probleme.length > 3 ? ' und ' + (probleme.length - 3) + ' weitere' : '') : gut ? 'Sterne in ' + gut + (gut === 1 ? ' Datei' : ' Dateien') + ' gespeichert.' : '';
+    if (offen >= 0 && probleme.length) $('vt').textContent = meldung;
+    zeigen(); vorsorgen(l);
+  });
 }
 function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.textContent = '★'; b.setAttribute('aria-label', i + (i === 1 ? ' Stern' : ' Sterne')); b.onclick = () => tun(i); z.append(b); } }
 // Fuer Sortierung nach Aufnahme und fuer den Sterne-Filter alle Koepfe lesen (3 gleichzeitig)
@@ -1471,7 +1513,7 @@ addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false;
-  $('gzurueck').onclick = async () => { aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gzurueck').onclick = async () => { if (offenGesamt) { meldung = 'Sterne werden noch gespeichert …'; zeigen(); await schreibt; } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
@@ -1517,6 +1559,178 @@ MEDIEN = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "orf": "application/octet-s
 STERNE_DATEI = os.path.join(ZIEL, ".sterne.json")
 STERNE_AN = "sterne=0" not in sys.argv[1:]
 ordner = {"wurzel": None, "liste": [], "index": {}, "fertig": False}
+
+
+SCHREIBEN = "schreiben=1" in sys.argv[1:] and STERNE_AN   # Sterne in die Originale, nur auf Wunsch
+XMP_KOPF = b"http://ns.adobe.com/xap/1.0/\0"
+XMP_WERT = re.compile(rb"(xmp:Rating\s*(?:=\s*[\"']|>)\s*)(-?\d)")
+
+
+class SterneFehler(Exception):
+    pass
+
+
+def tiff_sterne_ort(t):
+    """Stelle und Byte-Reihenfolge des EXIF-Feldes Rating in IFD0; None = kein Feld."""
+    e = {b"II": "<", b"MM": ">"}.get(t[:2])
+    if not e or len(t) < 8:
+        return None
+    pos = struct.unpack(e + "I", t[4:8])[0]
+    if pos + 2 > len(t):
+        return None
+    for i in range(struct.unpack(e + "H", t[pos:pos + 2])[0]):
+        p = pos + 2 + 12 * i
+        if p + 12 > len(t):
+            break
+        tag, typ, n = struct.unpack(e + "HHI", t[p:p + 8])
+        if tag == 0x4746 and typ == 3 and n == 1:
+            return p + 8, e
+    return None
+
+
+def kopf_mit_sternen(kopf, n):
+    """Dateikopf mit neuer Bewertung. SterneFehler, wenn die Datei das nicht sicher zulaesst."""
+    neu = bytearray(kopf)
+    if kopf[:2] != b"\xff\xd8":   # ORF: nur ein vorhandenes Feld aendern, nie etwas einfuegen
+        ort = tiff_sterne_ort(kopf)
+        if not ort:
+            raise SterneFehler("RAW ohne Feld für Sterne")
+        neu[ort[0]:ort[0] + 2] = struct.pack(ort[1] + "H", n)
+        return bytes(neu)
+    teile, p = [], 2
+    while p + 4 <= len(kopf) and kopf[p] == 0xFF and kopf[p + 1] != 0xDA:
+        q = p + 2 + struct.unpack(">H", kopf[p + 2:p + 4])[0]
+        teile.append((kopf[p + 1], p, q))
+        p = q
+    if p + 2 > len(kopf) or kopf[p] != 0xFF or kopf[p + 1] != 0xDA:
+        raise SterneFehler("Aufbau des JPEG nicht erkannt")
+    exif = next((t for t in teile if t[0] == 0xE1 and kopf[t[1] + 4:t[1] + 10] == b"Exif\0\0"), None)
+    ort = tiff_sterne_ort(kopf[exif[1] + 10:exif[2]]) if exif else None
+    if ort:
+        o = exif[1] + 10 + ort[0]
+        neu[o:o + 2] = struct.pack(ort[1] + "H", n)
+    xmp = next((t for t in teile if t[0] == 0xE1 and kopf[t[1] + 4:].startswith(XMP_KOPF)), None)
+    if not xmp:
+        if n == 0:
+            return bytes(neu)
+        jfif = next((t for t in teile if t[0] == 0xE0), None)
+        ab = exif[2] if exif else jfif[2] if jfif else 2
+        x = (XMP_KOPF + b'<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/">'
+             b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" '
+             b'xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="%d"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>' % n)
+        return bytes(neu[:ab]) + b"\xff\xe1" + struct.pack(">H", len(x) + 2) + x + bytes(neu[ab:])
+    alt = kopf[xmp[1] + 4:xmp[2]]
+    if XMP_WERT.search(alt):
+        x = XMP_WERT.sub(lambda m: m.group(1) + b"%d" % n, alt, count=1)
+    elif n == 0:
+        return bytes(neu)
+    else:
+        m = re.search(rb"<rdf:Description[^>]*?(?=/?>)", alt)
+        if not m:
+            raise SterneFehler("XMP-Daten nicht erkannt")
+        dazu = (b"" if b"xmlns:xmp=" in m.group(0) else b' xmlns:xmp="http://ns.adobe.com/xap/1.0/"') + b' xmp:Rating="%d"' % n
+        x = alt[:m.end()] + dazu + alt[m.end():]
+    mehr = len(x) - len(alt)   # vorhandenen Leerraum am Ende nutzen, damit die Laenge gleich bleibt
+    m = re.search(rb"\s+(?=<\?xpacket end)", x)
+    if mehr > 0 and m and len(m.group(0)) > mehr:
+        x = x[:m.start()] + x[m.start() + mehr:]
+    elif mehr < 0 and m:
+        x = x[:m.start()] + b" " * -mehr + x[m.start():]
+    if len(x) != len(alt) and any(t[0] == 0xE2 and kopf[t[1] + 4:t[1] + 8] == b"MPF\0" and t[1] < xmp[1] for t in teile):
+        raise SterneFehler("Aufbau des JPEG lässt keine Änderung zu")
+    if len(x) + 2 > 65535:
+        raise SterneFehler("XMP-Daten zu groß")
+    return bytes(neu[:xmp[1]]) + b"\xff\xe1" + struct.pack(">H", len(x) + 2) + x + bytes(neu[xmp[2]:])
+
+
+def sterne_schreiben(pfad, n):
+    """Bewertung ins Original schreiben. True = geaendert, False = stand schon so drin."""
+    pfad = os.path.realpath(pfad)
+    if not os.access(pfad, os.W_OK):
+        raise SterneFehler("schreibgeschützt")
+    vorher = os.stat(pfad)
+    with open(pfad, "rb") as f:
+        kopf = f.read(1048576)
+    if (lies_sterne(kopf) or 0) == n:
+        return False
+    neu = kopf_mit_sternen(kopf, n)
+    if (lies_sterne(neu) or 0) != n:
+        raise SterneFehler("Prüfung fehlgeschlagen")
+    if len(neu) == len(kopf):   # nur wenige Bytes aendern sich: direkt in der Datei
+        stellen = [i for i in range(len(neu)) if neu[i] != kopf[i]]
+        von, bis = stellen[0], stellen[-1] + 1
+        with open(pfad, "r+b") as f:
+            f.seek(von)
+            f.write(neu[von:bis])
+            f.flush()
+            os.fsync(f.fileno())
+        with open(pfad, "rb") as f:
+            gut = f.read(len(neu)) == neu
+        if not gut or os.path.getsize(pfad) != vorher.st_size:
+            with open(pfad, "r+b") as f:
+                f.seek(von)
+                f.write(kopf[von:bis])
+            raise SterneFehler("Prüfung nach dem Schreiben fehlgeschlagen")
+        return True
+    # Datei wird laenger: vollstaendige Kopie daneben anlegen, pruefen und erst dann austauschen
+    teil = os.path.join(os.path.dirname(pfad), ".omdphoto-" + os.path.basename(pfad) + ".teil")
+    try:
+        with open(pfad, "rb") as a, open(teil, "wb") as z:
+            a.seek(len(kopf))
+            z.write(neu)
+            shutil.copyfileobj(a, z, 1048576)
+            z.flush()
+            os.fsync(z.fileno())
+        with open(pfad, "rb") as a, open(teil, "rb") as z:
+            a.seek(len(kopf))
+            gleich = z.read(len(neu)) == neu
+            while gleich:
+                x, y = a.read(1048576), z.read(1048576)
+                gleich = x == y
+                if not x:
+                    break
+        jetzt = os.stat(pfad)
+        if not gleich or (jetzt.st_size, jetzt.st_mtime) != (vorher.st_size, vorher.st_mtime):
+            raise SterneFehler("Prüfung der Kopie fehlgeschlagen")
+        try:
+            shutil.copymode(pfad, teil)
+        except OSError:
+            pass
+        os.replace(teil, pfad)
+    finally:
+        try:
+            os.remove(teil)
+        except OSError:
+            pass
+    geaendert_merken(pfad, vorher.st_size)
+    return True
+
+
+def sterne_auftrag(pfade, n):
+    """Schreibt nacheinander; meldet je Datei den neuen Stand oder den Grund, warum es nicht ging."""
+    fertig, fehler = [], []
+    for p in pfade:
+        echt = ordner["index"].get(p)
+        if not echt or p.lower().endswith((".mov", ".mp4")):
+            continue
+        try:
+            with schreib_sperre:
+                sterne_schreiben(echt, n)
+                st = os.stat(echt)
+            e = [p, st.st_size, int(st.st_mtime * 1000)]
+            fertig.append(e)
+            for i, x in enumerate(ordner["liste"]):
+                if x[0] == p:
+                    ordner["liste"][i] = e
+                    break
+        except SterneFehler as e:
+            fehler.append([p, str(e)])
+        except OSError as e:
+            fehler.append([p, "nicht beschreibbar (%s)" % (e.strerror or e)])
+    return {"fertig": fertig, "fehler": fehler}
+
+
+schreib_sperre = threading.Lock()
 
 
 def ordner_suchen():
@@ -1565,7 +1779,7 @@ def galerie_seite():
     except (OSError, ValueError):
         gemerkt = {}
     daten = json.dumps({"OMD_ORDNER": os.path.basename(ordner["wurzel"].rstrip("/")) or "Bilder", "OMD_FELDER": EXIF,
-                        "OMD_STERNE_AN": STERNE_AN, "OMD_STERNE": gemerkt}).replace("<", "\\u003c")
+                        "OMD_STERNE_AN": STERNE_AN, "OMD_SCHREIBEN": SCHREIBEN, "OMD_STERNE": gemerkt}).replace("<", "\\u003c")
     exif = SEITE[SEITE.index("/*EXIF-" + "ANFANG*/"):SEITE.index("/*EXIF-" + "ENDE*/")]
     return GALERIE.replace("__DATEN__", daten, 1).replace("__EXIFJS__", exif, 1)
 
@@ -1723,6 +1937,11 @@ class Seite(BaseHTTPRequestHandler):
         if self.path == "/api/merken":
             sterne_merken(daten)
             return self.senden({"ok": True})
+        if self.path == "/api/sterne-schreiben" and SCHREIBEN:
+            n = daten.get("n")
+            if n not in (0, 1, 2, 3, 4, 5):
+                return self.senden({}, code=400)
+            return self.senden(sterne_auftrag(daten.get("pfade", []), n))
         if self.path == "/api/ordner-fotos":
             pfade = [p for p in daten.get("pfade", []) if p in ordner["index"]]
             with job_sperre:
