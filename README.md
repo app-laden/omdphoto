@@ -9,6 +9,6 @@ Bilder von OM-System- und Olympus-Kameras per WLAN auf iPad und iPhone ansehen, 
 - `exif.js`: Aufnahmedaten lesen (derselbe Text steckt in `omdphoto.py`)
 - `omdphoto.py`: eigentliches Programm für a-Shell mini (nur Python-Standardbibliothek)
 
-Eine https-Seite darf nicht direkt auf die Kamera (`http://192.168.0.10`) zugreifen. Darum startet die Startseite mit „Starten“ das Python-Programm in a-Shell mini. Dessen Übersicht im eingebauten Browser führt zu Kamera, Verzeichnissen und Einstellungen, ohne weitere App-Wechsel.
+Eine https-Seite darf nicht direkt auf die Kamera (`http://192.168.0.10`) zugreifen. Darum startet die Startseite für die Kamera und für „Mit a-Shell öffnen“ das Python-Programm in a-Shell mini. Dessen Übersicht im eingebauten Browser führt zu Kamera, Verzeichnissen und Einstellungen, ohne weitere App-Wechsel.
 
 Privates Projekt, kein Angebot von OM Digital Solutions oder Olympus.

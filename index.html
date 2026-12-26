@@ -29,37 +29,41 @@ dialog::backdrop{background:#000a}dialog h2{font-size:21px;margin:0 0 4px}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px;cursor:pointer}dialog label:has(:checked){background:var(--li)}
 dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}dialog button{min-height:50px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700;margin-top:14px}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 12px}
+.kachel{font:inherit;border:0;cursor:pointer;text-decoration:none;text-align:center;color:var(--tx);background:var(--fl);border-radius:18px;padding:24px 8px 20px;display:flex;flex-direction:column;align-items:center;min-height:170px;justify-content:center}
+.kachel svg{width:60px;height:60px;fill:none;stroke:var(--ak);stroke-width:2.6;stroke-linejoin:round;margin-bottom:10px}.kachel b{font-size:20px}.kachel span{color:var(--ls);font-size:15px}
+.kachel[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--ak)}#wege .klein{margin:0 2px}#wege .k{margin-top:14px}
+.innen{background:var(--li);margin:0 0 14px}
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>omdphoto</h1>
-<section><h2>Kamera und Verzeichnisse</h2>
-<p class="l">Bilder von OM-System- und Olympus-Kameras laden, Ordner und Netzlaufwerke ansehen, Sterne vergeben und teilen.</p>
-<a class="start" id="start" href="#">Starten</a>
-<p class="l klein">Öffnet sich in a-Shell mini. Fragt das Gerät nach, „Öffnen“ antippen.</p>
-<a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a></section>
-<section><h2>Ohne a-Shell ansehen</h2>
-<p class="l">Ein Verzeichnis direkt im Browser öffnen. Gut für kleine Ordner. Für große Ordner und Netzlaufwerke besser „Starten“.</p>
-<input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Im Browser öffnen</label>
-<input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label></section>
-<button class="k kn2" id="einst">Einstellungen für die Browser-Ansicht</button>
+<div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>Bilder laden</span></a>
+<button class="kachel" id="verz" aria-expanded="false" aria-controls="wege"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Verzeichnis</b><span>Bilder ansehen</span></button></div>
+<p class="l klein" id="khin">Für „Kamera“ dieses Gerät zuerst mit dem WLAN der Kamera verbinden.</p>
+<section id="wege" hidden><h2>Verzeichnis öffnen</h2>
+<input type="file" id="ordner" webkitdirectory multiple><label class="start" for="ordner">Direkt öffnen</label>
+<p class="l klein">Langsam bei großen Verzeichnissen und Netzlaufwerken.</p>
+<input type="file" id="einzeln" multiple><label class="l klein" for="einzeln" style="display:block;padding:8px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label>
+<a class="start" id="vneu" href="#">Mit a-Shell öffnen</a>
+<p class="l klein">Schneller, die ersten Bilder erscheinen sofort. Braucht a-Shell mini.</p>
+<a class="k" id="vletzt" href="#">Zuletzt mit a-Shell geöffnetes Verzeichnis</a></section>
+<button class="k kn2" id="einst">Einstellungen</button>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
 <a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
-<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p>
-<a class="k" id="direkt" href="#">Verzeichnis direkt öffnen</a>
-<p class="l">Nur nötig, wenn sich nach „Verzeichnis öffnen“ keine Auswahl zeigt.</p></details>
-<details><summary>Zwei Wege zu deinen Bildern</summary>
-<p><b>Kurz:</b> Nimm „Starten“ für die Kamera, für Netzlaufwerke und für große Ordner. „Im Browser öffnen“ reicht für kleine Ordner oder wenn a-Shell mini nicht installiert ist.</p>
-<p><b>Weg 1: „Starten“ (mit a-Shell mini)</b></p>
-<ol><li>„Starten“ antippen, dann in der Übersicht „Verzeichnis öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt geöffnetes Verzeichnis“.</li></ol>
+<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten Öffnen der Kamera den Zugriff auf das lokale Netzwerk erlauben.</p></details>
+<details><summary>Hilfe</summary>
+<details class="innen"><summary>Zwei Wege zu einem Verzeichnis</summary>
+<p><b>Kurz:</b> Nimm „Mit a-Shell öffnen“ für Netzlaufwerke und große Ordner. „Direkt öffnen“ reicht für kleine Ordner oder wenn a-Shell mini nicht installiert ist.</p>
+<p><b>„Mit a-Shell öffnen“</b></p>
+<ol><li>„Verzeichnis“, dann „Mit a-Shell öffnen“ antippen. Fragt das Gerät nach: „Öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt mit a-Shell geöffnetes Verzeichnis“.</li></ol>
 <ul><li>Die ersten Bilder erscheinen, während der Rest noch gesucht wird.</li><li>Sterne lassen sich auf Wunsch in die Originaldateien schreiben (Übersicht → Einstellungen).</li><li>Bilder gehen mit einem Knopf in die Fotos-App.</li></ul>
-<p><b>Weg 2: „Im Browser öffnen“ (ohne a-Shell mini)</b></p>
-<ol><li>„Im Browser öffnen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
+<p><b>„Direkt öffnen“ (ohne a-Shell mini)</b></p>
+<ol><li>„Verzeichnis“, dann „Direkt öffnen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
 <ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst „Einzelne Dateien wählen“.</li></ul>
 <p><b>Netzlaufwerk:</b> Es muss vorher in der Dateien-App verbunden sein: dort „…“ → „Mit Server verbinden“.</p>
 <p><b>Gut zu wissen:</b> Beide Wege merken sich Sterne und Einstellungen getrennt.</p></details>
-<details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
 <li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
 <li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: auswählen, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. In a-Shell mini kannst du in den Einstellungen der Übersicht einschalten, dass sie in die Originale geschrieben werden. Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat. Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
@@ -68,11 +72,14 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>JPEG und RAW vergleichen:</b> Gibt es beide mit gleichem Namen, schaltest du im Vollbild links unten um. Ausschnitt und Zoom bleiben dabei stehen. Beim RAW siehst du die Vorschau, die die Kamera eingebettet hat.</li>
 <li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
-<li><b>Weiße Seite nach „Starten“?</b> Etwa 10 Sekunden warten, omdphoto öffnet sich dann von selbst noch einmal.</li>
+<li><b>Weiße Seite nach dem Öffnen?</b> Etwa 10 Sekunden warten, omdphoto öffnet sich dann von selbst noch einmal.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Wechseln:</b> „‹ Übersicht“ führt aus der Kamera oder einem Verzeichnis zurück zur Auswahl.</li>
 <li><b>Fertig?</b> Oben „✕ Beenden“ antippen. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
-<li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
+<li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul>
+<a class="k" id="ende" href="#">omdphoto in a-Shell beenden</a>
+<a class="k" id="direkt" href="#">Ersatzweg: Verzeichnis mit a-Shell öffnen</a>
+<p class="l">Nur nötig, wenn sich nach „Mit a-Shell öffnen“ keine Dateien-Auswahl zeigt.</p></details>
 <details><summary>Über diese App</summary>
 <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: github.com/app-laden. Kein Angebot von OM Digital Solutions oder Olympus.</p>
 <p><b>Datenschutz:</b> Die Bilder gehen direkt von der Kamera auf dieses Gerät. Auch beim Ansehen hier werden sie nicht hochgeladen; weitergegeben wird nur, was du selbst teilst. Diese Seite liegt bei GitHub, das beim Aufruf technische Daten (z. B. die IP-Adresse) verarbeitet.</p>
@@ -80,7 +87,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l">Version <span id="v"></span></p></details>
 </main>
 <dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
-<p class="l" style="margin:12px 0 0;font-size:15px">Gilt für „Im Browser öffnen“. In a-Shell mini gibt es eigene Einstellungen in der Übersicht.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
+<p class="l" style="margin:12px 0 0;font-size:15px">Gilt für „Direkt öffnen“. In a-Shell mini gibt es eigene Einstellungen in der Übersicht.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script src="exif.js"></script>
 <script>
 'use strict';
@@ -99,16 +106,17 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.12.2',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.13.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
 const FEHLT='python3 -c "__import__(\'os\').path.exists(__import__(\'sys\').argv[1]) or (print(\'Programm fehlt. Bitte zuerst mit Internet laden.\'), __import__(\'time\').sleep(8))" '+ZIEL;
-const start=document.getElementById('start');
 // Einstellungen gelten in a-Shell nur beim allerersten Start; danach zaehlen die der Uebersicht dort
 const ANGABEN=()=>'exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0);
-const frisch=()=>{start.href=link(['cd','python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};
-frisch();start.addEventListener('click',frisch);
+const programm=(id,seite)=>{const a=document.getElementById(id),neu=()=>{a.href=link(['cd','python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' seite='+seite+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)};
+programm('start','kamera');programm('vneu','neu');programm('vletzt','letzter');
+const verz=document.getElementById('verz'),wege=document.getElementById('wege');
+verz.onclick=()=>{wege.hidden=!wege.hidden;document.getElementById('khin').hidden=!wege.hidden;verz.setAttribute('aria-expanded',!wege.hidden);if(!wege.hidden)wege.scrollIntoView({block:'nearest',behavior:'smooth'})};
 // Ersatzweg, falls sich die Auswahl aus dem laufenden Programm heraus nicht oeffnet
 const direkt=document.getElementById('direkt'),dneu=()=>{direkt.href=link(['cd','pickFolder','python3 '+ZIEL+' ordner innen '+Math.floor(Date.now()/1000)+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};dneu();direkt.addEventListener('click',dneu);
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');

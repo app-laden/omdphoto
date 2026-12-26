@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.12.2"
+VERSION = "0.13.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1577,6 +1577,7 @@ def neuer_ordner(wurzel):
 
 ordner = neuer_ordner(None)
 lage = {"phase": "", "text": "", "seit": 0}   # Stand der Ordnerauswahl fuer die Uebersicht
+gleich = [None]   # "neu"/"letzter": Verzeichnis sofort oeffnen, sobald die Uebersicht zu sehen ist
 auftraege = []   # Befehle, die nur der Hauptfaden an a-Shell geben darf
 EINST_DATEI = os.path.join(ZIEL, ".einstellungen.json")
 EINST_FELDER = ("brennweite", "belichtung", "blende", "iso", "kamera", "objektiv", "datum", "uhrzeit", "format")
@@ -1632,6 +1633,7 @@ def waehlen(art):
             os.system("deletemark omdphoto")
             os.system("bookmark omdphoto")
         ordner_oeffnen(wo)
+        sicht["pfad"] = "/ordner"   # falls die Anzeige neu geoeffnet werden muss
         lage.update(phase="bereit", text="")
     except Exception as e:
         lage.update(phase="aus", text="Das Verzeichnis ließ sich nicht öffnen: %s" % e)
@@ -1905,11 +1907,12 @@ const weg=()=>{$('meld').textContent='Das Programm antwortet nicht. Bitte über 
 $('kamera').onclick=()=>{location.href='/kamera'};
 const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …','']};
 for(const a in T)$(a).onclick=async()=>{$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
+if(E.gleich){[$('wt').textContent,$('wp').textContent]=T[E.gleich];$('warte').hidden=false;wartet=Date.now();setTimeout(()=>schau(E.gleich))}
 async function schau(a){
  while(wartet&&!aus){let l;try{l=await ruf('/api/lage')}catch(e){weg();return}
   if(l.phase==='bereit'){$('wt').textContent='Verzeichnis wird geöffnet …';$('wp').textContent='';location.href='/ordner';return}
   if(l.phase==='aus'){$('warte').hidden=true;wartet=0;$('meld').textContent=l.text;return}
-  if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a==='neu'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite „Verzeichnis direkt öffnen“ nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
+  if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a==='neu'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
   await new Promise(f=>setTimeout(f,300))}}
 $('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
 $('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
@@ -1919,7 +1922,8 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 
 def uebersicht_seite():
-    e = json.dumps({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN})
+    e = json.dumps({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN,
+                    "gleich": gleich[0]})
     return UEBERSICHT.replace("__EINST__", e, 1).replace("__VERSION__", VERSION, 1)
 
 
@@ -2270,13 +2274,18 @@ def main():
     if ordner["wurzel"]:
         threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
     kontakt[0] = time.time()
-    sicht["pfad"] = "/ordner" if ordner["wurzel"] else "/"
+    sicht["pfad"] = "/ordner" if ordner["wurzel"] else "/kamera" if "seite=kamera" in args else "/"
+    gleich[0] = next((a for a in ("neu", "letzter") if "seite=" + a in args), None)
     beobachten()
     anzeigen()
     zuletzt = time.time()
     takt = 0
     try:
         while not ende.wait(0.2):
+            if gleich[0] and sicht["lebt"] > sicht["geholt"] >= sicht["gezeigt"]:
+                lage.update(phase="waehlt", text="", seit=time.time())
+                auftraege.append(gleich[0])
+                gleich[0] = None
             if auftraege:
                 waehlen(auftraege.pop(0))
                 kontakt[0] = zuletzt = time.time()
