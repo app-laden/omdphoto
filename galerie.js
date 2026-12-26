@@ -28,6 +28,7 @@ h.innerHTML = `<style>
 #gal .st{position:absolute;bottom:36px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px;pointer-events:none}#gal .st:empty{display:none}
 #gal .zeile{display:flex;justify-content:center;gap:2px}#gal .zeile button{width:46px;height:46px;font-size:27px;line-height:46px;color:#8b94a3}#gal .zeile button.an{color:#ffd34d}
 #gal #vsterne{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));z-index:2;gap:0;transition:opacity .15s;filter:drop-shadow(0 0 2px #000)}#gal #vsterne button{width:30px;height:40px;font-size:17px;line-height:40px;color:#ffffff80}#gal #vsterne button.an{color:#ffd34d}#voll.pur #vsterne{opacity:0;pointer-events:none}
+#gal #vart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gal #vart button{min-height:34px;padding:0 11px;font-size:14px}#voll.pur #vart{opacity:0;pointer-events:none}
 #gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne,#gal.ohne #gfilter{display:none}
 #gsterne{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;background:var(--li);border-radius:14px;padding:8px 12px;text-align:center;font-size:14px;box-shadow:0 6px 24px #0008}
 #gbar{padding:8px 14px;font-size:14px;color:var(--ls);background:var(--bg);width:calc(100% + 28px);margin:0 -14px -10px}#gbar i,#warte i{display:block;height:6px;border-radius:3px;background:var(--li);margin-top:6px;overflow:hidden}#gbar b,#warte b{display:block;height:100%;width:0;background:var(--ak);border-radius:3px;transition:width .2s}
@@ -61,7 +62,7 @@ h.innerHTML = `<style>
 <div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
-<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div>
+<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
 <div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
@@ -236,9 +237,9 @@ async function drehen(vorschau, f) {
   try { await i.decode(); if (i.naturalHeight > i.naturalWidth) return vorschau; } finally { URL.revokeObjectURL(u); }
   return new Blob([drehKopf(d), vorschau.slice(2)], {type: 'image/jpeg'});
 }
-async function bild(g) {
+async function bild(g, raw) {
   const j = g.d.find(x => x.art === 'jpg'), r = g.d.find(x => x.art === 'raw');
-  if (j) return {blob: j.f, voll: true};
+  if (j && !(raw && r)) return {blob: j.f, voll: true};
   if (r) return {blob: await drehen(await rawVorschau(r.f), r.f), voll: false};
   return {blob: null};
 }
@@ -344,7 +345,7 @@ $('gstern').onclick = () => { $('gsterne').hidden = !$('gsterne').hidden; };
 $('gzurueck').onclick = () => { lauf++; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
 
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
-let k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), start = null, tipp = 0, tippzeit = 0;
+let rawAn = false, k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), start = null, tipp = 0, tippzeit = 0;
 const G = $('vf'), I = $('vi'), V = $('vv');
 const pass = () => { const w = I.naturalWidth || 4, y = I.naturalHeight || 3, z = Math.min(G.clientWidth / w, G.clientHeight / y); return [w * z, y * z]; };
 const eins = () => Math.max(1.02, (I.naturalWidth || 1) / (devicePixelRatio || 1) / pass()[0]);
@@ -362,24 +363,35 @@ function zoom(n, x, y) {
 }
 const einszu = (x, y) => { if (!I.naturalWidth) return; if (k > 1.01) { k = 1; setzen(); } else zoom(eins(), x, y); };
 function leeren() { V.pause(); V.hidden = true; V.removeAttribute('src'); V.load(); if (adresse) { URL.revokeObjectURL(adresse); adresse = ''; } }
+const beides = g => g.d.some(x => x.art === 'jpg') && g.d.some(x => x.art === 'raw');
 async function auf(i) {
   const v = sichtbar(); if (i < 0 || i >= v.length) return;
+  if (offen < 0) rawAn = art === 'raw';
   const g = v[i]; offen = i; leeren(); $('voll').hidden = false; k = 1; cx = cy = .5; $('vt').textContent = '';
   $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + v.length; $('vz').disabled = i === 0; $('vm').disabled = i === v.length - 1; zeigen();
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
   if (g.klein || g.mini) I.src = g.klein || g.mini; else I.removeAttribute('src');
-  const spaet = setTimeout(() => { if (offen === i && sichtbar()[i] === g && !adresse) $('vt').textContent = 'Bild wird geladen (' + mb((haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
-  const film = g.d.find(x => x.art === 'film'), da = () => sichtbar()[offen] === g && !$('voll').hidden;
+  await laden(g, i);
+}
+// Bild der offenen Kachel laden; beim Umschalten JPEG/RAW bleiben Ausschnitt und Zoom stehen
+let ladung = 0;
+async function laden(g, i) {
+  const nr = ++ladung, raw = rawAn && beides(g);
+  $('vart').hidden = !beides(g); for (const b of $('vart').children) b.setAttribute('aria-pressed', (b.dataset.v === 'raw') === raw);
+  const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
+  const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
   $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
   if (film) { clearTimeout(spaet); adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
-  let q; try { q = await bild(g); } catch (e) { q = null; }
+  let q; try { q = await bild(g, raw); } catch (e) { q = null; }
   if (!q || !q.blob) clearTimeout(spaet);
   if (!da()) return;
   if (!q || !q.blob) { $('vt').textContent = q ? 'Dieses RAW enthält keine Vorschau.' : 'Bild nicht mehr lesbar. Bitte den Ordner neu wählen.'; return; }
   const u = URL.createObjectURL(q.blob), n = new Image(); n.src = u;
   try { await n.decode(); } catch (e) { clearTimeout(spaet); URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
   clearTimeout(spaet); if (!da()) { URL.revokeObjectURL(u); return; }
-  $('vt').textContent = ''; adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
+  if (adresse) URL.revokeObjectURL(adresse);
+  adresse = u; I.src = u; $('vt').textContent = q.voll ? '' : raw ? 'RAW: eingebettete Vorschau' : 'Nur RAW vorhanden: eingebettete Vorschau'; }
+$('vart').onclick = e => { const w = e.target.dataset.v; if (!w || (w === 'raw') === rawAn) return; rawAn = w === 'raw'; $('vt').textContent = ''; laden(sichtbar()[offen], offen); };
 // ---- Aufnahmedaten ----
 let exifAn = false;
 try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
