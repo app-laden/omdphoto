@@ -17,7 +17,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -631,7 +631,7 @@ main{padding:0 14px}
 .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
 .k{position:relative;background:var(--fl);border-radius:10px;overflow:hidden;border:2px solid transparent}
 .k.an{border-color:var(--ak)}
-.k>.b{display:block;width:100%;aspect-ratio:4/3}.k img{width:100%;height:100%;object-fit:contain;display:block}
+.k>.b{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:4/3}.k img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .w{position:absolute;top:0;right:0;width:48px;height:48px;display:grid;place-items:center}
 .w i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0007;font:700 15px/22px system-ui;text-align:center;color:transparent}
 .an .w i{background:var(--ak);border-color:var(--ak);color:#14161a}
@@ -811,7 +811,7 @@ $('fsicht').onclick=e=>{const v=e.target.dataset.v;if(v)zurSicht(v)};
 $('fart').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sicht==='markiert')artM=v;else{art=v;try{localStorage.setItem('kb-art',v)}catch(x){}}schluss='';malen()};
 $('neu').onclick=()=>{schluss='';st=null;einlesen()};
 $('ende').onclick=async()=>{if(job&&job.laeuft&&!confirm('Es wird noch geladen. Trotzdem beenden?'))return;
- beendet=true;try{await api('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
+ beendet=true;try{await api('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden. Geladene Bilder ansehen und teilen: omdphoto auf dem Home-Bildschirm öffnen.</p>'};
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let k=1,cx=.5,cy=.5,orig=0,lade=0,finger=new Map(),start=null,tipp=0,tippzeit=0;
 const G=$('gbild'),I=$('gimg');

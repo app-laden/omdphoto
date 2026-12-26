@@ -1,0 +1,239 @@
+'use strict';
+// Galerie: geladene Bilder aus der Dateien-App ansehen, auswählen und teilen.
+// Die Bilder bleiben auf dem Gerät; der Browser gibt der Seite nur die gewählten Dateien.
+(() => {
+const h = document.createElement('div');
+h.id = 'gal'; h.hidden = true;
+h.innerHTML = `<style>
+#gal{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;font-size:16px;-webkit-overflow-scrolling:touch}
+#gal button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#gal .kn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl)}
+#gal .kopf{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--li);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+#gal h1{font-size:18px;margin:0;flex:1 1 auto}
+#gal .seg{display:flex;background:var(--fl);border-radius:10px;padding:3px}
+#gal .seg button{min-height:38px;padding:0 13px;border-radius:8px;color:var(--ls)}
+#gal .seg button[aria-pressed=true]{background:var(--li);color:var(--tx);font-weight:600}
+#gal .in{padding:0 14px calc(100px + env(safe-area-inset-bottom))}
+#gal .tag{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px}
+#gal h2{font-size:16px;margin:0}#gal .tag button{min-height:40px;color:var(--ak);white-space:nowrap}
+#gal .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+#gal .b{position:relative;background:var(--fl);border-radius:10px;overflow:hidden;border:2px solid transparent}
+#gal .b.an{border-color:var(--ak)}
+#gal .b>.o{position:relative;overflow:hidden;display:grid;place-items:center;width:100%;aspect-ratio:4/3;color:var(--ls);font-size:14px}
+#gal .b img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#gal .w{position:absolute;top:0;right:0;width:48px;height:48px;display:grid;place-items:center}
+#gal .w i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0007;font:700 15px/22px system-ui;text-align:center;color:transparent}
+#gal .an .w i{background:var(--ak);border-color:var(--ak);color:#14161a}
+#gal .u{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;font-size:13px;color:var(--ls)}
+#gal .fuss{position:fixed;inset:auto 0 0;z-index:3;background:var(--fl);border-top:1px solid var(--li);display:flex;align-items:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+#gal .fuss span{flex:1;font-size:14px;color:var(--ls)}
+#gal .haupt{min-height:48px;padding:0 20px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}
+#gal .haupt:disabled{background:var(--li);color:var(--ls)}
+#voll{position:fixed;inset:0;z-index:5;background:#000}
+#voll .l{position:absolute;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;transition:opacity .15s;color:var(--tx)}
+#voll .oben{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(#000c,#0000)}
+#voll .unten{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+#voll.pur .l{opacity:0;pointer-events:none}
+#vf{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#vf img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+#voll video{position:absolute;inset:80px 0;width:100%;height:calc(100% - 160px);z-index:1}
+#vn{font-size:14px;color:#d5dae2;text-align:center}
+#vt{position:absolute;z-index:3;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
+#vt:empty{display:none}
+#vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}}
+</style>
+<div class="kopf"><h1>Geladene Bilder</h1><button class="kn" id="gzurueck">Schließen</button>
+<div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
+<button class="kn" id="galle">Alle auswählen</button></div>
+<div class="in" id="gin"></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="haupt" id="gteil">Teilen …</button></div>
+<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div>
+<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
+<div class="l unten"><button class="kn" id="vz">‹ Zurück</button><button class="kn" id="v1">1:1</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm">Weiter ›</button></div></div>`;
+document.body.append(h);
+const $ = i => document.getElementById(i);
+const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
+let gruppen = [], art = 'jpg', wahl = new Set(), offen = -1, meldung = '';
+const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
+const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
+const sichtbar = () => gruppen.filter(g => dateien(g).length);
+const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : t; };
+
+function einlesen(liste) {
+  const m = new Map(), z = n => String(n).padStart(2, '0');
+  for (const f of liste) {
+    const p = f.name.match(/^([^.].*)\.([^.]+)$/), a = p && ARTEN[p[2].toUpperCase()];
+    if (!a) continue;
+    const teile = (f.webkitRelativePath || '').split('/'), ordner = teile.length > 1 ? teile[teile.length - 2] : '';
+    const t = new Date(f.lastModified), tag = /^\d{4}-\d\d-\d\d$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
+    const s = teile.slice(0, -1).join('/') + '/' + p[1];
+    if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
+    m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
+  }
+  for (const g of gruppen) if (g.klein) URL.revokeObjectURL(g.klein);
+  gruppen = [...m.values()].sort((a, b) => (b.tag + b.name).localeCompare(a.tag + a.name));
+  wahl.clear(); meldung = '';
+  art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
+  h.hidden = false; document.body.style.overflow = 'hidden'; h.scrollTop = 0;
+  malen();
+}
+
+// Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
+async function rawVorschau(f) {
+  const b = new Uint8Array(await f.slice(0, 6e6).arrayBuffer()), v = new DataView(b.buffer);
+  let beste = null;
+  for (let i = 0; i < b.length - 4; i++) {
+    if (b[i] !== 0xFF || b[i + 1] !== 0xD8 || b[i + 2] !== 0xFF) continue;
+    let p = i + 2, ok = false;
+    while (p + 4 < b.length && b[p] === 0xFF) {
+      const t = b[p + 1];
+      if (t === 0xDA) { ok = true; break; }
+      if (t < 0xC0 || t === 0xFF) break;
+      p += 2 + v.getUint16(p + 2);
+    }
+    if (!ok) continue;
+    let e = p;
+    while (e < b.length - 1 && !(b[e] === 0xFF && b[e + 1] === 0xD9)) e++;
+    if (e >= b.length - 1) break;
+    if (!beste || e - i > beste[1] - beste[0]) beste = [i, e + 2];
+    i = e + 1;
+  }
+  return beste && new Blob([b.subarray(beste[0], beste[1])], {type: 'image/jpeg'});
+}
+async function bild(g) {
+  const j = g.d.find(x => x.art === 'jpg'), r = g.d.find(x => x.art === 'raw');
+  if (j) return {blob: j.f, voll: true};
+  if (r) return {blob: await rawVorschau(r.f), voll: false};
+  return {blob: null};
+}
+// Kleine Bilder nacheinander rechnen, damit der Speicher des Geraets reicht
+let kette = Promise.resolve();
+const klein = g => g.klein ? Promise.resolve(g.klein) : kette = kette.then(async () => {
+  if (g.klein || h.hidden || !gruppen.includes(g)) return g.klein;
+  const {blob} = await bild(g);
+  if (!blob) return null;
+  const u = URL.createObjectURL(blob), i = new Image();
+  try {
+    i.src = u; await i.decode();
+    const c = document.createElement('canvas'), q = Math.min(1, 480 / i.naturalWidth);
+    c.width = Math.round(i.naturalWidth * q); c.height = Math.round(i.naturalHeight * q);
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+    const k = await new Promise(f => c.toBlob(f, 'image/jpeg', .82));
+    c.width = c.height = 0;
+    if (k) g.klein = URL.createObjectURL(k);
+  } finally { i.src = ''; URL.revokeObjectURL(u); }
+  return g.klein;
+}).catch(() => null);
+
+let blick;
+function malen() {
+  for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
+  if (blick) blick.disconnect();
+  blick = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) {
+    blick.unobserve(e.target); const o = e.target, g = o.g;
+    klein(g).then(u => { if (u) { const i = document.createElement('img'); i.alt = ''; i.src = u; o.replaceChildren(i); } else o.textContent = g.d.some(x => x.art === 'film') ? '▶ Video' : 'Keine Vorschau'; });
+  } }, {root: h, rootMargin: '400px'});
+  const r = $('gin'), v = sichtbar(); r.replaceChildren();
+  if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
+    p.textContent = gruppen.length ? 'Keine passenden Bilder. Oben auf „Alles“ umschalten.' : 'In dieser Auswahl sind keine Bilder. Bitte in der Dateien-Auswahl zu a-Shell mini → Kamerabilder gehen und „Öffnen“ antippen.'; r.append(p); }
+  let tag = null, gr;
+  v.forEach((g, i) => {
+    if (g.tag !== tag) {
+      tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
+      k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag auswählen';
+      b.onclick = () => umschalten(sichtbar().filter(q => q.tag === t));
+      k.append(x, b); gr = document.createElement('div'); gr.className = 'gr'; r.append(k, gr);
+    }
+    const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
+    e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; o.textContent = '…'; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' auswählen'); w.onclick = () => umschalten([g]);
+    u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
+    e.append(o, w, u); gr.append(e); blick.observe(o);
+  });
+  zeigen();
+}
+function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); }
+const gewaehlt = () => sichtbar().filter(g => wahl.has(g.s));
+function zeigen() {
+  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.querySelector('.w').setAttribute('aria-pressed', an); }
+  const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
+  $('galle').textContent = v.length && w.length === v.length ? 'Auswahl aufheben' : 'Alle auswählen'; $('galle').disabled = !v.length;
+  $('gteil').disabled = !d.length;
+  $('ginfo').textContent = meldung || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
+  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen'; }
+}
+// Direkt aus dem Tipp aufrufen: iOS erlaubt den Teilen-Dialog nur als Antwort darauf.
+function teilen(d, sagen) {
+  const files = d.map(x => x.f);
+  if (!navigator.share || !navigator.canShare || !navigator.canShare({files})) { sagen('Teilen geht hier nicht. Bitte die Seite in Safari oder über das Symbol auf dem Home-Bildschirm öffnen.'); return; }
+  sagen('');
+  navigator.share({files}).catch(e => {
+    if (e.name === 'AbortError') return;
+    sagen(e.name === 'InvalidStateError' ? 'Der Teilen-Dialog ist noch offen.' : 'Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen oder den Ordner neu wählen.');
+  });
+}
+$('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
+$('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
+$('galle').onclick = () => umschalten(sichtbar());
+$('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
+$('gzurueck').onclick = () => { h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
+
+// ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
+let k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), start = null, tipp = 0, tippzeit = 0;
+const G = $('vf'), I = $('vi'), V = $('vv');
+const pass = () => { const w = I.naturalWidth || 4, y = I.naturalHeight || 3, z = Math.min(G.clientWidth / w, G.clientHeight / y); return [w * z, y * z]; };
+const eins = () => Math.max(1.02, (I.naturalWidth || 1) / (devicePixelRatio || 1) / pass()[0]);
+const grenze = x => Math.min(Math.max(4, eins() * 3), Math.max(1, x));
+function setzen() {
+  const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(); k = grenze(k);
+  const w = fw * k, y = fh * k, m = (c, l, L) => l <= L ? .5 : Math.min(1 - L / 2 / l, Math.max(L / 2 / l, c));
+  cx = m(cx, w, W); cy = m(cy, y, H);
+  I.style.width = w + 'px'; I.style.height = y + 'px'; I.style.transform = 'translate(' + (W / 2 - cx * w) + 'px,' + (H / 2 - cy * y) + 'px)';
+  $('v1').textContent = k > 1.01 ? 'Ganzes Bild' : '1:1';
+}
+function zoom(n, x, y) {
+  const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(), px = cx + (x - W / 2) / (fw * k), py = cy + (y - H / 2) / (fh * k);
+  k = grenze(n); cx = px - (x - W / 2) / (fw * k); cy = py - (y - H / 2) / (fh * k); setzen();
+}
+const einszu = (x, y) => { if (!I.naturalWidth) return; if (k > 1.01) { k = 1; setzen(); } else zoom(eins(), x, y); };
+function leeren() { V.pause(); V.hidden = true; V.removeAttribute('src'); V.load(); if (adresse) { URL.revokeObjectURL(adresse); adresse = ''; } }
+async function auf(i) {
+  const v = sichtbar(); if (i < 0 || i >= v.length) return;
+  const g = v[i]; offen = i; leeren(); $('voll').hidden = false; k = 1; cx = cy = .5; $('vt').textContent = '';
+  $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + v.length; $('vz').disabled = i === 0; $('vm').disabled = i === v.length - 1; zeigen();
+  I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
+  if (g.klein) I.src = g.klein; else I.removeAttribute('src');
+  const film = g.d.find(x => x.art === 'film'), da = () => sichtbar()[offen] === g && !$('voll').hidden;
+  $('v1').hidden = !!film;
+  if (film) { adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
+  let q; try { q = await bild(g); } catch (e) { q = null; }
+  if (!da()) return;
+  if (!q || !q.blob) { $('vt').textContent = q ? 'Dieses RAW enthält keine Vorschau.' : 'Bild nicht mehr lesbar. Bitte den Ordner neu wählen.'; return; }
+  const u = URL.createObjectURL(q.blob), n = new Image(); n.src = u;
+  try { await n.decode(); } catch (e) { URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
+  if (!da()) { URL.revokeObjectURL(u); return; }
+  adresse = u; I.src = u; if (!q.voll) $('vt').textContent = 'Nur RAW vorhanden: eingebettete Vorschau'; }
+function zu() { leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); }
+$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
+$('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);
+const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
+const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
+G.onpointerdown = e => { try { G.setPointerCapture(e.pointerId); } catch (x) {} if (!finger.size) start = null; finger.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (finger.size < 3) { merk(); if (finger.size > 1) start.weit = true; } };
+G.onpointermove = e => {
+  if (!finger.has(e.pointerId) || !start) return; finger.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  const p = [...finger.values()], [x, y] = mitte(p), [fw, fh] = pass(); if (Math.hypot(x - start.x, y - start.y) > 10) start.weit = true;
+  if (p.length === 2 && start.d) { k = start.k; cx = start.cx; cy = start.cy; zoom(start.k * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / start.d, start.x, start.y); cx -= (x - start.x) / (fw * k); cy -= (y - start.y) / (fh * k); setzen(); }
+  else if (p.length === 1 && start.k > 1.01) { cx = start.cx - (x - start.x) / (fw * k); cy = start.cy - (y - start.y) / (fh * k); setzen(); }
+};
+const hoch = e => {
+  if (!finger.has(e.pointerId)) return; finger.delete(e.pointerId); if (finger.size) { merk(); return; }
+  const s = start; start = null; if (!s || e.type === 'pointercancel') return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (s.weit) { if (s.n === 1 && s.k <= 1.01 && k <= 1.01 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) auf(offen + (dx < 0 ? 1 : -1)); return; }
+  const j = Date.now(); if (j - tippzeit < 320) { clearTimeout(tipp); tippzeit = 0; einszu(e.clientX, e.clientY); } else { tippzeit = j; tipp = setTimeout(() => $('voll').classList.toggle('pur'), 330); }
+};
+G.onpointerup = hoch; G.onpointercancel = hoch;
+addEventListener('resize', () => { if (offen >= 0) setzen(); });
+addEventListener('keydown', e => { if (offen < 0) return; if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+for (const i of ['ordner', 'einzeln']) $(i).onchange = e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) einlesen(l); };
+})();

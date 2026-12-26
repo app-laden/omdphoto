@@ -15,6 +15,8 @@ main{max-width:560px;margin:0 auto}
 h1{font-size:28px;margin:0 0 4px}p{margin:0 0 14px}.l{color:var(--ls)}
 .start,.k{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:14px;font-weight:700}
 .start{min-height:72px;font-size:21px;background:var(--ak);color:#14161a;margin:22px 0 12px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label{outline:3px solid #fff;outline-offset:3px}label.k{cursor:pointer}
 .k{min-height:50px;background:var(--li);color:var(--tx);margin:10px 0 16px}
 a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 details{background:var(--fl);border-radius:14px;margin-top:12px;padding:0 16px}
@@ -27,6 +29,10 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <a class="start" id="start" href="#">Kamera öffnen</a>
 <p class="l">Fragt das Gerät, ob a-Shell mini geöffnet werden darf: „Öffnen“.</p>
 <a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a>
+<h2 style="font-size:20px;margin:26px 0 4px">Geladene Bilder</h2>
+<p class="l">Ansehen, auswählen und teilen, auch ohne Kamera und ohne a-Shell. Beim Öffnen zu a-Shell mini → Kamerabilder gehen und „Öffnen“ antippen.</p>
+<input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Ordner ansehen und teilen</label>
+<input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0 14px;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
@@ -34,6 +40,7 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p></details>
 <details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
+<li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Unter „Geladene Bilder“ den Ordner öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
@@ -42,13 +49,14 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
 <details><summary>Über diese App</summary>
 <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: github.com/app-laden. Kein Angebot von OM Digital Solutions oder Olympus.</p>
-<p><b>Datenschutz:</b> Die Bilder gehen direkt von der Kamera auf dieses Gerät. Diese Seite liegt bei GitHub, das beim Aufruf technische Daten (z. B. die IP-Adresse) verarbeitet.</p>
+<p><b>Datenschutz:</b> Die Bilder gehen direkt von der Kamera auf dieses Gerät. Auch beim Ansehen hier werden sie nicht hochgeladen; weitergegeben wird nur, was du selbst teilst. Diese Seite liegt bei GitHub, das beim Aufruf technische Daten (z. B. die IP-Adresse) verarbeitet.</p>
 <p><b>Haftung:</b> Nutzung auf eigene Gefahr. Bilder auf der Kamera erst löschen, wenn die Kopien geprüft sind.</p>
 <p class="l">Version <span id="v"></span></p></details>
 </main><button id="neu" hidden>Neue Version bereit – antippen</button>
+<script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.5.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.6.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
