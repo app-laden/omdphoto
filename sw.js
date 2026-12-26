@@ -1,4 +1,4 @@
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const CACHE = 'omdphoto-cache-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'galerie.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c =>
