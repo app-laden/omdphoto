@@ -103,10 +103,21 @@ async function rawVorschau(f) {
   }
   return beste && new Blob([b.subarray(beste[0], beste[1])], {type: 'image/jpeg'});
 }
+// Die eingebettete Vorschau kennt die Drehung nicht: aus dem Kopf des ORF uebernehmen
+async function drehen(vorschau, f) {
+  if (!vorschau) return vorschau;
+  const d = exifLesen(await f.slice(0, 262144).arrayBuffer()).dreh;
+  if (!(d > 1 && d < 9)) return vorschau;
+  if (exifLesen(await vorschau.slice(0, 70000).arrayBuffer()).dreh) return vorschau;
+  const i = new Image(), u = URL.createObjectURL(vorschau); i.src = u;
+  try { await i.decode(); if (i.naturalHeight > i.naturalWidth) return vorschau; } finally { URL.revokeObjectURL(u); }
+  const k = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, d, 0, 0, 0, 0, 0, 0, 0]);
+  return new Blob([k, vorschau.slice(2)], {type: 'image/jpeg'});
+}
 async function bild(g) {
   const j = g.d.find(x => x.art === 'jpg'), r = g.d.find(x => x.art === 'raw');
   if (j) return {blob: j.f, voll: true};
-  if (r) return {blob: await rawVorschau(r.f), voll: false};
+  if (r) return {blob: await drehen(await rawVorschau(r.f), r.f), voll: false};
   return {blob: null};
 }
 // Kleine Bilder nacheinander rechnen, damit der Speicher des Geraets reicht

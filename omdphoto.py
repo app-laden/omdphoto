@@ -17,7 +17,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -172,7 +172,7 @@ def vorschau(art, pfad):
             pass
     else:
         raise KameraFehler("keine Vorschau")
-    return merken(schluessel, daten)
+    return merken(schluessel, gedreht(b, art, daten))
 
 
 def merken(schluessel, daten):
@@ -189,8 +189,8 @@ sterne = {"laeuft": False, "nr": 0, "anzahl": 0, "feld": 0, "fehler": 0, "lauf":
 XMP_STERNE = re.compile(rb"xmp:Rating\s*(?:=\s*[\"']|>)\s*(-?\d)")
 
 
-def tiff_sterne(t):
-    """Rating aus IFD0 eines TIFF-/ORF-Kopfes; None = kein Feld."""
+def tiff_wert(t, gesucht):
+    """Zahl aus IFD0 eines TIFF-/ORF-Kopfes; None = kein Feld."""
     e = {b"II": "<", b"MM": ">"}.get(t[:2])
     if not e or len(t) < 8:
         return None
@@ -202,9 +202,55 @@ def tiff_sterne(t):
         if len(x) < 12:
             break
         tag, typ = struct.unpack(e + "HH", x[:4])
-        if tag == 0x4746:
+        if tag == gesucht:
             return struct.unpack(e + ("I" if typ == 4 else "H"), x[8:12] if typ == 4 else x[8:10])[0]
     return None
+
+
+def exif_teil(kopf):
+    """TIFF-Block mit den EXIF-Daten aus JPEG oder ORF; None = keiner."""
+    if kopf[:2] != b"\xff\xd8":
+        return kopf
+    i = 2
+    while i + 4 <= len(kopf) and kopf[i] == 0xFF and kopf[i + 1] != 0xDA:
+        n = struct.unpack(">H", kopf[i + 2:i + 4])[0]
+        if kopf[i + 1] == 0xE1 and kopf[i + 4:i + 10] == b"Exif\0\0":
+            return kopf[i + 10:i + 2 + n]
+        i += 2 + n
+    return None
+
+
+def jpeg_masse(j):
+    i = 2
+    while i + 9 <= len(j) and j[i] == 0xFF and j[i + 1] != 0xDA:
+        if 0xC0 <= j[i + 1] <= 0xCF and j[i + 1] not in (0xC4, 0xC8, 0xCC):
+            h, w = struct.unpack(">HH", j[i + 5:i + 9])
+            return w, h
+        i += 2 + struct.unpack(">H", j[i + 2:i + 4])[0]
+    return 0, 0
+
+
+def gedreht(b, art, daten):
+    """Die Vorschauen der Kamera kennen die Drehung nicht immer: aus dem Original uebernehmen."""
+    if b.get("art") not in ("jpg", "raw"):
+        return daten
+    teil = exif_teil(daten)
+    w, h = jpeg_masse(daten)
+    if (teil and tiff_wert(teil, 0x0112)) or h > w:   # hat schon eine Angabe oder ist schon hochkant
+        return daten
+    if "dreh" not in b:
+        try:
+            teil = exif_teil(hol_kopf(b, 8192))
+            b["dreh"] = (tiff_wert(teil, 0x0112) if teil else None) or 1
+        except (KeineKamera, KameraFehler):
+            return daten
+    if b["dreh"] not in ((3, 5, 6, 7, 8) if art == "klein" else (5, 6, 7, 8)):
+        return daten
+    exif = b"Exif\0\0II*\0\x08\0\0\0" + struct.pack("<HHHIHHI", 1, 0x0112, 3, 1, b["dreh"], 0, 0)
+    ab = 2
+    if daten[2:4] == b"\xff\xe0":   # hinter dem JFIF-Kopf einsetzen
+        ab = 4 + struct.unpack(">H", daten[4:6])[0]
+    return daten[:ab] + b"\xff\xe1" + struct.pack(">H", len(exif) + 2) + exif + daten[ab:]
 
 
 def lies_sterne(kopf):
@@ -214,10 +260,10 @@ def lies_sterne(kopf):
         while i + 4 <= len(kopf) and kopf[i] == 0xFF and kopf[i + 1] != 0xDA:
             n = struct.unpack(">H", kopf[i + 2:i + 4])[0]
             if kopf[i + 1] == 0xE1 and kopf[i + 4:i + 10] == b"Exif\0\0":
-                werte.append(tiff_sterne(kopf[i + 10:i + 2 + n]))
+                werte.append(tiff_wert(kopf[i + 10:i + 2 + n], 0x4746))
             i += 2 + n
     else:
-        werte.append(tiff_sterne(kopf))
+        werte.append(tiff_wert(kopf, 0x4746))
     m = XMP_STERNE.search(kopf)
     if m:
         werte.append(int(m.group(1)))
@@ -721,7 +767,7 @@ function exifLesen(puffer) {
   const wort = e => e ? txt(e.o, e.l) : '';
   const le = v.getUint16(t) === 0x4949, a = ifd(t + v.getUint32(t + 4, le), t, le);
   const zeiger = zahl(a.get(0x8769)), x = zeiger ? ifd(t + zeiger, t, le) : new Map();
-  r.kamera = wort(a.get(0x110)); r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
+  r.kamera = wort(a.get(0x110)); r.dreh = zahl(a.get(0x112)); r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
   r.wann = wort(x.get(0x9003)) || wort(a.get(0x132)); r.objektiv = wort(x.get(0xA434));
   const mk = x.get(0x927C);
   if (!r.objektiv && mk) {   // Objektivname in den Herstellerangaben von Olympus / OM System
@@ -769,7 +815,7 @@ const dateienX=g=>{const a=A()==='markiert'&&!g.markiert?art:A();return g.d.filt
 const fertig=b=>ziel==='fotos'?b.fotos:b.da;
 const sichtbar=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht==='stern'?g.sterne>0:g.markiert)));
 const bildvon=g=>(g.d.find(b=>b.art==='jpg')||g.d[0]);
-const url=(a,g)=>{const b=bildvon(g);return '/'+a+'?p='+encodeURIComponent(b.path)+'&v='+b.size};
+const url=(a,g)=>{const b=bildvon(g);return '/'+a+'?p='+encodeURIComponent(b.path)+'&v='+b.size+'-2'};
 function datum(t){const[j,m,d]=t.split('-');const x=new Date(j,m-1,d);return x.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 async function einlesen(){
  if(liest||beendet)return;liest=true;$('neu').disabled=true;if(!gruppen.length)$('info').textContent='Kamera wird gelesen …';
