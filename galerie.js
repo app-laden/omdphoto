@@ -525,7 +525,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     }
     kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
   })();
-  setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 10000);
+  setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 2000);
   return;
 }
 // Solange iOS nach der Auswahl die Dateiliste zusammenstellt, erfaehrt die Seite nichts. Darum liegt der Hinweis

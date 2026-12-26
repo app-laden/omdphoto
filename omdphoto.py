@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1540,7 +1540,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     }
     kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
   })();
-  setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 10000);
+  setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 2000);
   return;
 }
 // Solange iOS nach der Auswahl die Dateiliste zusammenstellt, erfaehrt die Seite nichts. Darum liegt der Hinweis
@@ -1913,7 +1913,7 @@ async function schau(a){
   await new Promise(f=>setTimeout(f,300))}}
 $('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
 $('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
-(async()=>{while(!aus){try{const j=await ruf('/api/status');if(aus)break;$('lauf').textContent=j.laeuft?'Es wird noch geladen: '+j.nr+' von '+j.anzahl+'. Die Anzeige findest du unter „Kamera öffnen“.':''}catch(e){if(!aus)weg()}await new Promise(f=>setTimeout(f,3000))}})();
+(async()=>{while(!aus){try{const j=await ruf('/api/status');if(aus)break;$('lauf').textContent=j.laeuft?'Es wird noch geladen: '+j.nr+' von '+j.anzahl+'. Die Anzeige findest du unter „Kamera öffnen“.':''}catch(e){if(!aus)weg()}await new Promise(f=>setTimeout(f,1500))}})();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script></body></html>"""
 
@@ -2044,6 +2044,10 @@ class Seite(BaseHTTPRequestHandler):
         if not self.erlaubt():
             return self.senden({}, code=403)
         u = urlsplit(self.path)
+        if u.path in ("/", "/kamera", "/ordner"):
+            sicht.update(pfad=u.path, geholt=time.time())
+        elif u.path in ("/api/status", "/api/lage", "/api/dateien") and self.headers.get("X-Kamerabilder") != "1":
+            sicht["lebt"] = time.time()
         if u.path in ("/ordner", "/api/dateien", "/datei"):
             return self.ordner_get(u)
         if u.path == "/":
@@ -2146,6 +2150,7 @@ for _a in sys.argv[1:]:
     if re.match(r"^exif=[a-z,]*$", _a):
         EXIF = _a[5:]
 kontakt = [time.time()]   # letzte Meldung der Oberflaeche
+sicht = {"pfad": "/", "geholt": 0, "lebt": 0, "gezeigt": 0, "bis": 0}   # Seite im eingebauten Browser
 RUHE = int(os.environ.get("RUHE", "120"))
 ADRESSE = "http://localhost:%d" % PORT
 
@@ -2179,7 +2184,21 @@ def zumachen(s):
 
 def anzeigen():
     if "innen" in sys.argv[1:]:
-        os.system("internalbrowser " + ADRESSE + ("/ordner" if ordner["wurzel"] else "/"))
+        sicht["gezeigt"] = time.time()
+        os.system("internalbrowser " + ADRESSE + sicht["pfad"])
+
+
+def beobachten(dauer=30):
+    sicht.update(bis=time.time() + dauer, lebt=time.time())
+
+
+def weiss():
+    """a-Shell laedt beim Oeffnen eines Fensters verspaetet eine eigene leere Seite in denselben Browser und
+    verdraengt damit manchmal omdphoto. Meldet sich die Oberflaeche nicht, wird sie noch einmal geoeffnet."""
+    jetzt = time.time()
+    if jetzt > sicht["bis"] or jetzt - sicht["gezeigt"] < 3:
+        return False
+    return sicht["geholt"] < sicht["gezeigt"] and sicht["lebt"] < jetzt - 3 or sicht["lebt"] < jetzt - 5
 
 
 def main():
@@ -2251,6 +2270,8 @@ def main():
     if ordner["wurzel"]:
         threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
     kontakt[0] = time.time()
+    sicht["pfad"] = "/ordner" if ordner["wurzel"] else "/"
+    beobachten()
     anzeigen()
     zuletzt = time.time()
     takt = 0
@@ -2259,11 +2280,13 @@ def main():
             if auftraege:
                 waehlen(auftraege.pop(0))
                 kontakt[0] = zuletzt = time.time()
+                beobachten()
             jetzt = time.time()
             takt += 1
             pause = jetzt - zuletzt > 5   # iOS hatte das Programm angehalten
             if pause:
                 kontakt[0] = jetzt
+                beobachten()
             if pause or takt % 25 == 0:
                 try:
                     if eigener("/api/status").get("id") != job["id"]:
@@ -2274,6 +2297,8 @@ def main():
                         server = neuer_server()
                     except OSError:
                         jetzt = 0   # gleich noch einmal versuchen
+            if "innen" in args and not ende.is_set() and weiss():
+                anzeigen()
             if "innen" in args and not job["laeuft"] and time.time() - kontakt[0] > RUHE:
                 print("Anzeige geschlossen.")
                 break
