@@ -56,7 +56,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>JPEG und RAW vergleichen:</b> Gibt es beide mit gleichem Namen, schaltest du im Vollbild links unten um. Ausschnitt und Zoom bleiben dabei stehen. Beim RAW siehst du die Vorschau, die die Kamera eingebettet hat.</li>
 <li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
-<li><b>Verzeichnis öffnet langsam?</b> Bei Netzlaufwerken stellt zuerst das Gerät die Dateiliste zusammen. Mit einem kleineren Unterordner geht es schneller. Bei langsamen Laufwerken bleiben die Vorschaubilder etwas unscharf, das Vollbild ist scharf.</li>
+<li><b>Verzeichnis öffnet langsam?</b> Bei Netzlaufwerken stellt zuerst das Gerät die Dateiliste zusammen. Öffne zuerst einen kleinen Unterordner, zum Beispiel einen Tag, und lade weitere mit „＋ Ordner“ dazu. Die ersten Bilder kannst du dabei schon ansehen. Bei langsamen Laufwerken bleiben die Vorschaubilder etwas unscharf, das Vollbild ist scharf.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Fertig?</b> In der Kamera-Ansicht oben „✕ Beenden“ antippen, auf dem iPad geht es auch hier über den Knopf. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
@@ -86,7 +86,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.9.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.9.2',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

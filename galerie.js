@@ -10,6 +10,7 @@ h.innerHTML = `<style>
 #gal .kn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl)}
 #gal .kopf{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--li);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 #gal h1{font-size:18px;margin:0;flex:1 1 auto}
+#gal label.kn{display:flex;align-items:center;cursor:pointer}#gal .kopf{isolation:isolate}#gbar.offen b{width:30%!important;animation:lauf 1.5s linear infinite;transition:none}
 #gal .seg{display:flex;background:var(--fl);border-radius:10px;padding:3px}
 #gal .seg button{min-height:38px;padding:0 13px;border-radius:8px;color:var(--ls)}
 #gal .seg button[aria-pressed=true]{background:var(--li);color:var(--tx);font-weight:600}
@@ -52,9 +53,9 @@ h.innerHTML = `<style>
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
-<div class="kopf"><h1>Bilder</h1><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
@@ -155,7 +156,7 @@ async function bewerten(l, n) {
 function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.textContent = '★'; b.setAttribute('aria-label', i + (i === 1 ? ' Stern' : ' Sterne')); b.onclick = () => tun(i); z.append(b); } }
 // Fuer Sortierung nach Aufnahme und fuer den Sterne-Filter alle Koepfe lesen (3 gleichzeitig)
 async function alleLesen() {
-  const n = ++lauf, l = gruppen.filter(g => !g.fertig); let i = 0, da = 0; if (!l.length) return;
+  const n = ++lauf, l = [...new Set([...liste, ...gruppen])].filter(g => !g.fertig); let i = 0, da = 0; if (!l.length) return;
   const t0 = Date.now(), arbeit = async () => { while (i < l.length && n === lauf && !h.hidden) { const g = l[i++]; try { await kopf(g); } catch (e) {} g.fertig = true; da++;
     const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); } };
   stand = [0, l.length, '']; balken(); await Promise.all([arbeit(), arbeit(), arbeit(), arbeit()]);
@@ -163,38 +164,45 @@ async function alleLesen() {
   if (offen < 0) neuOrdnen(); else veraltet = true;
 }
 // Fortschritt: erst Aufnahmedaten aller Bilder, sonst die sichtbaren Vorschaubilder
-let balkenBild = 0;
+let balkenBild = 0, kommt = false, nummer = 0;
 function balken() {
   if (balkenBild) return;
   balkenBild = requestAnimationFrame(() => {
     balkenBild = 0; const k = $('gbar'), alle = [...blickfeld], da = alle.filter(g => g.o && g.o.fertig).length; let text = '', teil = 0;
     if (stand) { text = 'Aufnahmedaten werden gelesen: ' + stand[0] + ' von ' + stand[1] + stand[2]; teil = stand[0] / stand[1]; }
+    else if (kommt) text = 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
     else if (da < alle.length) { text = 'Vorschaubilder werden geladen: ' + da + ' von ' + alle.length; teil = da / alle.length; }
-    k.hidden = !text; k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
+    k.hidden = !text; k.classList.toggle('offen', !stand && kommt); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
   });
 }
 function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(); h.scrollTop = y; }
 const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : t; };
 
-function einlesen(liste) {
-  const m = new Map(), z = n => String(n).padStart(2, '0');
-  for (const f of liste) {
+// dazu = weiterer Ordner: vorhandene Bilder, Auswahl und Ansicht bleiben stehen
+function einlesen(neue, dazu) {
+  const kennung = x => x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
+  const nr = ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
+  for (const f of neue) {
     const p = f.name.match(/^([^.].*)\.([^.]+)$/), a = p && ARTEN[p[2].toUpperCase()];
-    if (!a) continue;
+    if (!a || schon.has(kennung(f))) continue;
     const teile = (f.webkitRelativePath || '').split('/'), ordner = teile.length > 1 ? teile[teile.length - 2] : '';
     const t = new Date(f.lastModified), tag = /^\d{4}-\d\d-\d\d$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
-    const s = teile.slice(0, -1).join('/') + '/' + p[1];
+    const s = nr + ':' + teile.slice(0, -1).join('/') + '/' + p[1];
     if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
-  for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
-  blickfeld.clear(); zeiten = [];
-  gruppen = [...m.values()];
-  wahl.clear(); meldung = ''; stand = ''; lauf++; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
-  for (const g of gruppen) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
-  art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
-  h.hidden = false; document.body.style.overflow = 'hidden'; h.scrollTop = 0;
-  malen(); if (sort.startsWith('datum')) alleLesen();
+  const vorher = gruppen.length;
+  if (dazu) { gruppen.push(...m.values()); meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
+  else {
+    for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
+    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); meldung = ''; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
+  }
+  stand = ''; lauf++;
+  for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
+  if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
+  h.hidden = false; document.body.style.overflow = 'hidden';
+  if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
+  if (sort.startsWith('datum') || ab) alleLesen(); balken();
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
@@ -342,7 +350,7 @@ sternzeile($('vsterne'), n => { const g = sichtbar()[offen]; bewerten([g], g.ste
 sternzeile($('gsterne').querySelector('.zeile'), n => { bewerten(gewaehlt(), n); $('gsterne').hidden = true; });
 $('gkeine').onclick = () => { bewerten(gewaehlt(), 0); $('gsterne').hidden = true; };
 $('gstern').onclick = () => { $('gsterne').hidden = !$('gsterne').hidden; };
-$('gzurueck').onclick = () => { lauf++; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
+$('gzurueck').onclick = () => { lauf++; kommt = false; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
 
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let rawAn = false, k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), start = null, tipp = 0, tippzeit = 0;
@@ -435,7 +443,7 @@ document.body.append(W);
 const warte = (t, p) => { W.querySelector('h2').textContent = t; W.querySelector('p').textContent = p; W.classList.add('offen'); W.hidden = false; };
 W.querySelector('button').onclick = () => { W.hidden = true; };
 for (const i of ['ordner', 'einzeln']) {
-  $(i).onclick = () => setTimeout(() => warte('Verzeichnis wird geöffnet …', 'Dein Gerät stellt die Dateiliste zusammen. Bei Netzlaufwerken und großen Ordnern kann das dauern, und das Gerät verrät nicht, wie weit es ist. Danach öffnen sich die Bilder von selbst. Schneller geht es mit einem kleineren Unterordner.'), 250);
+  $(i).onclick = () => setTimeout(() => warte('Verzeichnis wird geöffnet …', 'Dein Gerät stellt die Dateiliste zusammen. Bei Netzlaufwerken und großen Ordnern kann das dauern, und das Gerät verrät nicht, wie weit es ist. Danach öffnen sich die Bilder von selbst. Schneller geht es, wenn du zuerst einen kleinen Unterordner öffnest und den Rest danach mit „＋ Ordner“ dazulädst.'), 250);
   $(i).addEventListener('cancel', () => setTimeout(() => { W.hidden = true; }, 300));
   $(i).onchange = e => {
     const l = [...e.target.files]; e.target.value = '';
@@ -443,4 +451,7 @@ for (const i of ['ordner', 'einzeln']) {
     setTimeout(() => { einlesen(l); W.hidden = true; }, 60);
   };
 }
+$('mehr').onclick = () => setTimeout(() => { kommt = true; balken(); }, 250);
+$('mehr').addEventListener('cancel', () => setTimeout(() => { kommt = false; balken(); }, 300));
+$('mehr').onchange = e => { const l = [...e.target.files]; e.target.value = ''; kommt = false; if (!h.hidden) einlesen(l, true); };
 })();
