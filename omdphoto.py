@@ -3,6 +3,7 @@
 # Von Hand:  python3 omdphoto.py          (Adresse selbst im Browser oeffnen)
 #            python3 omdphoto.py innen    (oeffnet den eingebauten Browser von a-Shell)
 # Auf der Kamera wird nichts geloescht oder veraendert (nur Wiedergabemodus).
+import ctypes
 import json
 import os
 import re
@@ -16,7 +17,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -127,6 +128,7 @@ def liste():
                 "markiert": pfad in markiert,
             }
             b["da"] = vorhanden(b)[0]
+            b["fotos"] = fotos_schluessel(b) in fotos_da
             neu[pfad] = b
     bilder.clear()
     bilder.update(neu)
@@ -280,9 +282,162 @@ def sterne_start():
         threading.Thread(target=sterne_suchen, args=(auswahl, lauf), daemon=True).start()
 
 
+# ---------- Fotos-App ----------
+# Direkter Aufruf von Apples Photos-Framework ueber ctypes (nur auf iPhone/iPad in a-Shell).
+FOTOS_LISTE = os.path.join(ZIEL, ".in_fotos.json")
+FOTOS_VERSUCH = os.path.join(ZIEL, ".fotos_versuch")   # bleibt liegen, wenn der erste Versuch abstuerzt
+
+
+class FotosFehler(Exception):
+    pass
+
+
+class BlockInfo(ctypes.Structure):
+    _fields_ = [("reserved", ctypes.c_ulong), ("size", ctypes.c_ulong)]
+
+
+class Block(ctypes.Structure):
+    _fields_ = [("isa", ctypes.c_void_p), ("flags", ctypes.c_int), ("reserved", ctypes.c_int),
+                ("invoke", ctypes.c_void_p), ("info", ctypes.POINTER(BlockInfo))]
+
+
+def mach_block(funktion, isa, *typen):
+    """Objective-C-Block ohne gebundene Variablen (global). Rueckgabe muss am Leben bleiben."""
+    ruf = ctypes.CFUNCTYPE(None, ctypes.c_void_p, *typen)(lambda _block, *a: funktion(*a))
+    info = BlockInfo(0, ctypes.sizeof(Block))
+    b = Block(isa, 1 << 28, 0, ctypes.cast(ruf, ctypes.c_void_p).value, ctypes.pointer(info))
+    b.halten = (ruf, info)
+    return b
+
+
+class Fotos:
+    def __init__(self):
+        if sys.platform not in ("ios", "darwin"):
+            raise FotosFehler("nur auf iPhone und iPad")
+        self.c = ctypes.CDLL(None)
+        self.c.objc_getClass.restype = self.c.sel_registerName.restype = ctypes.c_void_p
+        self.c.objc_getClass.argtypes = self.c.sel_registerName.argtypes = [ctypes.c_char_p]
+        self.c.objc_autoreleasePoolPush.restype = ctypes.c_void_p
+        self.c.objc_autoreleasePoolPop.argtypes = [ctypes.c_void_p]
+        self.adresse = ctypes.cast(self.c.objc_msgSend, ctypes.c_void_p).value
+        self.isa = ctypes.addressof(ctypes.c_void_p.in_dll(self.c, "_NSConcreteGlobalBlock"))
+        ctypes.CDLL("/System/Library/Frameworks/Photos.framework/Photos")
+        # Ohne diesen Eintrag wuerde iOS die App beim Zugriff beenden.
+        info = self.ruf(self.klasse("NSBundle"), "mainBundle")
+        if not self.ruf(info, "objectForInfoDictionaryKey:", self.text("NSPhotoLibraryAddUsageDescription")):
+            raise FotosFehler("diese a-Shell-Version darf nicht in die Fotos-App schreiben")
+        if not self.klasse("PHPhotoLibrary") or not self.klasse("PHAssetCreationRequest"):
+            raise FotosFehler("Fotos-App nicht erreichbar")
+
+    def klasse(self, name):
+        return self.c.objc_getClass(name.encode())
+
+    def ruf(self, obj, name, *args, typen=None, res=ctypes.c_void_p):
+        typen = typen or [ctypes.c_void_p] * len(args)
+        f = ctypes.CFUNCTYPE(res, ctypes.c_void_p, ctypes.c_void_p, *typen)(self.adresse)
+        return f(obj, self.c.sel_registerName(name.encode()), *args)
+
+    def text(self, t):
+        return self.ruf(self.klasse("NSString"), "stringWithUTF8String:", t.encode(), typen=[ctypes.c_char_p])
+
+    def erlaubnis(self):
+        """Fragt beim ersten Mal nach; nur Hinzufuegen, kein Lesen der Mediathek."""
+        da = threading.Event()
+        lib = self.klasse("PHPhotoLibrary")
+        nur_dazu = ctypes.c_long
+        stand = self.ruf(lib, "authorizationStatusForAccessLevel:", 1, typen=[nur_dazu], res=ctypes.c_long)
+        if stand == 0:
+            b = mach_block(lambda _s: da.set(), self.isa, ctypes.c_long)
+            self._frage = b
+            self.ruf(lib, "requestAuthorizationForAccessLevel:handler:", 1, ctypes.byref(b),
+                     typen=[nur_dazu, ctypes.c_void_p])
+            while not da.wait(0.3):
+                if job["abbruch"]:
+                    raise Abbruch()
+            stand = self.ruf(lib, "authorizationStatusForAccessLevel:", 1, typen=[nur_dazu], res=ctypes.c_long)
+        if stand not in (3, 4):
+            raise FotosFehler("Zugriff nicht erlaubt. Einstellungen > Apps > a-Shell mini > Fotos")
+
+    def sichern(self, pfad, film=False):
+        pool = self.c.objc_autoreleasePoolPush()
+        try:
+            url = self.ruf(self.klasse("NSURL"), "fileURLWithPath:", self.text(pfad))
+
+            def tun():
+                a = self.ruf(self.klasse("PHAssetCreationRequest"), "creationRequestForAsset")
+                self.ruf(a, "addResourceWithType:fileURL:options:", 2 if film else 1, url, None,
+                         typen=[ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p], res=None)
+            b = mach_block(tun, self.isa)
+            fehler = ctypes.c_void_p()
+            ok = self.ruf(self.ruf(self.klasse("PHPhotoLibrary"), "sharedPhotoLibrary"),
+                          "performChangesAndWait:error:", ctypes.byref(b), ctypes.byref(fehler), res=ctypes.c_bool)
+            if not ok:
+                grund = "unbekannter Grund"
+                if fehler.value:
+                    t = self.ruf(self.ruf(fehler.value, "localizedDescription"), "UTF8String", res=ctypes.c_char_p)
+                    grund = (t or b"").decode("utf-8", "replace") or grund
+                raise FotosFehler(grund)
+        finally:
+            self.c.objc_autoreleasePoolPop(pool)
+
+
+fotos_da = {}
+fotos_app = None
+
+
+def fotos_schluessel(b):
+    return "%s|%d|%s|%s" % (b["path"], b["size"], b["tag"], b["zeit"])
+
+
+def fotos_lesen():
+    try:
+        with open(FOTOS_LISTE, encoding="utf-8") as f:
+            fotos_da.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+
+
+def fotos_merken(b):
+    fotos_da[fotos_schluessel(b)] = 1
+    with open(FOTOS_LISTE + ".neu", "w", encoding="utf-8") as f:
+        json.dump(fotos_da, f)
+    os.replace(FOTOS_LISTE + ".neu", FOTOS_LISTE)
+
+
+def fotos_start():
+    """Fotos-App vorbereiten. Stuerzt a-Shell dabei ab, wird es mit dieser Version nicht wiederholt."""
+    global fotos_app
+    if fotos_app is None:
+        os.makedirs(ZIEL, exist_ok=True)
+        try:
+            with open(FOTOS_VERSUCH) as f:
+                if f.read() == VERSION:
+                    raise FotosFehler("a-Shell ist beim letzten Versuch abgestürzt, darum ist das abgeschaltet")
+        except OSError:
+            pass
+        if not fotos_da:
+            with open(FOTOS_VERSUCH, "w") as f:
+                f.write(VERSION)
+        try:
+            fotos_app = Fotos()
+        except FotosFehler:
+            raise
+        except Exception as e:
+            raise FotosFehler(repr(e))
+    fotos_app.erlaubnis()
+    return fotos_app
+
+
+def fotos_marke_weg():
+    try:
+        os.remove(FOTOS_VERSUCH)
+    except OSError:
+        pass
+
+
 # ---------- Herunterladen ----------
 job = {"laeuft": False, "warten": False, "gesamt": 0, "bytes": 0, "nr": 0, "anzahl": 0, "name": "",
-       "fertig": [], "fehler": [], "abbruch": False, "sekunden": 0, "version": VERSION, "id": "%d" % time.time_ns()}
+       "fertig": [], "behalten": [], "fehler": [], "abbruch": False, "sekunden": 0, "version": VERSION, "id": "%d" % time.time_ns()}
 job_sperre = threading.Lock()
 
 
@@ -302,9 +457,9 @@ def warte(sek):
         time.sleep(0.1)
 
 
-def lade_datei(b, vorher):
+def lade_datei(b, vorher, ersetzen=False):
     schon, ziel = vorhanden(b)
-    if schon:
+    if schon and not ersetzen:
         job["bytes"] = vorher + b["size"]
         return
     teil = ziel + ".teil"
@@ -384,15 +539,41 @@ def lade_datei(b, vorher):
         raise
 
 
-def arbeiter(auswahl):
+def in_fotos(b, vorher, app):
+    war_da = vorhanden(b)[0]
+    lade_datei(b, vorher)
+    datei = vorhanden(b)[1]
+    try:
+        app.sichern(datei, b["art"] == "film")
+    except FotosFehler as e:
+        b["da"] = True
+        job["behalten"].append(b["path"])
+        fotos_marke_weg()
+        raise KameraFehler("nicht in die Fotos-App übernommen (%s), liegt im Ordner" % e)
+    b["fotos"] = True
+    fotos_merken(b)
+    fotos_marke_weg()
+    if not war_da:   # nur fuer die Uebergabe gebraucht
+        os.remove(datei)
+        try:
+            os.rmdir(os.path.dirname(datei))
+        except OSError:
+            pass
+
+
+def arbeiter(auswahl, ziel, ersetzen):
     vorher = 0
     start = time.time()
     try:
+        app = fotos_start() if ziel == "fotos" else None
         for i, b in enumerate(auswahl):
             job.update(nr=i + 1, name=b["name"], warten=False)
             try:
-                lade_datei(b, vorher)
-                b["da"] = True
+                if app and (ersetzen or not b["fotos"]):
+                    in_fotos(b, vorher, app)
+                elif not app:
+                    lade_datei(b, vorher, ersetzen)
+                    b["da"] = True
                 job["fertig"].append(b["path"])
             except KameraFehler as e:
                 job["fehler"].append("%s: %s" % (b["name"], e))
@@ -400,8 +581,11 @@ def arbeiter(auswahl):
             job["bytes"] = vorher
     except Abbruch:
         pass
+    except FotosFehler as e:
+        fotos_marke_weg() if "abgestürzt" not in str(e) else None
+        job["fehler"].append("Fotos-App geht nicht: %s. Bitte als Ziel den Ordner wählen." % e)
     except PlatteFehler as e:
-        job["fehler"].append("Speichern nicht moeglich (Speicher voll?): %s" % e)
+        job["fehler"].append("Speichern nicht möglich (Speicher voll?): %s" % e)
     except Exception as e:
         job["fehler"].append("Unerwarteter Fehler: %r" % e)
     finally:
@@ -409,14 +593,14 @@ def arbeiter(auswahl):
         job.update(laeuft=False, warten=False)
 
 
-def starte(pfade):
+def starte(pfade, ziel, ersetzen):
     auswahl = [bilder[p] for p in pfade if p in bilder]
     with job_sperre:
         if job["laeuft"] or not auswahl:
             return False
-        job.update(laeuft=True, warten=False, abbruch=False, gesamt=sum(b["size"] for b in auswahl), bytes=0,
-                   nr=0, anzahl=len(auswahl), name="", fertig=[], fehler=[], sekunden=0)
-    threading.Thread(target=arbeiter, args=(auswahl,), daemon=True).start()
+        job.update(laeuft=True, warten=False, abbruch=False, ziel=ziel, gesamt=sum(b["size"] for b in auswahl), bytes=0,
+                   nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0)
+    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen), daemon=True).start()
     return True
 
 
@@ -479,8 +663,17 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #frage button{display:block;width:100%;min-height:60px;margin-top:12px;border-radius:14px;background:var(--fl);font-size:18px;font-weight:600}
 #frage .haupt{background:var(--ak);color:#14161a}
 @media(max-width:480px){h1{font-size:16px}header{gap:8px 6px}header .kn{padding:0 9px;font-size:15px}.seg button{padding:0 9px;font-size:15px}.tag h2{font-size:15px}#gross .kn{padding:0 11px;font-size:15px}}
+#ende{color:var(--rt);box-shadow:inset 0 0 0 1px var(--rt)}#fende{color:var(--rt)}
+#dlg{position:fixed;inset:0;z-index:15;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}
+#dlg>div{width:100%;max-width:460px;background:var(--fl);border-radius:18px;padding:20px}
+#dlg h2{font-size:21px;margin:0 0 12px}#dlg fieldset{border:0;margin:0 0 16px;padding:0}#dlg legend{color:var(--ls);font-size:14px;padding:0 0 6px}
+#dlg label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;cursor:pointer}
+#dlg label:has(:checked){background:var(--li)}#dlg input{width:20px;height:20px;accent-color:var(--ak);flex:none}
+#dlg small{display:block;color:var(--ls);font-size:13px}#dnote{color:var(--ls);font-size:14px;margin:0 0 14px}
+#dlg .z{display:flex;gap:10px}#dlg .z button{flex:1;min-height:50px;border-radius:12px;background:var(--li);font-weight:600}
+#dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
 </style></head><body>
-<header><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">Beenden</button>
+<header><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
 <div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
@@ -489,16 +682,23 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><button class="kn" id="gw">Auswählen</button></div>
 <div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1">1:1</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
-<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div></div></div>
+<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fende">✕ Beenden</button></div></div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
+<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small>Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label></fieldset>
+<fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
+<p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
 <script>
 'use strict';
 const $=i=>document.getElementById(i);
-let gefragt=false,st=null,artM='markiert',beendet=false,gruppen=[],sicht='alle',art='jpg',wahl=new Set(),offen=-1,job=null,verbunden=false,liest=false,lief=false,schluss='';
-try{art=localStorage.getItem('kb-art')||art}catch(e){}
+let ziel='ordner',gefragt=false,st=null,artM='markiert',beendet=false,gruppen=[],sicht='alle',art='jpg',wahl=new Set(),offen=-1,job=null,verbunden=false,liest=false,lief=false,schluss='';
+try{ziel=localStorage.getItem('kb-ziel')||ziel;art=localStorage.getItem('kb-art')||art}catch(e){}
 const mb=b=>(b/1e6).toLocaleString('de-DE',{maximumFractionDigits:b<1e7?1:0})+' MB';
 const api=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
 const A=()=>sicht==='markiert'?artM:art;
 const dateien=g=>{const a=A();return g.d.filter(b=>a==='alles'||(a==='markiert'?b.markiert:b.art===a))};
+// Dateien fuer Bilder aus anderen Ansichten: "Wie markiert" gilt nur fuer markierte, sonst JPEG/RAW/Alles
+const dateienX=g=>{const a=A()==='markiert'&&!g.markiert?art:A();return g.d.filter(b=>a==='alles'||(a==='markiert'?b.markiert:b.art===a))};
+const fertig=b=>ziel==='fotos'?b.fotos:b.da;
 const sichtbar=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht==='stern'?g.sterne>0:g.markiert)));
 const bildvon=g=>(g.d.find(b=>b.art==='jpg')||g.d[0]);
 const url=(a,g)=>{const b=bildvon(g);return '/'+a+'?p='+encodeURIComponent(b.path)+'&v='+b.size};
@@ -517,6 +717,7 @@ async function einlesen(){
 function fragen(){const n=gruppen.filter(g=>g.markiert).length,k=$('fk').children;
  $('fh').textContent=$('titel').textContent.split(' · ')[1]+' ist verbunden';$('fp').textContent='Was möchtest du sehen?';
  k[0].textContent='Markierte Bilder ('+n+')';k[0].disabled=!n;k[0].className=n?'haupt':'';k[0].style.opacity=n?1:.45;k[2].textContent='Alle Bilder ('+gruppen.length+')';k[2].className=n?'':'haupt';$('fk').hidden=false}
+$('fende').onclick=()=>$('ende').click();
 $('fk').onclick=e=>{const v=e.target.dataset.v;if(!v)return;gefragt=true;$('frage').hidden=true;zurSicht(v)};
 function zurSicht(v){sicht=v;schluss='';if(v==='stern'&&!st)sterneholen();malen()}
 async function sterneholen(){
@@ -526,7 +727,7 @@ async function sterneholen(){
    st=a;if(neu&&offen<0)malen();else aktion();if(!a.laeuft||beendet)break;await new Promise(f=>setTimeout(f,600))}
   if(offen<0)malen()}catch(e){st=null}}
 function aktion(){const v=sichtbar(),n=v.filter(g=>wahl.has(g.s)).length;$('akt').hidden=!gruppen.length;
- $('akti').textContent=sicht==='stern'&&st&&st.laeuft?'Sterne werden gelesen: '+st.nr+' von '+st.anzahl:n?n+' von '+v.length+' ausgewählt':v.length+(v.length===1?' Bild':' Bilder');
+ $('akti').textContent=sicht==='stern'&&st&&st.laeuft?'Sterne werden gelesen: '+st.nr+' von '+st.anzahl:n||wahl.size?n+' von '+v.length+' ausgewählt'+(wahl.size>n?' · '+wahl.size+' in allen Ansichten':''):v.length+(v.length===1?' Bild':' Bilder');
  $('alle').hidden=!v.length;$('alle').textContent=v.length&&n===v.length?'Auswahl aufheben':'Alle auswählen'}
 $('alle').onclick=()=>{const v=sichtbar(),an=v.every(g=>wahl.has(g.s));v.forEach(g=>an?wahl.delete(g.s):wahl.add(g.s));zeigen()};
 function malen(){
@@ -550,34 +751,62 @@ function malen(){
  zeigen()}
 function um(g){wahl.has(g.s)?wahl.delete(g.s):wahl.add(g.s);zeigen()}
 function zeigen(){
- const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da])));
+ const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da||b.fotos])));
  for(const e of document.querySelectorAll('.k')){const an=wahl.has(e.dataset.s);e.classList.toggle('an',an);e.querySelector('.w').setAttribute('aria-pressed',an);
   for(const y of e.querySelectorAll('[data-p]')){y.className=da.get(y.dataset.p)?'da':'';y.title=y.className?'schon geladen':''}}
  const g=sichtbar()[offen];if(g){$('gw').classList.toggle('an',wahl.has(g.s));$('gw').textContent=wahl.has(g.s)?'✓ Ausgewählt':'Auswählen'}
  aktion();leiste()}
-function menge(){const v=sichtbar(),w=v.filter(g=>wahl.has(g.s));const q=w.length?w:sicht!=='alle'&&!(sicht==='stern'&&st&&st.laeuft)?v:[];const d=q.flatMap(dateien);return{q,alle:!w.length,neu:d.filter(b=>!b.da),d}}
+const NAME={alle:'Alle',markiert:'Markiert',stern:'Sterne'};
+// Moegliche Umfaenge fuers Laden: nur diese Ansicht oder mehrere zusammen
+function umfang(){const v=sichtbar(),wa=gruppen.filter(g=>wahl.has(g.s)),wv=v.filter(g=>wahl.has(g.s)),o=[],m=gruppen.filter(g=>g.markiert),s=gruppen.filter(g=>g.sterne>0);
+ const dazu=(t,g)=>{const d=[...new Set(g.flatMap(dateienX))];if(d.length)o.push({t,g:g.filter(x=>dateienX(x).length).length,d,neu:d.filter(b=>!fertig(b))})};
+ if(wa.length){dazu('Auswahl in „'+NAME[sicht]+'“',wv);if(wa.length>wv.length)dazu('Auswahl aus allen Ansichten',wa)}
+ else{const u=gruppen.filter(g=>g.markiert||g.sterne>0),lauf=st&&st.laeuft;
+  if(sicht==='markiert')dazu('Alle markierten',v);if(sicht==='stern'&&!lauf)dazu('Alle mit Sternen',v);
+  if(sicht==='alle'){dazu('Alle markierten',m);if(!lauf)dazu('Alle mit Sternen',s)}
+  if(!lauf&&m.length&&s.length)dazu('Markierte und mit Sternen zusammen',u);
+  if(sicht==='alle')dazu('Alle Bilder auf der Karte',v)}
+ return o}
 function leiste(){
  const l=$('los'),i=$('info');
  if(job&&job.laeuft){l.disabled=false;l.className='stop';l.textContent='Abbrechen';
   i.textContent=(job.warten?'Verbindung weg – warte auf die Kamera … ':job.name+' ')+'('+job.nr+' von '+job.anzahl+', '+mb(job.bytes)+' von '+mb(job.gesamt)+')';
   const b=document.createElement('div');b.id='bal';b.innerHTML='<i></i>';b.firstChild.style.width=(job.gesamt?100*job.bytes/job.gesamt:0)+'%';i.append(b);return}
- l.className='';const m=menge(),s=m.neu.reduce((a,b)=>a+b.size,0);l.disabled=!m.neu.length||!verbunden;
- l.textContent=m.alle&&m.q.length?(sicht==='stern'?'Alle mit Sternen laden':'Alle markierten laden'):'Laden';
+ l.className='';const o=umfang(),n=wahl.size,x=o[0];l.disabled=!verbunden||!o.length;l.textContent='Laden …';
  if(liest&&!gruppen.length)return;
- i.textContent=!m.q.length?(schluss||'Bilder über den Kreis auswählen, zum Ansehen antippen.'):!m.neu.length?(schluss||'Alles davon ist schon geladen.'):m.neu.length+(m.neu.length===1?' Datei, ':' Dateien, ')+mb(s)+', etwa '+Math.max(1,Math.round(s/5e6))+' s'}
+ if(!n&&(schluss||sicht==='alle'||!x)){i.textContent=schluss||'Bilder über den Kreis auswählen, zum Ansehen antippen.';return}
+ const s=x?x.d.reduce((a,b)=>a+b.size,0):0;i.textContent=x?x.t+': '+zahl(x.d)+', '+mb(s):''}
+const zahl=d=>d.length+(d.length===1?' Datei':' Dateien');
+let dopt=[],dwahl=0,ersetzen=false;
+function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt.length-1);const q=$('dq');q.textContent='';
+ dopt.forEach((o,i)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='dq';r.checked=i===dwahl;r.onchange=()=>{dwahl=i;dialog()};
+  const s=document.createElement('span'),k=document.createElement('small'),e={};for(const b of o.d)e[b.ext]=(e[b.ext]||0)+1;
+  s.textContent=o.t;k.textContent=o.g+(o.g===1?' Bild':' Bilder')+' · '+Object.entries(e).map(([a,b])=>b+' '+a).join(', ')+' · '+mb(o.d.reduce((a,b)=>a+b.size,0));s.append(k);l.append(r,s);q.append(l)});
+ for(const r of document.getElementsByName('dz'))r.checked=r.value===ziel;
+ const o=dopt[dwahl],lad=ersetzen?o.d:o.neu,s=lad.reduce((a,b)=>a+b.size,0),alt=o.d.length-o.neu.length,n=[];
+ $('da').hidden=!alt;$('dal').textContent=alt+(alt===1?' Datei wurde':' Dateien wurden')+' schon geladen. Was tun?';
+ $('dat').textContent=ziel==='fotos'?'Erneut laden (liegt dann doppelt in der Fotos-App)':'Erneut laden und überschreiben';
+ for(const r of document.getElementsByName('da'))r.checked=(r.value==='ja')===ersetzen;
+ if(!st&&!wahl.size)n.push('Bilder mit Sternen sind erst dabei, wenn du einmal „Sterne“ geöffnet hast.');
+ if(ziel==='fotos')n.push('Beim ersten Mal fragt das Gerät um Erlaubnis.');
+ $('dnote').textContent=n.join(' ');$('dja').disabled=!lad.length;$('dja').textContent=lad.length?zahl(lad)+' laden, etwa '+Math.max(1,Math.round(s/5e6))+' s':'Alles schon geladen';$('dlg').hidden=false}
+$('dz').onchange=e=>{ziel=e.target.value;try{localStorage.setItem('kb-ziel',ziel)}catch(x){}dialog()};
+$('da').onchange=e=>{ersetzen=e.target.value==='ja';dialog()};
+$('dnein').onclick=()=>{$('dlg').hidden=true;leiste()};
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dnein').click()};
+$('dja').onclick=async()=>{const p=(ersetzen?dopt[dwahl].d:dopt[dwahl].neu).map(b=>b.path);$('dlg').hidden=true;schluss='';$('meld').textContent='';$('los').disabled=true;
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+ try{await api('/api/laden',{pfade:p,ziel,ersetzen});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
 async function status(){
  if(beendet)return;
  try{job=await api('/api/status');
   if(job.laeuft)lief=true;
-  else if(lief){lief=false;const f=new Set(job.fertig);for(const g of gruppen){for(const b of g.d)if(f.has(b.path))b.da=true;if(dateien(g).every(b=>b.da))wahl.delete(g.s)}
-   schluss=(job.abbruch?'Abgebrochen. ':'')+job.fertig.length+' geladen in '+Math.round(job.sekunden)+' s'+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+'. Ordner „Kamerabilder“ in der Dateien-App.';
+  else if(lief){lief=false;const f=new Set(job.fertig),h=new Set(job.behalten);for(const g of gruppen){for(const b of g.d)if(h.has(b.path))b.da=true;for(const b of g.d)if(f.has(b.path))b[job.ziel==='fotos'?'fotos':'da']=true;if(dateienX(g).some(b=>f.has(b.path))&&dateienX(g).every(b=>b.da||b.fotos))wahl.delete(g.s)}
+   schluss=(job.abbruch?'Abgebrochen. ':'')+job.fertig.length+' geladen in '+Math.round(job.sekunden)+' s'+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. Ordner „Kamerabilder“ in der Dateien-App.');
    $('meld').textContent=job.fehler.join(' · ');zeigen()}
   leiste()}catch(e){}
  setTimeout(status,job&&job.laeuft?400:2500)}
-$('los').onclick=async()=>{if(job&&job.laeuft){await api('/api/abbruch',{});return}
- schluss='';const p=menge().neu.map(b=>b.path);if(!p.length)return;$('los').disabled=true;
- try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- try{await api('/api/laden',{pfade:p});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
+$('los').onclick=async()=>{if(job&&job.laeuft){await api('/api/abbruch',{});return}dwahl=0;ersetzen=false;dialog()};
 $('fsicht').onclick=e=>{const v=e.target.dataset.v;if(v)zurSicht(v)};
 $('fart').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sicht==='markiert')artM=v;else{art=v;try{localStorage.setItem('kb-art',v)}catch(x){}}schluss='';malen()};
 $('neu').onclick=()=>{schluss='';st=null;einlesen()};
@@ -621,7 +850,7 @@ const hoch=e=>{if(!finger.has(e.pointerId))return;finger.delete(e.pointerId);if(
  const j=Date.now();if(j-tippzeit<320){clearTimeout(tipp);tippzeit=0;einszu(e.clientX,e.clientY)}else{tippzeit=j;tipp=setTimeout(()=>$('gross').classList.toggle('pur'),330)}};
 G.onpointerup=hoch;G.onpointercancel=hoch;
 addEventListener('resize',()=>{if(offen>=0)setzen()});
-addEventListener('keydown',e=>{if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1)});
 setInterval(()=>{if(!verbunden&&!liest&&!(job&&job.laeuft))einlesen()},3000);
 malen();einlesen();status();
 </script></body></html>"""
@@ -678,7 +907,8 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden({}, code=403)
         daten = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         if self.path == "/api/laden":
-            return self.senden({"ok": starte(daten.get("pfade", []))})
+            return self.senden({"ok": starte(daten.get("pfade", []), "fotos" if daten.get("ziel") == "fotos" else "ordner",
+                                              daten.get("ersetzen") is True)})
         if self.path == "/api/sterne":
             sterne_start()
             return self.senden({"ok": True})
@@ -736,6 +966,14 @@ def main():
         print("Dieses Fenster schliesst sich gleich.")
         time.sleep(6)
         return
+    if "ende" in args:
+        try:
+            eigener("/api/ende", b"{}")
+            print("omdphoto wird beendet.")
+            time.sleep(1)
+        except Exception:
+            print("omdphoto laeuft nicht mehr.")
+        return
     # Auf dem iPhone reiht a-Shell weitere Starts hintereinander ein: veraltete ueberspringen.
     zeit = [int(a) for a in args if a.isdigit()]
     if zeit and time.time() - zeit[0] > 60:
@@ -767,6 +1005,7 @@ def main():
     print("omdphoto %s laeuft: %s" % (VERSION, ADRESSE))
     print("Bilder landen in: " + ZIEL)
     print("Beenden: Knopf in der App oder Strg+C")
+    fotos_lesen()
     kontakt[0] = time.time()
     anzeigen()
     zuletzt = time.time()
