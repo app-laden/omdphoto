@@ -48,7 +48,7 @@ h.innerHTML = `<style>
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 0;min-width:0}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 10px;font-size:15px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
 <div class="kopf"><h1>Bilder</h1><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
