@@ -38,8 +38,12 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l klein">Fragt das Gerät, ob a-Shell mini geöffnet werden darf: „Öffnen“.</p>
 <a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a></section>
 <section><h2>Bilder in einem Verzeichnis ansehen</h2>
-<p class="l">Ansehen, sortieren, Sterne vergeben und teilen. Geht mit jedem Ordner der Dateien-App, auch mit Netzlaufwerken. Bilder von der Kamera liegen unter a-Shell mini → Kamerabilder.</p>
-<input type="file" id="ordner" webkitdirectory multiple><label class="start" for="ordner">Verzeichnis öffnen</label>
+<p class="l">Ansehen, sortieren, Sterne vergeben und teilen. Geht mit Ordnern der Dateien-App und mit Netzlaufwerken. Die ersten Bilder erscheinen sofort, der Rest kommt nach.</p>
+<a class="start" id="vwahl" href="#">Verzeichnis öffnen</a>
+<a class="k" id="vletzt" href="#">Zuletzt geöffnetes Verzeichnis</a>
+<a class="k" id="veigen" href="#">Von der Kamera geladene Bilder</a>
+<p class="l klein" style="margin-top:12px">Öffnet a-Shell mini. Ohne a-Shell geht es auch im Browser, große Ordner brauchen dort länger:</p>
+<input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Im Browser öffnen</label>
 <input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label></section>
 <button class="k kn2" id="einst">Einstellungen</button>
 <details id="ein"><summary>Einrichten und aktualisieren</summary>
@@ -56,7 +60,8 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>JPEG und RAW vergleichen:</b> Gibt es beide mit gleichem Namen, schaltest du im Vollbild links unten um. Ausschnitt und Zoom bleiben dabei stehen. Beim RAW siehst du die Vorschau, die die Kamera eingebettet hat.</li>
 <li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
-<li><b>Verzeichnis öffnet langsam?</b> Bei Netzlaufwerken stellt zuerst das Gerät die Dateiliste zusammen. Öffne zuerst einen kleinen Unterordner, zum Beispiel einen Tag, und lade weitere mit „＋ Ordner“ dazu. Die ersten Bilder kannst du dabei schon ansehen. Bei langsamen Laufwerken bleiben die Vorschaubilder etwas unscharf, das Vollbild ist scharf.</li>
+<li><b>Verzeichnis öffnen:</b> In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen. Beim nächsten Mal geht es über „Zuletzt geöffnetes Verzeichnis“ ohne Auswahl. „Im Browser öffnen“ braucht kein a-Shell, zeigt große Ordner aber erst, wenn das Gerät die ganze Liste fertig hat. Dort hilft es, klein anzufangen und mit „＋ Ordner“ weitere dazuzuladen.</li>
+<li><b>Sterne aus dem Browser</b> und Sterne aus a-Shell mini werden getrennt gemerkt.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Fertig?</b> In der Kamera-Ansicht oben „✕ Beenden“ antippen, auf dem iPad geht es auch hier über den Knopf. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
@@ -67,7 +72,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l">Version <span id="v"></span></p></details>
 </main>
 <dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
-<p class="l" style="margin:12px 0 0;font-size:15px">In der Kamera-Ansicht gilt das ab dem nächsten „Kamera öffnen“.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
+<p class="l" style="margin:12px 0 0;font-size:15px">In a-Shell mini gilt das ab dem nächsten Öffnen.</p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script src="exif.js"></script>
 <script>
 'use strict';
@@ -86,7 +91,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.9.2',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.10.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -94,6 +99,10 @@ const FEHLT='python3 -c "__import__(\'os\').path.exists(__import__(\'sys\').argv
 const start=document.getElementById('start');
 const frisch=()=>{start.href=link(['python3 '+ZIEL+' innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(','),FEHLT,'exit'].join('\n'))};
 frisch();start.addEventListener('click',frisch);
+// Verzeichnis ueber a-Shell: pickFolder zeigt die Dateien-Auswahl und wechselt in den Ordner
+const PROG='python3 '+ZIEL+' ordner ';
+for(const[id,vor,art]of[['vwahl',['cd','pickFolder'],''],['vletzt',['cd','jump omdphoto'],'letzter '],['veigen',['cd'],'eigene ']]){
+ const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0),FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.
 ende.hidden=/iPhone/.test(navigator.userAgent);

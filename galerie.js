@@ -2,6 +2,16 @@
 // Galerie: geladene Bilder aus der Dateien-App ansehen, auswählen und teilen.
 // Die Bilder bleiben auf dem Gerät; der Browser gibt der Seite nur die gewählten Dateien.
 (() => {
+// LOKAL: laeuft in a-Shell, die Dateien kommen vom Python-Programm statt aus der Dateien-Auswahl des Browsers.
+const LOKAL = !!window.OMD_LOKAL;
+class NetzDatei {
+  constructor(pfad, size, ms) { this.webkitRelativePath = pfad; this.name = pfad.split('/').pop(); this.size = size; this.lastModified = ms; this.type = /\.jpe?g$/i.test(pfad) ? 'image/jpeg' : '';
+    this.url = '/datei?p=' + encodeURIComponent(pfad) + '&v=' + size + '-' + ms; }
+  slice(a, b = this.size) { return {arrayBuffer: async () => { b = Math.min(b, this.size); if (a >= b) return new ArrayBuffer(0);
+    const q = await fetch(this.url, {headers: {Range: 'bytes=' + a + '-' + (b - 1)}}); if (!q.ok) throw new Error('nicht lesbar'); return q.arrayBuffer(); }}; }
+  async holen() { const q = await fetch(this.url); if (!q.ok) throw new Error('nicht lesbar'); return new File([await q.blob()], this.name, {type: this.type, lastModified: this.lastModified}); }
+}
+const adr = b => b.url || URL.createObjectURL(b);
 const h = document.createElement('div');
 h.id = 'gal'; h.hidden = true;
 h.innerHTML = `<style>
@@ -9,8 +19,8 @@ h.innerHTML = `<style>
 #gal button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #gal .kn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl)}
 #gal .kopf{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--li);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
-#gal h1{font-size:18px;margin:0;flex:1 1 auto}
-#gal label.kn{display:flex;align-items:center;cursor:pointer}#gal .kopf{isolation:isolate}#gbar.offen b{width:30%!important;animation:lauf 1.5s linear infinite;transition:none}
+#gal h1{font-size:18px;margin:0;flex:1 1 0;min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gal [hidden]{display:none!important}#gal label.kn{display:flex;align-items:center;cursor:pointer}#gal .kopf{isolation:isolate}#gbar.offen b{width:30%!important;animation:lauf 1.5s linear infinite;transition:none}
 #gal .seg{display:flex;background:var(--fl);border-radius:10px;padding:3px}
 #gal .seg button{min-height:38px;padding:0 13px;border-radius:8px;color:var(--ls)}
 #gal .seg button[aria-pressed=true]{background:var(--li);color:var(--tx);font-weight:600}
@@ -53,7 +63,7 @@ h.innerHTML = `<style>
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+@media(max-width:480px){#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 </style>
 <div class="kopf"><h1>Bilder</h1><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
@@ -61,7 +71,7 @@ h.innerHTML = `<style>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
 <button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
@@ -72,7 +82,7 @@ const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4
 let gruppen = [], art = 'jpg', wahl = new Set(), offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
-let liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', veraltet = false;
+let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', veraltet = false;
 try { const w = localStorage.getItem('omdphoto-sort'); if (/^(datum|name)-(auf|ab)$/.test(w)) sort = w; } catch (e) {}
 const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wird
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
@@ -85,7 +95,7 @@ function ordnen() {
 // ---- Sterne ----
 // Safari darf Originale nicht aendern. Darum merkt sich die App die Sterne und schreibt sie in die geteilte Kopie.
 let merkliste = {};
-try { merkliste = JSON.parse(localStorage.getItem('omdphoto-sterne')) || {}; } catch (e) {}
+try { merkliste = window.OMD_STERNE || JSON.parse(localStorage.getItem('omdphoto-sterne')) || {}; } catch (e) {}
 const schluessel = x => x.f.name + '|' + x.f.size;
 const gemerkt = g => { for (const x of g.d) if (schluessel(x) in merkliste) return merkliste[schluessel(x)]; return null; };
 const latein = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
@@ -141,7 +151,8 @@ async function vorbereiten(g) {
     if (x.art === 'film') continue;
     const b = await lesen(x.f), r = exifLesen(b.buffer);
     x.neu = null; x.ohne = false; if (sterneAus(b, r) === n) continue;
-    const k = kopfMit(b, r, n); if (k) x.neu = new File([k, x.f.slice(b.length)], x.f.name, {type: x.f.type, lastModified: x.f.lastModified}); else x.ohne = true;
+    const k = kopfMit(b, r, n); if (!k) x.ohne = true;
+    else { const mach = rest => new File([k, rest], x.f.name, {type: x.f.type, lastModified: x.f.lastModified}), ab = b.length; x.neu = LOKAL ? {holen: async () => mach(await x.f.slice(ab).arrayBuffer())} : mach(x.f.slice(ab)); }
   }
   if ((g.sterne || 0) === n) g.kopieFuer = n; else return vorbereiten(g);
 }
@@ -149,7 +160,8 @@ const bereit = g => !sterneAn() || gemerkt(g) === null || g.kopieFuer === (g.ste
 function vorsorgen(l) { l.filter(g => !bereit(g)).reduce((p, g) => p.then(() => kopf(g)).then(() => vorbereiten(g)).catch(() => { g.kaputt = true; }), Promise.resolve()).then(zeigen); }
 async function bewerten(l, n) {
   for (const g of l) { g.sterne = n; g.kopieFuer = undefined; g.kaputt = false; for (const x of g.d) merkliste[schluessel(x)] = n; }
-  try { localStorage.setItem('omdphoto-sterne', JSON.stringify(merkliste)); } catch (e) { meldung = 'Sterne konnten nicht gespeichert werden.'; }
+  if (LOKAL) ruf('/api/merken', merkliste).catch(() => { meldung = 'Sterne konnten nicht gespeichert werden.'; zeigen(); });
+  else try { localStorage.setItem('omdphoto-sterne', JSON.stringify(merkliste)); } catch (e) { meldung = 'Sterne konnten nicht gespeichert werden.'; }
   if (ab) veraltet = true;
   zeigen(); vorsorgen(l);
 }
@@ -170,29 +182,30 @@ function balken() {
   balkenBild = requestAnimationFrame(() => {
     balkenBild = 0; const k = $('gbar'), alle = [...blickfeld], da = alle.filter(g => g.o && g.o.fertig).length; let text = '', teil = 0;
     if (stand) { text = 'Aufnahmedaten werden gelesen: ' + stand[0] + ' von ' + stand[1] + stand[2]; teil = stand[0] / stand[1]; }
-    else if (kommt) text = 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
+    else if (kommt) text = LOKAL ? 'Ordner wird durchsucht: ' + gruppen.length.toLocaleString('de-DE') + ' Bilder gefunden' : 'Weiterer Ordner wird geöffnet. Du kannst inzwischen weiter ansehen.';
     else if (da < alle.length) { text = 'Vorschaubilder werden geladen: ' + da + ' von ' + alle.length; teil = da / alle.length; }
     k.hidden = !text; k.classList.toggle('offen', !stand && kommt); k.firstChild.textContent = text; k.querySelector('b').style.width = 100 * teil + '%';
   });
 }
-function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(); h.scrollTop = y; }
+function neuOrdnen() { veraltet = false; const y = h.scrollTop; malen(gezeichnet); h.scrollTop = y; }
 const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : t; };
 
 // dazu = weiterer Ordner: vorhandene Bilder, Auswahl und Ansicht bleiben stehen
-function einlesen(neue, dazu) {
+function einlesen(neue, dazu, still) {
   const kennung = x => x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
   const nr = ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
   for (const f of neue) {
     const p = f.name.match(/^([^.].*)\.([^.]+)$/), a = p && ARTEN[p[2].toUpperCase()];
     if (!a || schon.has(kennung(f))) continue;
-    const teile = (f.webkitRelativePath || '').split('/'), ordner = teile.length > 1 ? teile[teile.length - 2] : '';
-    const t = new Date(f.lastModified), tag = /^\d{4}-\d\d-\d\d$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
+    const teile = (f.webkitRelativePath || '').split('/'), ordner = (teile.length > 1 ? teile[teile.length - 2] : '').replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
+    if (teile.some(q => q === '@eaDir' || q === '#recycle')) continue;   // Hilfsordner von Synology
+    const t = new Date(f.lastModified), tag = /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
     const s = nr + ':' + teile.slice(0, -1).join('/') + '/' + p[1];
     if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
   const vorher = gruppen.length;
-  if (dazu) { gruppen.push(...m.values()); meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
+  if (dazu) { gruppen.push(...m.values()); if (!still) meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
   else {
     for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
     blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); meldung = ''; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
@@ -273,7 +286,7 @@ async function schaerfen() {
 }
 async function rechneKlein(g) {
   const {blob} = await bild(g); if (!blob) return null;
-  const u = URL.createObjectURL(blob), i = new Image();
+  const u = adr(blob), i = new Image();
   try {
     i.src = u; await i.decode();
     const c = document.createElement('canvas'), q = Math.min(1, 480 / i.naturalWidth);
@@ -287,18 +300,19 @@ async function rechneKlein(g) {
 }
 
 const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne || 0); };
-let blick;
-function malen() {
+// Grosse Ordner stueckweise zeichnen: weitere Kacheln kommen beim Blaettern dazu
+const STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
+function malen(anzahl = 0) {
   ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
-  if (blick) blick.disconnect();
+  if (blick) blick.disconnect(); if (wache) wache.disconnect();
   blickfeld.clear(); for (const g of gruppen) g.o = null;
   blick = new IntersectionObserver(es => { for (const e of es) { const g = e.target.g; if (e.isIntersecting) { blickfeld.add(g); if (!e.target.fertig) zeigeKlein(g); else schaerfen(); } else blickfeld.delete(g); } balken(); }, {root: h, rootMargin: '200px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
     p.textContent = gruppen.length ? (ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
-  let tag = null, gr;
-  v.forEach((g, i) => {
+  let tag = null, gr; const ende = document.createElement('div'); ende.style.height = '1px'; gezeichnet = 0;
+  const kachel = (g, i) => {
     if (nurName) { if (!gr) { gr = document.createElement('div'); gr.className = 'gr'; gr.style.marginTop = '14px'; r.append(gr); } }
     else if (g.tag !== tag) {
       tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
@@ -312,7 +326,11 @@ function malen() {
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
     g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
     e.append(o, w, g.stern, u); gr.append(e); blick.observe(o);
-  });
+  };
+  weiter = bis => { bis = Math.min(v.length, bis); for (; gezeichnet < bis; gezeichnet++) kachel(v[gezeichnet], gezeichnet); if (gezeichnet < v.length) r.append(ende); else ende.remove(); };
+  weiter(Math.max(STUFE, anzahl));
+  wache = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { weiter(gezeichnet + STUFE); wache.unobserve(ende); if (ende.isConnected) wache.observe(ende); zeigen(); } }, {root: h, rootMargin: '1500px'});
+  if (ende.isConnected) wache.observe(ende);
   zeigen();
 }
 function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); if (!an) vorsorgen(l); }
@@ -322,6 +340,7 @@ function zeigen() {
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
   $('galle').textContent = v.length && w.length === v.length ? 'Auswahl aufheben' : 'Alle auswählen'; $('galle').disabled = !v.length;
   const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : 'Teilen …';
+  $('gfoto').disabled = !d.length || !!foto; $('gfoto').style.opacity = d.length && !foto ? 1 : .45; if (foto) meldung = foto;
   $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
@@ -332,6 +351,7 @@ function zeigen() {
 }
 // Direkt aus dem Tipp aufrufen: iOS erlaubt den Teilen-Dialog nur als Antwort darauf.
 function teilen(d, sagen) {
+  if (LOKAL) return teilenLokal(d, sagen);
   const files = d.map(x => sterneAn() && x.neu || x.f), ohne = sterneAn() && d.some(x => x.ohne);
   if (!navigator.share || !navigator.canShare || !navigator.canShare({files})) { sagen('Teilen geht hier nicht. Bitte die Seite in Safari oder über das Symbol auf dem Home-Bildschirm öffnen.'); return; }
   sagen(ohne ? 'Hinweis: Im RAW lassen sich die Sterne nicht speichern, nur im JPEG.' : '');
@@ -339,6 +359,22 @@ function teilen(d, sagen) {
     if (e.name === 'AbortError') return;
     sagen(e.name === 'InvalidStateError' ? 'Der Teilen-Dialog ist noch offen.' : 'Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen oder den Ordner neu wählen.');
   });
+}
+// In a-Shell muessen die Dateien erst geholt werden. Dauert das zu lange, braucht iOS einen zweiten Tipp.
+const ruf = (p, d) => fetch(p, d ? {method: 'POST', headers: {'X-Kamerabilder': '1'}, body: JSON.stringify(d)} : {cache: 'no-store'}).then(q => q.json());
+let paket = null, packt = false;
+async function teilenLokal(d, sagen) {
+  if (packt) return;
+  if (!navigator.share || !navigator.canShare || !navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]})) { sagen('Der Teilen-Dialog geht hier nicht. Nimm „Fotos-App“ oder öffne den Ordner auf der Startseite im Browser.'); return; }
+  const kenn = d.map(x => x.f.url + (sterneAn() && x.neu ? '*' + merkliste[schluessel(x)] : '')).join('|');
+  if (!paket || paket.kenn !== kenn) {
+    packt = true; paket = null; const files = [];
+    try { for (const x of d) { sagen('Wird vorbereitet: ' + (files.length + 1) + ' von ' + d.length); files.push(await (sterneAn() && x.neu || x.f).holen()); } }
+    catch (e) { sagen('Eine Datei ließ sich nicht lesen.'); return; } finally { packt = false; }
+    paket = {kenn, files};
+  }
+  try { sagen(''); await navigator.share({files: paket.files}); paket = null; }
+  catch (e) { if (e.name === 'AbortError') paket = null; else if (e.name === 'NotAllowedError') sagen('Vorbereitet. Bitte noch einmal auf „Teilen“ tippen.'); else { paket = null; sagen('Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen.'); } }
 }
 $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
 $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
@@ -389,12 +425,12 @@ async function laden(g, i) {
   const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
   $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
-  if (film) { clearTimeout(spaet); adresse = URL.createObjectURL(film.f); V.src = adresse; V.hidden = false; return; }
+  if (film) { clearTimeout(spaet); adresse = adr(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g, raw); } catch (e) { q = null; }
   if (!q || !q.blob) clearTimeout(spaet);
   if (!da()) return;
   if (!q || !q.blob) { $('vt').textContent = q ? 'Dieses RAW enthält keine Vorschau.' : 'Bild nicht mehr lesbar. Bitte den Ordner neu wählen.'; return; }
-  const u = URL.createObjectURL(q.blob), n = new Image(); n.src = u;
+  const u = adr(q.blob), n = new Image(); n.src = u;
   try { await n.decode(); } catch (e) { clearTimeout(spaet); URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
   clearTimeout(spaet); if (!da()) { URL.revokeObjectURL(u); return; }
   if (adresse) URL.revokeObjectURL(adresse);
@@ -435,6 +471,28 @@ const hoch = e => {
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
 addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+if (LOKAL) {   // ---- Betrieb in a-Shell ----
+  $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
+  $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false;
+  $('gzurueck').onclick = async () => { aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gfoto').onclick = async () => {
+    const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
+    try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
+    foto = ''; meldung = a ? a.fertig.length + (a.fertig.length === 1 ? ' Datei' : ' Dateien') + ' in der Fotos-App.' + (a.fehler.length ? ' ' + a.fehler.slice(0, 3).join(' · ') : '') : 'Das Programm antwortet nicht.'; zeigen();
+  };
+  (async () => {   // Ordner schrittweise uebernehmen, waehrend Python noch sucht
+    let ab = 0, erst = true, pause = 150; kommt = true;
+    while (!aus) {
+      let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; }
+      if (a.fertig && ab >= a.anzahl) break;
+      if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
+    }
+    kommt = false; if (erst) einlesen([]); balken();
+  })();
+  setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 10000);
+  return;
+}
 // Solange iOS nach der Auswahl die Dateiliste zusammenstellt, erfaehrt die Seite nichts. Darum liegt der Hinweis
 // schon hinter der Dateien-Auswahl und ist zu sehen, sobald sie zugeht.
 const W = document.createElement('div'); W.id = 'warte'; W.hidden = true; W.setAttribute('role', 'status');
