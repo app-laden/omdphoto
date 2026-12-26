@@ -16,7 +16,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -282,7 +282,7 @@ def sterne_start():
 
 # ---------- Herunterladen ----------
 job = {"laeuft": False, "warten": False, "gesamt": 0, "bytes": 0, "nr": 0, "anzahl": 0, "name": "",
-       "fertig": [], "fehler": [], "abbruch": False, "sekunden": 0, "version": VERSION}
+       "fertig": [], "fehler": [], "abbruch": False, "sekunden": 0, "version": VERSION, "id": "%d" % time.time_ns()}
 job_sperre = threading.Lock()
 
 
@@ -654,6 +654,8 @@ class Seite(BaseHTTPRequestHandler):
         if u.path == "/":
             return self.senden(SEITE.encode(), "text/html; charset=utf-8")
         if u.path == "/api/status":
+            if self.headers.get("X-Kamerabilder") != "1":   # Abfrage der Oberflaeche
+                kontakt[0] = time.time()
             return self.senden(job)
         if u.path == "/api/liste":
             try:
@@ -692,6 +694,8 @@ class Seite(BaseHTTPRequestHandler):
 
 
 ende = threading.Event()
+kontakt = [time.time()]   # letzte Meldung der Oberflaeche
+RUHE = int(os.environ.get("RUHE", "120"))
 ADRESSE = "http://localhost:%d" % PORT
 
 
@@ -724,45 +728,75 @@ def anzeigen():
 
 
 def main():
+    # Der Startlink haengt "exit" an: Endet dieses Programm, schliesst sich das a-Shell-Fenster.
+    args = sys.argv[1:]
+    if "geladen" in args:
+        print("omdphoto %s ist in a-Shell mini vorhanden." % VERSION)
+        print("Steht oben ein Fehler von curl, hat das Laden nicht geklappt.")
+        print("Dieses Fenster schliesst sich gleich.")
+        time.sleep(6)
+        return
+    # Auf dem iPhone reiht a-Shell weitere Starts hintereinander ein: veraltete ueberspringen.
+    zeit = [int(a) for a in args if a.isdigit()]
+    if zeit and time.time() - zeit[0] > 60:
+        return
     try:   # laeuft schon eines?
-        if eigener("/api/status").get("version") == VERSION:
-            print("omdphoto laeuft bereits.")
-            return anzeigen()
-        eigener("/api/ende", b"{}")   # aeltere Version ersetzen
+        alt = eigener("/api/status")
+        if alt.get("laeuft") and alt.get("version") == VERSION:   # laufendes Herunterladen nicht stoeren
+            print("omdphoto laedt gerade, Anzeige wird geoeffnet.")
+            anzeigen()
+            while True:
+                time.sleep(2)
+                eigener("/api/status")
+        eigener("/api/ende", b"{}")   # sonst uebernimmt dieses Fenster, das alte schliesst sich
         time.sleep(1.5)
     except Exception:
-        pass
-    for n in range(5):
+        if "alt" in locals() and alt.get("laeuft") and alt.get("version") == VERSION:
+            return
+    for n in range(8):
         try:
             server = neuer_server()
             break
         except OSError as e:
-            if n == 4:
+            if n == 7:
                 print("Start nicht moeglich: %s" % e)
-                print("Bitte a-Shell ganz schliessen und noch einmal starten.")
+                print("Bitte a-Shell mini ganz schliessen und noch einmal starten.")
+                time.sleep(15)
                 return
             time.sleep(1)
     print("omdphoto %s laeuft: %s" % (VERSION, ADRESSE))
     print("Bilder landen in: " + ZIEL)
     print("Beenden: Knopf in der App oder Strg+C")
+    kontakt[0] = time.time()
     anzeigen()
     zuletzt = time.time()
+    takt = 0
     try:
         while not ende.wait(1):
             jetzt = time.time()
-            if jetzt - zuletzt > 5:   # iOS hatte das Programm angehalten: Verbindung pruefen
+            takt += 1
+            pause = jetzt - zuletzt > 5   # iOS hatte das Programm angehalten
+            if pause:
+                kontakt[0] = jetzt
+            if pause or takt % 5 == 0:
                 try:
-                    eigener("/api/status")
+                    if eigener("/api/status").get("id") != job["id"]:
+                        break   # ein neueres Fenster hat uebernommen
                 except Exception:
                     zumachen(server)
                     try:
                         server = neuer_server()
                     except OSError:
                         jetzt = 0   # gleich noch einmal versuchen
+            if "innen" in args and not job["laeuft"] and time.time() - kontakt[0] > RUHE:
+                print("Anzeige geschlossen.")
+                break
             zuletzt = jetzt
         time.sleep(0.3)
     except KeyboardInterrupt:
         pass
+    job["abbruch"] = True
+    sterne["lauf"] += 1
     zumachen(server)
     print("Beendet.")
 
