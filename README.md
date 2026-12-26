@@ -3,7 +3,7 @@
 Bilder von OM-System- und Olympus-Kameras per WLAN auf iPad und iPhone ansehen, auswählen und laden – auch die in der Kamera markierten.
 
 - **Startseite:** https://app-laden.github.io/omdphoto/ (auf den Home-Bildschirm legen)
-- `index.html`, `sw.js`, `manifest.webmanifest`, `icon-*.png`: Startseite, läuft auch ohne Internet
+- `index.html`, `sw.js`, `manifest.webmanifest`, `symbol-*.png`: Startseite, läuft auch ohne Internet
 - `galerie.js`: geladene Bilder auf der Startseite ansehen, auswählen und teilen
 - `omdphoto.py`: eigentliches Programm für a-Shell mini (nur Python-Standardbibliothek)
 
