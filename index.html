@@ -35,6 +35,7 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
+<li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul></details>
 <details><summary>Über diese App</summary>
@@ -45,7 +46,7 @@ summary{padding:15px 0;font-weight:600;cursor:pointer}ol,ul{margin:0 0 16px;padd
 </main><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script>
 'use strict';
-const VERSION='0.2.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.3.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 document.getElementById('start').href=link('python3 '+ZIEL+' innen');
