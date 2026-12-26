@@ -93,7 +93,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.11.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.11.1',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -104,7 +104,7 @@ frisch();start.addEventListener('click',frisch);
 // Verzeichnis ueber a-Shell: pickFolder zeigt die Dateien-Auswahl und wechselt in den Ordner
 const PROG='python3 '+ZIEL+' ordner ';
 for(const[id,vor,art]of[['vwahl',['cd','pickFolder'],''],['vletzt',['cd','jump omdphoto'],'letzter '],['veigen',['cd'],'eigene ']]){
- const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0)+' schreiben='+(sterneOrig()?1:0),FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
+ const a=document.getElementById(id),neu=()=>{a.href=link([...vor,PROG+art+'innen '+Math.floor(Date.now()/1000)+' exif='+exifFelder().join(',')+' sterne='+(sterneAn()?1:0)+' schreiben='+(sterneOrig()?1:0),'cd',FEHLT,'exit'].join('\n'))};neu();a.addEventListener('click',neu)}
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.
 ende.hidden=/iPhone/.test(navigator.userAgent);

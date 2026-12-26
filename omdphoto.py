@@ -16,11 +16,10 @@ import time
 import urllib.error
 import urllib.request
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1512,8 +1511,11 @@ addEventListener('resize', () => { if (offen >= 0) setzen(); });
 addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') zu(); if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
-  $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false;
-  $('gzurueck').onclick = async () => { if (offenGesamt) { meldung = 'Sterne werden noch gespeichert …'; zeigen(); await schreibt; } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
+  $('gzurueck').onclick = async () => { if (offenGesamt && !eilig) {   // auf das Schreiben warten, solange es vorangeht; ein zweiter Tipp beendet sofort
+      eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
+      while (offenGesamt && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } if (aus) return; }
+    } aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
@@ -1733,6 +1735,26 @@ def sterne_auftrag(pfade, n):
 schreib_sperre = threading.Lock()
 
 
+def nebeneinander(f, werte):
+    """Wie map() mit 8 Faeden, haelt aber das Beenden nie auf, auch wenn ein Laufwerk nicht mehr antwortet."""
+    ergebnis, stellen, sperre = [None] * len(werte), iter(range(len(werte))), threading.Lock()
+
+    def faden():
+        while not ende.is_set():
+            with sperre:
+                i = next(stellen, None)
+            if i is None:
+                return
+            ergebnis[i] = f(werte[i])
+    faeden = [threading.Thread(target=faden, daemon=True) for _ in range(min(8, len(werte)))]
+    for t in faeden:
+        t.start()
+    for t in faeden:
+        while t.is_alive() and not ende.is_set():
+            t.join(0.2)
+    return ergebnis
+
+
 def ordner_suchen():
     """Dateien schrittweise sammeln, neueste Ordnernamen zuerst. Nur lesen."""
     wurzel = ordner["wurzel"]
@@ -1746,28 +1768,29 @@ def ordner_suchen():
             return None
     offen = [wurzel]
     try:
-        with ThreadPoolExecutor(8) as pool:
-            while offen and not ende.is_set():
-                d = offen.pop()
-                dateien, unter = [], []
-                try:
-                    with os.scandir(d) as es:
-                        for e in es:
-                            if e.name.startswith(".") or e.name in ("@eaDir", "#recycle"):
-                                continue
-                            if e.is_dir(follow_symlinks=False):
-                                unter.append(e.path)
-                            elif e.name.rsplit(".", 1)[-1].lower() in MEDIEN:
-                                dateien.append(e)
-                except OSError:
-                    continue
-                offen += sorted(unter)
-                dateien.sort(key=lambda e: e.name, reverse=True)
-                for i in range(0, len(dateien), 200):
-                    # RAW und JPEG eines Bildes bleiben im selben Abruf: erst sammeln, dann auf einmal anhaengen
-                    neu = [x for x in pool.map(eintrag, dateien[i:i + 200]) if x]
-                    ordner["index"].update({x[0][0]: x[1] for x in neu})
-                    ordner["liste"] += [x[0] for x in neu]
+        while offen and not ende.is_set():
+            d = offen.pop()
+            dateien, unter = [], []
+            try:
+                with os.scandir(d) as es:
+                    for e in es:
+                        if e.name.startswith(".") or e.name in ("@eaDir", "#recycle"):
+                            continue
+                        if e.is_dir(follow_symlinks=False):
+                            unter.append(e.path)
+                        elif e.name.rsplit(".", 1)[-1].lower() in MEDIEN:
+                            dateien.append(e)
+            except OSError:
+                continue
+            offen += sorted(unter)
+            dateien.sort(key=lambda e: e.name, reverse=True)
+            for i in range(0, len(dateien), 200):
+                if ende.is_set():
+                    return
+                # RAW und JPEG eines Bildes bleiben im selben Abruf: erst sammeln, dann auf einmal anhaengen
+                neu = [x for x in nebeneinander(eintrag, dateien[i:i + 200]) if x]
+                ordner["index"].update({x[0][0]: x[1] for x in neu})
+                ordner["liste"] += [x[0] for x in neu]
     finally:
         ordner["fertig"] = True
 
@@ -2042,6 +2065,7 @@ def main():
         if "innen" in args and "eigene" not in args and "letzter" not in args:   # fuer "Zuletzt geoeffnet"
             os.system("deletemark omdphoto")
             os.system("bookmark omdphoto")
+        os.chdir(eigen)   # nicht auf dem Laufwerk stehen bleiben, falls es verschwindet
     try:   # laeuft schon eines?
         alt = eigener("/api/status")
         if alt.get("laeuft") and alt.get("version") == VERSION:   # laufendes Herunterladen nicht stoeren
