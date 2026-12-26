@@ -38,7 +38,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l klein">Öffnet sich in a-Shell mini. Fragt das Gerät nach, „Öffnen“ antippen.</p>
 <a class="k" id="ende" href="#">Beenden und a-Shell-Fenster schließen</a></section>
 <section><h2>Ohne a-Shell ansehen</h2>
-<p class="l">Ein Verzeichnis direkt im Browser öffnen. Große Ordner und Netzlaufwerke brauchen hier länger.</p>
+<p class="l">Ein Verzeichnis direkt im Browser öffnen. Gut für kleine Ordner. Für große Ordner und Netzlaufwerke besser „Starten“.</p>
 <input type="file" id="ordner" webkitdirectory multiple><label class="k" for="ordner">Im Browser öffnen</label>
 <input type="file" id="einzeln" multiple><label class="l" for="einzeln" style="display:block;text-align:center;padding:4px 0;text-decoration:underline;cursor:pointer">Einzelne Dateien wählen</label></section>
 <button class="k kn2" id="einst">Einstellungen für die Browser-Ansicht</button>
@@ -49,6 +49,16 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten „Kamera öffnen“ den Zugriff auf das lokale Netzwerk erlauben.</p>
 <a class="k" id="direkt" href="#">Verzeichnis direkt öffnen</a>
 <p class="l">Nur nötig, wenn sich nach „Verzeichnis öffnen“ keine Auswahl zeigt.</p></details>
+<details><summary>Zwei Wege zu deinen Bildern</summary>
+<p><b>Kurz:</b> Nimm „Starten“ für die Kamera, für Netzlaufwerke und für große Ordner. „Im Browser öffnen“ reicht für kleine Ordner oder wenn a-Shell mini nicht installiert ist.</p>
+<p><b>Weg 1: „Starten“ (mit a-Shell mini)</b></p>
+<ol><li>„Starten“ antippen, dann in der Übersicht „Verzeichnis öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt geöffnetes Verzeichnis“.</li></ol>
+<ul><li>Die ersten Bilder erscheinen, während der Rest noch gesucht wird.</li><li>Sterne lassen sich auf Wunsch in die Originaldateien schreiben (Übersicht → Einstellungen).</li><li>Bilder gehen mit einem Knopf in die Fotos-App.</li></ul>
+<p><b>Weg 2: „Im Browser öffnen“ (ohne a-Shell mini)</b></p>
+<ol><li>„Im Browser öffnen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
+<ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst „Einzelne Dateien wählen“.</li></ul>
+<p><b>Netzlaufwerk:</b> Es muss vorher in der Dateien-App verbunden sein: dort „…“ → „Mit Server verbinden“.</p>
+<p><b>Gut zu wissen:</b> Beide Wege merken sich Sterne und Einstellungen getrennt.</p></details>
 <details><summary>Hilfe</summary>
 <ul><li><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
 <li><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder auswählen und „Teilen …“ antippen.</li>
@@ -58,8 +68,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>JPEG und RAW vergleichen:</b> Gibt es beide mit gleichem Namen, schaltest du im Vollbild links unten um. Ausschnitt und Zoom bleiben dabei stehen. Beim RAW siehst du die Vorschau, die die Kamera eingebettet hat.</li>
 <li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
-<li><b>Verzeichnis öffnen:</b> In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen. Beim nächsten Mal geht es über „Zuletzt geöffnetes Verzeichnis“ ohne Auswahl. „Im Browser öffnen“ braucht kein a-Shell, zeigt große Ordner aber erst, wenn das Gerät die ganze Liste fertig hat. Dort hilft es, klein anzufangen und mit „＋ Ordner“ weitere dazuzuladen.</li>
-<li><b>Sterne aus dem Browser</b> und Sterne aus a-Shell mini werden getrennt gemerkt.</li>
+<li><b>Weiße Seite nach „Starten“?</b> Etwa 10 Sekunden warten, omdphoto öffnet sich dann von selbst noch einmal.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Wechseln:</b> „‹ Übersicht“ führt aus der Kamera oder einem Verzeichnis zurück zur Auswahl.</li>
 <li><b>Fertig?</b> Oben „✕ Beenden“ antippen. Auf dem iPad schließt sich das Fenster von a-Shell mini, auf dem iPhone bleibt es leer zurück.</li>
@@ -90,7 +99,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.12.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.12.2',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
