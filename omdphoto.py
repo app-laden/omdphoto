@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.15.0"
+VERSION = "0.15.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2253,8 +2253,10 @@ def zur_startseite():
     """Beim Beenden die omdphoto-Startseite nach vorn holen und den Browser von a-Shell ausblenden.
     webapp:// ist nicht offiziell dokumentiert (oeffnet Web-Apps vom Home-Bildschirm). Klappt es auf dem
     iPhone nicht, geht es zum Home-Bildschirm; auf dem iPad schliesst "exit" ohnehin das Fenster."""
-    os.system("openurl " + STARTSEITE)
-    time.sleep(1.2)
+    ipad = "iPad" in os.uname().machine
+    if not ipad:   # iPadOS lehnt webapp:// ab (am iPad M1 geprueft, 27.12.2026)
+        os.system("openurl " + STARTSEITE)
+        time.sleep(1.2)
     try:
         c = ctypes.CDLL(None)
         c.objc_getClass.restype = c.sel_registerName.restype = ctypes.c_void_p
@@ -2272,7 +2274,7 @@ def zur_startseite():
         app = c.objc_getClass(b"UIApplication")
         app = app and ruf(app, "sharedApplication")
         vorn = app and ruf(app, "applicationState", res=ctypes.c_long) == 0
-        if vorn and "iPad" not in os.uname().machine and ruf(app, "respondsToSelector:", sel("suspend"), typen=(ctypes.c_void_p,), res=ctypes.c_bool):
+        if vorn and not ipad and ruf(app, "respondsToSelector:", sel("suspend"), typen=(ctypes.c_void_p,), res=ctypes.c_bool):
             im_hauptfaden(app, "suspend")
             time.sleep(0.7)
         name = ruf(c.objc_getClass(b"NSString"), "stringWithUTF8String:", b"hideWebView", typen=(ctypes.c_char_p,))
