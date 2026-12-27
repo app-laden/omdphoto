@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.14.0"
+VERSION = "0.14.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1498,13 +1498,18 @@ window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); if (!st
 sterneAnwenden();
 // ---- Vollbild: nur Bild, Sterne, Aufnahmedaten und eine duenne Leiste; verdeckt auch die Leiste von a-Shell ----
 const F = $('voll'), echt = () => document.fullscreenElement || document.webkitFullscreenElement;
-const ganzAus = () => { F.classList.remove('ganz', 'pur'); if (echt()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p) p.catch(() => {}); } if (offen >= 0) setzen(); };
+let beruehrt = 0, wieder = false;   // iPadOS beendet Vollbild beim Wischen nach unten, auch wenn man nur den 1:1-Ausschnitt verschiebt
+const ganzAus = () => { wieder = false; F.classList.remove('ganz', 'pur'); if (echt()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p) p.catch(() => {}); } if (offen >= 0) setzen(); };
 $('vgross').onclick = async () => {
   F.classList.remove('pur'); F.classList.add('ganz'); setzen(); const f = F.requestFullscreen || F.webkitRequestFullscreen;
   try { if (!f) throw 0; await f.call(F); } catch (e) { if (LOKAL) { const t = 'Die Leiste oben lässt sich auf diesem Gerät nicht ausblenden.'; $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 4000); } }
 };
 $('vaus').onclick = ganzAus;
-for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!echt()) F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
+for (const n of ['touchstart', 'touchmove']) G.addEventListener(n, e => { if (k > 1.01 && F.classList.contains('ganz') && e.cancelable) e.preventDefault(); }, {passive: false});
+for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.addEventListener(n, () => { beruehrt = Date.now(); });
+// Hat iPadOS es trotzdem beendet: beim naechsten Loslassen (braucht eine Beruehrung) wieder einschalten
+G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
 function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);
