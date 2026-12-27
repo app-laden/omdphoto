@@ -506,7 +506,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
   };
   $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
-  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}

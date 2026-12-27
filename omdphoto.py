@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -950,7 +950,7 @@ $('fsicht').onclick=e=>{const v=e.target.dataset.v;if(v)zurSicht(v)};
 $('fart').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sicht==='markiert')artM=v;else{art=v;try{localStorage.setItem('kb-art',v)}catch(x){}}schluss='';malen()};
 $('neu').onclick=()=>{schluss='';st=null;einlesen()};
 $('ende').onclick=async()=>{if(job&&job.laeuft&&!confirm('Es wird noch geladen. Trotzdem beenden?'))return;
- beendet=true;try{await api('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
+ beendet=true;try{await api('/api/ende',{heim:true})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'};
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let k=1,cx=.5,cy=.5,orig=0,lade=0,finger=new Map(),start=null,tipp=0,tippzeit=0;
 const G=$('gbild'),I=$('gimg');
@@ -1521,7 +1521,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
   };
   $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
-  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Dieses Fenster kann geschlossen werden.'; document.body.append(n); };
+  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
@@ -1915,7 +1915,7 @@ async function schau(a){
   if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a==='neu'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
   await new Promise(f=>setTimeout(f,300))}}
 $('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
-$('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Dieses Fenster kann geschlossen werden.</p>'};
+$('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{heim:true})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'};
 (async()=>{while(!aus){try{const j=await ruf('/api/status');if(aus)break;$('lauf').textContent=j.laeuft?'Es wird noch geladen: '+j.nr+' von '+j.anzahl+'. Die Anzeige findest du unter „Kamera öffnen“.':''}catch(e){if(!aus)weg()}await new Promise(f=>setTimeout(f,1500))}})();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script></body></html>"""
@@ -2136,6 +2136,7 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden({"ok": True})
         if self.path == "/api/ende":
             job["abbruch"] = True
+            heimweg[0] = daten.get("heim") is True   # nur beim Knopf "Beenden", nicht wenn ein neues Fenster uebernimmt
             self.senden({"ok": True})
             ende.set()
             if lage["phase"] == "waehlt":   # Hauptfaden wartet auf a-Shell: Anschluss hier freigeben
@@ -2203,6 +2204,40 @@ def weiss():
     if jetzt > sicht["bis"] or jetzt - sicht["gezeigt"] < 3:
         return False
     return sicht["geholt"] < sicht["gezeigt"] and sicht["lebt"] < jetzt - 3 or sicht["lebt"] < jetzt - 5
+
+
+heimweg = [False]
+
+
+def zum_home_bildschirm():
+    """Beim Beenden a-Shell verlassen und dessen Browser ausblenden. Sonst bleiben auf dem iPhone und bei
+    weiteren offenen a-Shell-Fenstern die Leiste "a-Shell navigator" und eine tote Seite stehen."""
+    try:
+        c = ctypes.CDLL(None)
+        c.objc_getClass.restype = c.sel_registerName.restype = ctypes.c_void_p
+        c.objc_getClass.argtypes = c.sel_registerName.argtypes = [ctypes.c_char_p]
+        adresse = ctypes.cast(c.objc_msgSend, ctypes.c_void_p).value
+        sel = lambda n: c.sel_registerName(n.encode())
+
+        def ruf(obj, name, *args, typen=(), res=ctypes.c_void_p):
+            return ctypes.CFUNCTYPE(res, ctypes.c_void_p, ctypes.c_void_p, *typen)(adresse)(obj, sel(name), *args)
+
+        def im_hauptfaden(obj, name, arg=None):
+            ruf(obj, "performSelectorOnMainThread:withObject:waitUntilDone:", sel(name), arg, False,
+                typen=(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool), res=None)
+
+        app = c.objc_getClass(b"UIApplication")
+        app = app and ruf(app, "sharedApplication")
+        if app and ruf(app, "respondsToSelector:", sel("suspend"), typen=(ctypes.c_void_p,), res=ctypes.c_bool):
+            im_hauptfaden(app, "suspend")
+            time.sleep(0.7)
+        name = ruf(c.objc_getClass(b"NSString"), "stringWithUTF8String:", b"hideWebView", typen=(ctypes.c_char_p,))
+        nachricht = ruf(c.objc_getClass(b"NSNotification"), "notificationWithName:object:", name, None,
+                        typen=(ctypes.c_void_p, ctypes.c_void_p))
+        im_hauptfaden(ruf(c.objc_getClass(b"NSNotificationCenter"), "defaultCenter"), "postNotification:", nachricht)
+        time.sleep(0.2)
+    except (AttributeError, OSError):
+        pass   # kein iPhone/iPad
 
 
 def main():
@@ -2318,6 +2353,8 @@ def main():
     job["abbruch"] = True
     sterne["lauf"] += 1
     zumachen(server)
+    if heimweg[0] and "innen" in args:
+        zum_home_bildschirm()
     print("Beendet.")
 
 
