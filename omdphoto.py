@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.14.1"
+VERSION = "0.15.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2246,11 +2246,15 @@ def weiss():
 
 
 heimweg = [False]
+STARTSEITE = "webapp://app-laden.github.io/omdphoto/"
 
 
-def zum_home_bildschirm():
-    """Beim Beenden a-Shell verlassen und dessen Browser ausblenden. Sonst bleiben auf dem iPhone und bei
-    weiteren offenen a-Shell-Fenstern die Leiste "a-Shell navigator" und eine tote Seite stehen."""
+def zur_startseite():
+    """Beim Beenden die omdphoto-Startseite nach vorn holen und den Browser von a-Shell ausblenden.
+    webapp:// ist nicht offiziell dokumentiert (oeffnet Web-Apps vom Home-Bildschirm). Klappt es auf dem
+    iPhone nicht, geht es zum Home-Bildschirm; auf dem iPad schliesst "exit" ohnehin das Fenster."""
+    os.system("openurl " + STARTSEITE)
+    time.sleep(1.2)
     try:
         c = ctypes.CDLL(None)
         c.objc_getClass.restype = c.sel_registerName.restype = ctypes.c_void_p
@@ -2267,7 +2271,8 @@ def zum_home_bildschirm():
 
         app = c.objc_getClass(b"UIApplication")
         app = app and ruf(app, "sharedApplication")
-        if app and ruf(app, "respondsToSelector:", sel("suspend"), typen=(ctypes.c_void_p,), res=ctypes.c_bool):
+        vorn = app and ruf(app, "applicationState", res=ctypes.c_long) == 0
+        if vorn and "iPad" not in os.uname().machine and ruf(app, "respondsToSelector:", sel("suspend"), typen=(ctypes.c_void_p,), res=ctypes.c_bool):
             im_hauptfaden(app, "suspend")
             time.sleep(0.7)
         name = ruf(c.objc_getClass(b"NSString"), "stringWithUTF8String:", b"hideWebView", typen=(ctypes.c_char_p,))
@@ -2393,7 +2398,7 @@ def main():
     sterne["lauf"] += 1
     zumachen(server)
     if heimweg[0] and "innen" in args:
-        zum_home_bildschirm()
+        zur_startseite()
     print("Beendet.")
 
 

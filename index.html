@@ -76,7 +76,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li><b>Weiße Seite nach dem Öffnen?</b> Etwa 10 Sekunden warten, omdphoto öffnet sich dann von selbst noch einmal.</li>
 <li><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
 <li><b>Wechseln:</b> „Verzeichnis wechseln“ über den Bildern öffnet gleich die Dateien-Auswahl für einen anderen Ordner. „‹ Übersicht“ führt aus der Kamera oder einem Verzeichnis zurück zur Auswahl.</li>
-<li><b>Fertig?</b> Oben „✕ Beenden“ antippen. Danach erscheint der Home-Bildschirm, omdphoto startest du dort wieder über sein Symbol.</li>
+<li><b>Fertig?</b> Oben „✕ Beenden“ antippen. Danach kommt diese Startseite nach vorn. Klappt das auf deinem Gerät nicht, öffnest du omdphoto über sein Symbol.</li>
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul>
 <a class="k" id="ende" href="#">omdphoto in a-Shell beenden</a>
 <a class="k" id="direkt" href="#">Ersatzweg: Verzeichnis mit a-Shell öffnen</a>
@@ -107,7 +107,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.14.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.15.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
