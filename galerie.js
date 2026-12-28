@@ -51,8 +51,8 @@ h.innerHTML = `<style>
 #gal .haupt:disabled{background:var(--li);color:var(--ls)}
 #voll{position:fixed;inset:0;z-index:5;background:#000}
 #voll .l{position:absolute;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;transition:opacity .15s;color:var(--tx)}
-#voll .oben{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(#000c,#0000)}
-#voll .unten{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+#voll .oben{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:#000}
+#voll .unten{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#000}
 #voll.pur .l{opacity:0;pointer-events:none}
 #vf{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #vf img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
@@ -64,7 +64,7 @@ h.innerHTML = `<style>
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 .nk{display:none}#vgross svg,#vaus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vgross,#voll.ganz #vart{display:none}
-#voll.ganz .unten{justify-content:flex-start;gap:6px;padding:2px calc(10px + env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom));background:#0009}#voll.ganz .unten .kn{min-height:40px;background:none;font-size:15px}
+#voll.ganz .unten{justify-content:flex-start;gap:6px;padding:2px calc(10px + env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom));background:#000}#voll.ganz .unten .kn{min-height:40px;background:none;font-size:15px}
 #voll.ganz .nur{display:flex;align-items:center;gap:7px}#gal #voll.ganz #vsterne{bottom:calc(2px + env(safe-area-inset-bottom));z-index:3}#gal #voll.ganz.pur #vsterne{opacity:1;pointer-events:auto}
 #voll.ganz #vx{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));background:#0008}#voll.ganz #vt{bottom:calc(56px + env(safe-area-inset-bottom))}#voll.ganz video{inset:0;height:calc(100% - 44px)}
 #vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
@@ -425,14 +425,25 @@ const G = $('vf'), I = $('vi'), V = $('vv');
 const pass = () => { const w = I.naturalWidth || 4, y = I.naturalHeight || 3, z = Math.min(G.clientWidth / w, G.clientHeight / y); return [w * z, y * z]; };
 const eins = () => Math.max(1.02, (I.naturalWidth || 1) / (devicePixelRatio || 1) / pass()[0]);
 const grenze = x => Math.min(Math.max(4, eins() * 3), Math.max(1, x));
+// Die Bildflaeche liegt zwischen den Leisten, damit nichts das Bild verdeckt. Antippen blendet sie aus: ganze Flaeche.
+function platz() {
+  const V0 = $('voll'), H = V0.clientHeight, pur = V0.classList.contains('pur'); let o = 0, u = 0;
+  if (!pur) for (const e of [V0.querySelector('.oben'), V0.querySelector('.unten'), ...(H >= 500 && !V0.classList.contains('ganz') ? [$('vart'), $('vsterne')] : [])]) {
+    const b = e.getBoundingClientRect(); if (!b.height) continue;
+    if (e.classList.contains('oben')) o = b.bottom; else u = Math.max(u, H - b.top + (e.classList.contains('unten') ? 0 : 4));
+  }
+  G.style.top = o + 'px'; G.style.bottom = u + 'px';
+}
 function setzen() {
+  platz();
   const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(); k = grenze(k);
   const w = fw * k, y = fh * k, m = (c, l, L) => l <= L ? .5 : Math.min(1 - L / 2 / l, Math.max(L / 2 / l, c));
   cx = m(cx, w, W); cy = m(cy, y, H);
   I.style.width = w + 'px'; I.style.height = y + 'px'; I.style.transform = 'translate(' + (W / 2 - cx * w) + 'px,' + (H / 2 - cy * y) + 'px)';
   $('v1').textContent = k > 1.01 ? 'Ganzes Bild' : '1:1';
 }
-function zoom(n, x, y) {
+function zoom(n, x, y) {   // x, y im Fenster
+  y -= G.offsetTop;
   const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(), px = cx + (x - W / 2) / (fw * k), py = cy + (y - H / 2) / (fh * k);
   k = grenze(n); cx = px - (x - W / 2) / (fw * k); cy = py - (y - H / 2) / (fh * k); setzen();
 }
@@ -465,7 +476,8 @@ async function laden(g, i) {
   try { await n.decode(); } catch (e) { clearTimeout(spaet); URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
   clearTimeout(spaet); if (!da()) { URL.revokeObjectURL(u); return; }
   if (adresse) URL.revokeObjectURL(adresse);
-  adresse = u; I.src = u; $('vt').textContent = q.voll ? '' : raw ? 'RAW: eingebettete Vorschau' : 'Nur RAW vorhanden: eingebettete Vorschau'; }
+  adresse = u; I.src = u; $('vt').textContent = q.voll ? '' : raw ? 'RAW: eingebettete Vorschau' : 'Nur RAW vorhanden: eingebettete Vorschau';
+  const t = $('vt').textContent; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 2500); }
 $('vart').onclick = e => { const w = e.target.dataset.v; if (!w || (w === 'raw') === rawAn) return; rawAn = w === 'raw'; $('vt').textContent = ''; laden(sichtbar()[offen], offen); };
 // ---- Aufnahmedaten ----
 let exifAn = false;
@@ -497,7 +509,7 @@ G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = 
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
 function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
-$('v1').onclick = () => einszu(G.clientWidth / 2, G.clientHeight / 2);
+$('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
 const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
 G.onpointerdown = e => { try { G.setPointerCapture(e.pointerId); } catch (x) {} if (!finger.size) start = null; finger.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (finger.size < 3) { merk(); if (finger.size > 1) start.weit = true; } };
@@ -511,7 +523,7 @@ const hoch = e => {
   if (!finger.has(e.pointerId)) return; finger.delete(e.pointerId); if (finger.size) { merk(); return; }
   const s = start; start = null; if (!s || e.type === 'pointercancel') return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
   if (s.weit) { if (s.n === 1 && s.k <= 1.01 && k <= 1.01 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) auf(offen + (dx < 0 ? 1 : -1)); return; }
-  const j = Date.now(); if (j - tippzeit < 320) { clearTimeout(tipp); tippzeit = 0; einszu(e.clientX, e.clientY); } else { tippzeit = j; tipp = setTimeout(() => $('voll').classList.toggle('pur'), 330); }
+  const j = Date.now(); if (j - tippzeit < 320) { clearTimeout(tipp); tippzeit = 0; einszu(e.clientX, e.clientY); } else { tippzeit = j; tipp = setTimeout(() => { $('voll').classList.toggle('pur'); setzen(); }, 330); }
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
