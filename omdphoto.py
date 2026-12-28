@@ -19,7 +19,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.15.1"
+VERSION = "0.16.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -725,6 +725,8 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #gw.an{background:var(--ak);color:#14161a;font-weight:700}
 .t{position:absolute;bottom:38px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px}
 #akt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;min-height:44px;color:var(--ls);font-size:14px}
+#akti{flex:1;min-width:0}#sort{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 10px}#sort:focus-visible{outline:2px solid var(--ak);outline-offset:2px}
+@media(max-width:480px){#akt{flex-wrap:wrap}#akti{flex:1 0 100%}#sort{flex:1;min-width:0}}
 #frage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 #frage>div{width:100%;max-width:420px}#frage h2{font-size:24px;margin:0 0 8px}#frage p{color:var(--ls);margin:0 0 20px}
 #frage button{display:block;width:100%;min-height:60px;margin-top:12px;border-radius:14px;background:var(--fl);font-size:18px;font-weight:600}
@@ -743,7 +745,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
-<div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
+<div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><select id="sort" aria-label="Sortieren"><option value="zeit-ab">Aufnahme: neueste zuerst</option><option value="zeit-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
 <footer><div id="info"></div><button id="los" disabled>Laden</button></footer>
 <div id="gross" hidden><div id="gbild"><img id="gimg" alt=""></div><div id="gtext" role="status"></div><div id="gexif" hidden></div>
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><button class="kn" id="gw">Auswählen</button></div>
@@ -828,8 +830,9 @@ function exifZeigen(kasten, felder, r, arten) {
 /*EXIF-ENDE*/
 const EXIF_FELDER='__EXIF__'.split(',').filter(f=>EXIF_NAMEN[f]);
 const $=i=>document.getElementById(i);
-let ziel='ordner',gefragt=false,st=null,artM='markiert',beendet=false,gruppen=[],sicht='alle',art='jpg',wahl=new Set(),offen=-1,job=null,verbunden=false,liest=false,lief=false,schluss='';
-try{ziel=localStorage.getItem('kb-ziel')||ziel;art=localStorage.getItem('kb-art')||art}catch(e){}
+let ziel='ordner',sort='zeit-ab',gefragt=false,st=null,artM='markiert',beendet=false,gruppen=[],sicht='alle',art='jpg',wahl=new Set(),offen=-1,job=null,verbunden=false,liest=false,lief=false,schluss='';
+try{ziel=localStorage.getItem('kb-ziel')||ziel;art=localStorage.getItem('kb-art')||art;const s=localStorage.getItem('kb-sort');if([...$('sort').options].some(o=>o.value===s))sort=s}catch(e){}
+$('sort').value=sort;
 const mb=b=>(b/1e6).toLocaleString('de-DE',{maximumFractionDigits:b<1e7?1:0})+' MB';
 const api=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
 const A=()=>sicht==='markiert'?artM:art;
@@ -841,13 +844,17 @@ const sichtbar=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht=
 const bildvon=g=>(g.d.find(b=>b.art==='jpg')||g.d[0]);
 const url=(a,g)=>{const b=bildvon(g);return '/'+a+'?p='+encodeURIComponent(b.path)+'&v='+b.size+'-2'};
 function datum(t){const[j,m,d]=t.split('-');const x=new Date(j,m-1,d);return x.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+// Zeit aus der Dateiliste der Kamera (auf 2 s genau); bei gleicher Zeit entscheidet der Name
+const N=new Intl.Collator('de',{numeric:true}),kurz=g=>g.s.split('/').pop();
+function ordnen(){const nm=(x,y)=>N.compare(kurz(x),kurz(y))||N.compare(x.s,y.s),zt=(x,y)=>(x.tag+x.zeit<y.tag+y.zeit?-1:x.tag+x.zeit>y.tag+y.zeit?1:0)||N.compare(x.s,y.s),f=sort.startsWith('name')?nm:zt,v=sort.endsWith('ab')?-1:1;gruppen.sort((x,y)=>v*f(x,y))}
+$('sort').onchange=e=>{sort=e.target.value;try{localStorage.setItem('kb-sort',sort)}catch(x){}ordnen();malen();scrollTo(0,0)};
 async function einlesen(){
  if(liest||beendet)return;liest=true;$('neu').disabled=true;if(!gruppen.length)$('info').textContent='Kamera wird gelesen …';
  try{const a=await api('/api/liste');
   if(a.fehler){verbunden=false;$('meld').textContent='Keine Verbindung zur Kamera. WLAN an der Kamera starten und das Gerät in den Einstellungen damit verbinden. Es geht dann von selbst weiter.'}
   else{verbunden=true;$('meld').textContent='';$('titel').textContent='omdphoto · '+a.modell;
    const m=new Map();for(const b of a.bilder){const s=b.path.replace(/\.[^.]+$/,'');if(!m.has(s))m.set(s,{s,d:[],markiert:false,sterne:0,tag:b.tag,zeit:b.zeit});const g=m.get(s);g.d.push(b);g.markiert=g.markiert||b.markiert}
-   gruppen=[...m.values()].sort((x,y)=>(y.tag+y.zeit+y.s).localeCompare(x.tag+x.zeit+x.s));
+   gruppen=[...m.values()];ordnen();
    for(const s of wahl)if(!m.has(s))wahl.delete(s);if(!gefragt)fragen();else{if(sicht==='stern')sterneholen();malen()}}
  }catch(e){verbunden=false;$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol auf dem Home-Bildschirm neu starten.'}
  if(!verbunden&&!gefragt){$('fh').textContent='Keine Kamera gefunden';$('fp').textContent=$('meld').textContent;$('fk').hidden=true}
@@ -872,10 +879,11 @@ $('alle').onclick=()=>{const v=sichtbar(),an=v.every(g=>wahl.has(g.s));v.forEach
 function malen(){
  for(const[i,w]of[['fsicht',sicht],['fart',A()]])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===w);
  $('fsicht').children[1].textContent='Markiert ('+gruppen.filter(g=>g.markiert).length+')';$('fart').children[0].hidden=sicht!=='markiert';
- const r=$('raster');r.textContent='';let tag='',gr;const v=sichtbar();
+ const r=$('raster');r.textContent='';let tag='',gr;const v=sichtbar(),nachName=sort.startsWith('name');
+ if(nachName){gr=document.createElement('div');gr.className='gr';gr.style.marginTop='12px';r.append(gr)}
  if(!v.length&&verbunden&&!(sicht==='stern'&&(!st||st.laeuft))){const p=document.createElement('p');p.textContent=sicht==='markiert'?'In der Kamera sind keine passenden Bilder markiert.':sicht==='stern'?'Keine passenden Bilder mit Sternen gefunden. Geprüft: '+st.anzahl+', davon mit Sterne-Feld: '+st.feld+(st.fehler?', nicht lesbar: '+st.fehler:'')+'.':'Keine passenden Bilder auf der Karte.';r.append(p)}
  v.forEach((g,i)=>{
-  if(g.tag!==tag){tag=g.tag;const t=tag,k=document.createElement('div');k.className='tag';const h=document.createElement('h2');h.textContent=datum(t);
+  if(!nachName&&g.tag!==tag){tag=g.tag;const t=tag,k=document.createElement('div');k.className='tag';const h=document.createElement('h2');h.textContent=datum(t);
    const b=document.createElement('button');b.textContent='Tag auswählen';b.onclick=()=>{const x=sichtbar().filter(q=>q.tag===t),an=x.every(q=>wahl.has(q.s));x.forEach(q=>an?wahl.delete(q.s):wahl.add(q.s));zeigen()};
    k.append(h,b);gr=document.createElement('div');gr.className='gr';r.append(k,gr)}
   const e=document.createElement('div');e.className='k';e.dataset.s=g.s;
