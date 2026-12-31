@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.22.2"
+VERSION = "0.22.3"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1597,6 +1597,7 @@ G.onpointerup=hoch;G.onpointercancel=hoch;
 addEventListener('resize',()=>{if(offen>=0)setzen()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
  if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}
+ if(e.key.toLowerCase()==='i'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)$('gx').click();
  if(e.key.toLowerCase()==='r'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!$('gart').hidden)$('gart').querySelector('[aria-pressed=false]').click()});
 setInterval(()=>{if(!verbunden&&!liest&&!(job&&job.laeuft))einlesen()},3000);
 malen();einlesen();status();
@@ -2258,6 +2259,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }
   if (taste === 'r') { if (!e.repeat) { if (beides(g)) $('vj').click(); else if (haupt(g)) kurz($('vj').title + '.'); } return; }
   if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
