@@ -104,6 +104,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radi
 <li class="nurios"><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>Ordner und Dateinamen:</b> Bilder von der Kamera werden beim Laden umbenannt und einsortiert, normalerweise nach Jahr und Aufnahmetag. Ändern kannst du das im Fenster „Herunterladen“ unter „Ordner und Namen ändern …“. Dort lassen sich auch Voreinstellungen speichern. Wer die Namen der Kamera behalten will, wählt „Kameraname behalten, ein Ordner je Tag“.</li>
+<li class="nichtios"><b>Steht im Dialog „Hochladen“?</b> So nennt Safari oder Firefox das Öffnen eines Ordners. Es wird nichts hochgeladen, die Bilder bleiben auf deinem Gerät. In Chrome, Edge und Brave fragt der Browser stattdessen, ob omdphoto die Dateien ansehen darf. Ganze Systemordner wie „Schreibtisch“, „Dokumente“ oder „Downloads“ lehnen diese Browser ab, Ordner darin gehen.</li>
 <li class="nichtios"><b>Von Speicherkarte oder Ordner umbenennen:</b> In Chrome, Edge oder Brave unter „Verzeichnis“ (am Mac „Direkt öffnen“) Bilder markieren und „Mit FotoDownload laden“ anklicken. Ohne Markierung gehen alle gezeigten Bilder hinüber.</li>
 <li><b>Sortieren:</b> Bei Kamera und Verzeichnis über den Bildern wählbar: nach Aufnahmezeit oder Dateiname, jeweils in beide Richtungen.</li>
 <li><b>Vollbild:</b> Bild antippen, dann unten das Symbol mit den vier Ecken. Zu sehen bleiben Bild, Sterne, Aufnahmedaten (falls eingeschaltet) und eine dünne Leiste mit „1:1“. Wischen blättert, einmal tippen blendet die Leiste aus. „Vollbild“ unten links oder ein Wisch nach unten führt zurück.</li>
@@ -144,7 +145,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.20.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.20.2',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

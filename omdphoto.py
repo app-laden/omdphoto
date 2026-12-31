@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.1"
+VERSION = "0.20.2"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2288,8 +2288,33 @@ W.innerHTML = '<style>#warte{position:fixed;inset:0;z-index:29;background:var(--
 document.body.append(W);
 const warte = (t, p) => { W.querySelector('h2').textContent = t; W.querySelector('p').textContent = p; W.classList.add('offen'); W.hidden = false; };
 W.querySelector('button').onclick = () => { W.hidden = true; };
+// Chrome, Edge und Brave nennen den Dialog von <input webkitdirectory> "Hochladen", obwohl nichts hochgeladen wird.
+// Darum dort die Ordnerauswahl mit reinem Lesezugriff. Die Dateien bekommen denselben Pfad, den der alte Weg geliefert haette.
+const PICK = 'showDirectoryPicker' in window;
+async function ordnerLesen(wurzel, melde) {
+  const l = []; const offenO = [[wurzel, wurzel.name]];
+  while (offenO.length) {
+    const [o, pfad] = offenO.pop(), d = [];
+    try { for await (const e of o.values()) { if (e.name[0] === '.' || e.name === '@eaDir' || e.name === '#recycle') continue; if (e.kind === 'directory') offenO.push([e, pfad + '/' + e.name]); else if (ARTEN[e.name.split('.').pop().toUpperCase()]) d.push(e); } }
+    catch (e) { if (o === wurzel) throw e; continue; }
+    for (let i = 0; i < d.length; i += 50) {
+      const t = await Promise.all(d.slice(i, i + 50).map(e => e.getFile().catch(() => null)));
+      for (const f of t) if (f) { Object.defineProperty(f, 'webkitRelativePath', {value: pfad + '/' + f.name}); l.push(f); }
+      melde(l.length);
+    }
+  }
+  return l;
+}
+async function ordnerWaehlen(dazu) {
+  let o; try { o = await showDirectoryPicker({id: 'omdphoto', mode: 'read'}); } catch (e) { if (e.name !== 'AbortError') { warte('Verzeichnis lässt sich nicht öffnen', 'Der Browser hat die Auswahl abgelehnt.'); W.classList.remove('offen'); } return; }
+  if (dazu) { kommt = true; balken(); } else warte('Verzeichnis wird geöffnet …', 'Bilder werden gesucht …');
+  try {
+    const l = await ordnerLesen(o, n => { if (!dazu) W.querySelector('p').textContent = n.toLocaleString('de-DE') + ' Dateien gefunden'; });
+    kommt = false; if (dazu) { if (!h.hidden) einlesen(l, true); } else { einlesen(l); W.hidden = true; }
+  } catch (e) { kommt = false; if (dazu) { meldung = 'Das Verzeichnis ließ sich nicht lesen.'; balken(); zeigen(); } else { warte('Verzeichnis lässt sich nicht lesen', 'Ist das Laufwerk noch verbunden?'); W.classList.remove('offen'); } }
+}
 for (const i of ['ordner', 'einzeln']) {
-  $(i).onclick = () => setTimeout(() => warte('Verzeichnis wird geöffnet …', 'Dein Gerät stellt die Dateiliste zusammen. Bei Netzlaufwerken und großen Ordnern kann das dauern, und das Gerät verrät nicht, wie weit es ist. Danach öffnen sich die Bilder von selbst. Schneller geht es, wenn du zuerst einen kleinen Unterordner öffnest und den Rest danach mit „＋ Ordner“ dazulädst.'), 250);
+  $(i).onclick = e => PICK && i === 'ordner' ? (e.preventDefault(), ordnerWaehlen(false)) : setTimeout(() => warte('Verzeichnis wird geöffnet …', 'Dein Gerät stellt die Dateiliste zusammen. Bei Netzlaufwerken und großen Ordnern kann das dauern, und das Gerät verrät nicht, wie weit es ist. Danach öffnen sich die Bilder von selbst. Schneller geht es, wenn du zuerst einen kleinen Unterordner öffnest und den Rest danach mit „＋ Ordner“ dazulädst.'), 250);
   $(i).addEventListener('cancel', () => setTimeout(() => { W.hidden = true; }, 300));
   $(i).onchange = e => {
     const l = [...e.target.files]; e.target.value = '';
@@ -2297,7 +2322,7 @@ for (const i of ['ordner', 'einzeln']) {
     setTimeout(() => { einlesen(l); W.hidden = true; }, 60);
   };
 }
-$('mehr').onclick = () => setTimeout(() => { kommt = true; balken(); }, 250);
+$('mehr').onclick = e => PICK ? (e.preventDefault(), ordnerWaehlen(true)) : setTimeout(() => { kommt = true; balken(); }, 250);
 $('mehr').addEventListener('cancel', () => setTimeout(() => { kommt = false; balken(); }, 300));
 $('mehr').onchange = e => { const l = [...e.target.files]; e.target.value = ''; kommt = false; if (!h.hidden) einlesen(l, true); };
 })();
