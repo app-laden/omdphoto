@@ -438,7 +438,7 @@ const ruf = (p, d) => fetch(p, d ? {method: 'POST', headers: {'X-Kamerabilder': 
 let paket = null, packt = false;
 async function teilenLokal(d, sagen) {
   if (packt) return;
-  if (!navigator.share || !navigator.canShare || !navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]})) { sagen('Der Teilen-Dialog geht hier nicht. Nimm „Fotos-App“ oder öffne den Ordner auf der Startseite im Browser.'); return; }
+  if (!navigator.share || !navigator.canShare || !navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]})) { sagen(window.OMD_MAC ? 'Teilen geht in diesem Browser nicht. „Laden …“ kopiert die Bilder, „Bearbeiten“ öffnet sie in deinem Programm.' : 'Der Teilen-Dialog geht hier nicht. Nimm „Fotos-App“ oder öffne den Ordner auf der Startseite im Browser.'); return; }
   const kenn = d.map(x => x.f.url + (sterneAn() && x.neu ? '*' + merkliste[schluessel(x)] : '')).join('|');
   if (!paket || paket.kenn !== kenn) {
     packt = true; paket = null; const files = [];

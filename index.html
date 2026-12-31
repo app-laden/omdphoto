@@ -95,6 +95,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radi
 <p><b>iPhone und iPad:</b> Es öffnet sich der Teilen-Dialog. Dort das Programm auswählen.</p></details>
 <ul><li class="nurmac"><b>Wo sind die Bilder?</b> Im Ordner „Bilder“ unter „omdphoto“, ein Ordner je Tag. In der Übersicht („‹ Übersicht“ in der Kamera-Ansicht) lässt sich unter „Einstellungen“ ein anderer Zielordner wählen.</li>
 <li class="nurmac"><b>„Kamera“ öffnet sich nicht?</b> Dann fehlt die Einrichtung, siehe „Mac-App einrichten und aktualisieren“. Oder der Zugriff ist gesperrt: Systemeinstellungen → Datenschutz &amp; Sicherheit → Lokales Netzwerk → „omdphoto Kamera“ einschalten.</li>
+<li class="nurmac"><b>Fenster ohne Adresszeile:</b> Die Mac-App nimmt dafür Brave, Chrome oder Edge, je nachdem, was zuerst gefunden wird. Ist keiner davon installiert, öffnet sich dein Standardbrowser mit Adresszeile.</li>
 <li class="nurmac"><b>Wieder entfernen?</b> „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners in den Papierkorb legen.</li>
 <li class="nurios"><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
 <li class="nurios"><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder markieren und „Teilen …“ antippen.</li>
@@ -143,7 +144,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.20.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.20.1',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

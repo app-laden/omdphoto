@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.0"
+VERSION = "0.20.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1956,7 +1956,7 @@ const ruf = (p, d) => fetch(p, d ? {method: 'POST', headers: {'X-Kamerabilder': 
 let paket = null, packt = false;
 async function teilenLokal(d, sagen) {
   if (packt) return;
-  if (!navigator.share || !navigator.canShare || !navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]})) { sagen('Der Teilen-Dialog geht hier nicht. Nimm „Fotos-App“ oder öffne den Ordner auf der Startseite im Browser.'); return; }
+  if (!navigator.share || !navigator.canShare || !navigator.canShare({files: [new File(['x'], 'x.jpg', {type: 'image/jpeg'})]})) { sagen(window.OMD_MAC ? 'Teilen geht in diesem Browser nicht. „Laden …“ kopiert die Bilder, „Bearbeiten“ öffnet sie in deinem Programm.' : 'Der Teilen-Dialog geht hier nicht. Nimm „Fotos-App“ oder öffne den Ordner auf der Startseite im Browser.'); return; }
   const kenn = d.map(x => x.f.url + (sterneAn() && x.neu ? '*' + merkliste[schluessel(x)] : '')).join('|');
   if (!paket || paket.kenn !== kenn) {
     packt = true; paket = null; const files = [];
@@ -3222,12 +3222,22 @@ def zumachen(s):
         pass
 
 
+def mac_fenster(adresse):
+    """Eigenes Fenster ohne Adresszeile. Das koennen nur Browser auf Chromium-Basis; Safari kennt keinen solchen Aufruf."""
+    for name in ("Brave Browser", "Google Chrome", "Microsoft Edge"):
+        for ort in ("/Applications", os.path.expanduser("~/Applications")):
+            app = os.path.join(ort, name + ".app")
+            if os.path.isdir(app) and subprocess.run(["open", "-na", app, "--args", "--app=" + adresse]).returncode == 0:
+                return
+    subprocess.run(["open", adresse])
+
+
 def anzeigen():
     sicht["gezeigt"] = time.time()
     if "innen" in sys.argv[1:]:
         os.system("internalbrowser " + ADRESSE + sicht["pfad"])
     elif MAC:
-        subprocess.run(["open", ADRESSE + sicht["pfad"]])
+        mac_fenster(ADRESSE + sicht["pfad"])
 
 
 def beobachten(dauer=30):
