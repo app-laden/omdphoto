@@ -36,13 +36,14 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 .kachel[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--ak)}#wege .klein{margin:0 2px}#wege .k{margin-top:14px}
 .innen{background:var(--li);margin:0 0 14px}
 [hidden],html:not(.ios) .nurios,html:not(.mac) .nurmac,html.ios .nichtios{display:none!important}
-#mac pre,#mac .k{background:var(--fl)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an{box-shadow:inset 0 0 0 2px var(--ak)}
+#mac pre,#mac .k,#ein .k{background:var(--fl)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an,#ein.an{box-shadow:inset 0 0 0 2px var(--ak)}
 @media (hover:hover) and (pointer:fine){main,dialog{zoom:.84}}
 </style></head><body><main>
 <h1>omdphoto</h1>
 <div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>Bilder laden</span></a>
 <button class="kachel" id="verz" aria-expanded="false" aria-controls="wege"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Verzeichnis</b><span>Bilder ansehen</span></button></div>
 <p class="l klein" id="khin">Für „Kamera“ dieses Gerät zuerst mit dem WLAN der Kamera verbinden.</p>
+<button class="k kn2 nurios" id="erst" hidden>Zum ersten Mal hier? Einrichten</button>
 <section id="wege" hidden><h2>Verzeichnis öffnen</h2>
 <input type="file" id="ordner" webkitdirectory multiple><label class="start" for="ordner">Direkt öffnen</label>
 <p class="l klein">Nur ansehen und teilen. <span class="nurios">Langsam bei großen Verzeichnissen und Netzlaufwerken.</span></p>
@@ -51,12 +52,13 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p class="l klein">Alle Funktionen, auch Löschen und Laden. <span class="nurios">Die ersten Bilder erscheinen sofort. Braucht a-Shell mini.</span><span class="nurmac">Braucht die einmalige Einrichtung.</span></p>
 <a class="k" id="vletzt" href="#">Zuletzt mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> geöffnetes Verzeichnis</a></section>
 <button class="k kn2" id="einst">Einstellungen</button>
-<details id="ein" class="nurios"><summary>Einrichten und aktualisieren</summary>
+<details id="hilfe"><summary>Hilfe</summary>
+<details id="ein" class="innen nurios"><summary>Einrichten und aktualisieren</summary>
+<p id="einwarum" hidden><b>a-Shell mini hat sich nicht geöffnet?</b> Dann fehlt noch die einmalige Einrichtung:</p>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
 <a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
 <p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten Öffnen der Kamera den Zugriff auf das lokale Netzwerk erlauben.</p></details>
-<details id="hilfe"><summary>Hilfe</summary>
 <details id="mac" class="innen nurmac"><summary>Mac-App einrichten und aktualisieren</summary>
 <p id="macwarum" hidden><b>Dafür braucht der Mac einmalig ein kleines Hilfsprogramm.</b> Ist es schon eingerichtet, bitte die Zeile trotzdem einmal wiederholen: Für Verzeichnisse ist etwas dazugekommen. „Direkt öffnen“ geht auch ohne.</p>
 <ol><li>Mit Internet (nicht im WLAN der Kamera) das <b>Terminal</b> öffnen: ⌘ + Leertaste, „Terminal“ eingeben, Eingabetaste.</li>
@@ -69,10 +71,10 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <details class="innen"><summary>Was brauche ich auf welchem Gerät?</summary>
 <p><b>Verzeichnisse ansehen</b> geht überall sofort, ohne Installation.</p>
 <p><b>Für „Kamera“ und zum Löschen, Laden und Bearbeiten in Verzeichnissen</b> ist einmalig etwas einzurichten, weil eine Internetseite das nicht selbst darf:</p>
-<ul><li><b>iPhone und iPad:</b> die kostenlose App „a-Shell mini“ installieren und mit einem Knopf das Programm laden (auf dem Gerät unter „Einrichten und aktualisieren“).</li>
-<li><b>MacBook und andere Macs:</b> eine Zeile ins Terminal einfügen (am Mac unter „Mac-App einrichten und aktualisieren“).</li>
+<ul><li><b>iPhone und iPad:</b> die kostenlose App „a-Shell mini“ installieren und mit einem Knopf das Programm laden (auf dem Gerät hier in der Hilfe unter „Einrichten und aktualisieren“).</li>
+<li><b>MacBook und andere Macs:</b> eine Zeile ins Terminal einfügen (am Mac hier in der Hilfe unter „Mac-App einrichten und aktualisieren“).</li>
 <li><b>Windows, Android:</b> Die Kamera-Verbindung gibt es dort nicht.</li></ul>
-<button class="k kn2 nurmac" id="machilfe" style="background:var(--fl)">Mac-App einrichten</button></details>
+<button class="k kn2 nurmac" id="machilfe" style="background:var(--fl)">Mac-App einrichten</button><button class="k kn2 nurios" id="einhilfe" style="background:var(--fl)">Einrichten</button></details>
 <details class="innen nurios"><summary>Zwei Wege zu einem Verzeichnis</summary>
 <p><b>Kurz:</b> Nimm „Mit a-Shell öffnen“ für Netzlaufwerke und große Ordner. „Direkt öffnen“ reicht für kleine Ordner oder wenn a-Shell mini nicht installiert ist.</p>
 <p><b>„Mit a-Shell öffnen“</b></p>
@@ -146,7 +148,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.20.6',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.20.7',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -176,7 +178,18 @@ const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende
 // Auf dem iPhone läuft alles in einem Fenster; dort geht Beenden nur in der Kamera-Ansicht.
 ende.hidden=/iPhone/.test(navigator.userAgent);
 document.getElementById('laden').href=link(['curl -fL '+new URL('omdphoto.py',location.href.split(/[?#]/)[0]).href+' -o '+ZIEL,'python3 '+ZIEL+' geladen',FEHLT,'exit'].join('\n'));
-if(!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)document.getElementById('ein').open=true;
+// Im Browser statt vom Home-Bildschirm geoeffnet: wahrscheinlich noch nicht eingerichtet
+el('erst').hidden=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+if(GERAET==='ios'){
+ const zeig=()=>{el('hilfe').open=el('ein').open=true;el('ein').classList.add('an');el('ein').scrollIntoView({block:'start',behavior:'smooth'})};
+ el('erst').onclick=el('einhilfe').onclick=zeig;
+ // Ging a-Shell auf, verschwindet diese Seite: dann ist alles da. Sonst nach kurzer Zeit zur Einrichtung springen (nur solange es nie geklappt hat).
+ const da=()=>{try{return localStorage.getItem('omdphoto-ashell')==='1'}catch(e){return false}},merke=()=>{try{localStorage.setItem('omdphoto-ashell','1')}catch(e){}el('erst').hidden=true};
+ if(da())el('erst').hidden=true;let klick=0;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&klick&&Date.now()-klick<60000){klick=0;merke()}});
+ for(const i of ['start','vneu','vletzt'])el(i).addEventListener('click',()=>{if(da())return;const t=klick=Date.now();setTimeout(()=>{if(klick===t)el('einwarum').hidden=false,zeig()},6000)});
+ el('laden').addEventListener('click',()=>{klick=Date.now()});
+}
 if('serviceWorker'in navigator){
  let hadController=!!navigator.serviceWorker.controller;const k=document.getElementById('neu');
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)location.reload();hadController=true});
