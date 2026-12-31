@@ -78,10 +78,12 @@ h.innerHTML = `<style>
 @media(min-width:620px){#voll.ganz #vj:not([hidden]){display:flex!important}#voll.ganz #vj{gap:2px!important;padding:3px!important;background:var(--fl)!important;opacity:1}#voll.ganz #vj span,#voll.ganz #vj span:first-child{display:block;padding:4px 10px;border-radius:7px;color:var(--ls);line-height:1.3}#voll.ganz #vj[aria-pressed=false] span:first-child,#voll.ganz #vj[aria-pressed=true] span:last-child{background:#59636f;color:#fff;font-weight:700}#voll.ganz #vj:disabled[aria-pressed=false] span:last-child,#voll.ganz #vj:disabled[aria-pressed=true] span:first-child{opacity:.35;text-decoration:line-through}}
 @media(min-width:900px){#voll:not(.ganz) #vj:not([hidden]){display:flex!important;align-items:center}#gal #vart{display:none}#voll #vj{gap:2px!important;padding:3px!important;background:var(--fl)!important;opacity:1}#voll #vj span,#voll #vj span:first-child{display:block;padding:4px 10px;border-radius:7px;color:var(--ls);line-height:1.3}#voll #vj[aria-pressed=false] span:first-child,#voll #vj[aria-pressed=true] span:last-child{background:#59636f;color:#fff;font-weight:700}#voll #vj:disabled[aria-pressed=false] span:last-child,#voll #vj:disabled[aria-pressed=true] span:first-child{opacity:.35;text-decoration:line-through}}
 #gbk{display:flex;align-items:center;gap:7px}#gbk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#gbk[aria-expanded=true]{background:var(--li)!important;box-shadow:inset 0 0 0 1px var(--ak)}
-#gal{--bb:min(320px,38vw)}#gbaum{position:fixed;left:0;top:var(--bo,60px);bottom:var(--bu,60px);width:var(--bb);z-index:1;overflow:auto;background:var(--bg);border-right:1px solid var(--li);padding:8px 8px 24px calc(8px + env(safe-area-inset-left));overscroll-behavior:contain}
+#gal{--bb:clamp(160px,var(--bw,min(320px,38vw)),min(600px,100vw - 340px))}
+#gtrenn{position:fixed;left:calc(var(--bb) - 3px);top:var(--bo,60px);bottom:var(--bu,60px);width:11px;z-index:1;cursor:col-resize;touch-action:none;display:none}#gal.baum #gtrenn{display:block}#gtrenn::after{content:'';position:absolute;left:1px;top:0;bottom:0;width:3px;background:transparent;transition:background .12s}
+#gtrenn:hover::after,#gtrenn:focus-visible::after,#gtrenn.zieht::after{background:var(--ak)}#gtrenn:focus{outline:0}#gal.zieht{cursor:col-resize;user-select:none;-webkit-user-select:none}@media(pointer:coarse){#gtrenn{width:22px;left:calc(var(--bb) - 6px)}#gtrenn::after{left:4px;background:var(--li)}}#gbaum{position:fixed;left:0;top:var(--bo,60px);bottom:var(--bu,60px);width:var(--bb);z-index:1;overflow:auto;background:var(--bg);border-right:1px solid var(--li);padding:8px 8px 24px calc(8px + env(safe-area-inset-left));overscroll-behavior:contain}
 #gal.baum .in{padding-left:calc(var(--bb) + 14px)}#gbaum ul{list-style:none;margin:0;padding:0 0 0 16px}#gbaum>ul{padding:0}#gbaum .r{display:flex;align-items:center}#gbaum .p{flex:none;width:34px;min-height:42px;color:var(--ls);transition:transform .12s}#gbaum .p[aria-expanded=true]{transform:rotate(90deg)}#gbaum .p.leer{visibility:hidden}
 #gbaum .n{flex:1;min-width:0;min-height:42px;padding:4px 10px;border-radius:8px;text-align:left;overflow-wrap:anywhere}#gbaum .n small{color:var(--ls);margin-left:6px}#gbaum .n[aria-current]{background:var(--ak);color:#14161a;font-weight:700}#gbaum .n[aria-current] small{color:inherit}#gbaum .hoch{min-height:42px;padding:4px 10px;color:var(--ls)}#gbaum p{margin:4px 10px;color:var(--ls);font-size:14px}
-@media(max-width:619px){#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
+@media(max-width:619px){#gal.baum #gtrenn{display:none}#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
 @media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
@@ -104,7 +106,7 @@ h.innerHTML = `<style>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Welche Bilder"></select>
 <button class="kn" id="galle">Alle markieren</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
-<nav id="gbaum" aria-label="Verzeichnisse" hidden></nav><div class="in" id="gin"></div>
+<nav id="gbaum" aria-label="Verzeichnisse" hidden></nav><div id="gtrenn" role="separator" aria-orientation="vertical" aria-label="Breite des Verzeichnisbaums" tabindex="0" title="Ziehen: Breite ändern. Doppelklick: zurücksetzen."></div><div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="kn" id="gbearb" style="background:var(--li);min-height:48px" hidden>Bearbeiten</button><button class="kn" id="gladen" style="background:var(--li);min-height:48px" hidden>Laden …</button><button class="kn" id="gweg" style="background:var(--li);min-height:48px" hidden>Löschen …</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
@@ -667,6 +669,21 @@ async function ordnerWaehle(p) {
   if (LOKAL) { if (p !== baumStand.offen && wechsleZu) wechsleZu(p); return; }
   zweig = [baumWurzel(), p].filter(Boolean).join('/'); if (!p) zweig = ''; meldung = ''; h.querySelector('h1').textContent = p ? p.split('/').pop() : 'Bilder'; h.scrollTop = 0; malen(); if (!$('gbaum').hidden) baumMalen();
 }
+// Breite des Baums: 160 bis 600 px, fuer die Bilder bleiben immer mindestens 340 px
+const trenn = $('gtrenn'), breit = () => $('gbaum').getBoundingClientRect().width, baumMax = () => Math.min(600, innerWidth - 340);
+function baumBreite(px, merken) {
+  if (px === null) h.style.removeProperty('--bw'); else h.style.setProperty('--bw', Math.round(Math.max(160, Math.min(baumMax(), px))) + 'px');
+  if (!$('gbaum').hidden) { trenn.setAttribute('aria-valuemin', 160); trenn.setAttribute('aria-valuemax', baumMax()); trenn.setAttribute('aria-valuenow', Math.round(breit())); }
+  if (merken) try { if (px === null) localStorage.removeItem('omdphoto-baum-breite'); else localStorage.setItem('omdphoto-baum-breite', Math.round(breit())); } catch (e) {}
+}
+try { const b = +localStorage.getItem('omdphoto-baum-breite'); if (b) h.style.setProperty('--bw', b + 'px'); } catch (e) {}   // nicht begrenzen: ein kleines Fenster soll die Wahl nicht verkleinern
+trenn.onpointerdown = e => {
+  if (e.button) return; e.preventDefault(); const ab = e.clientX - breit(); trenn.setPointerCapture(e.pointerId); trenn.classList.add('zieht'); h.classList.add('zieht'); let bewegt = false;
+  trenn.onpointermove = m => { if (!bewegt && Math.abs(m.clientX - e.clientX) < 3) return; bewegt = true; baumBreite(m.clientX - ab); };
+  trenn.onlostpointercapture = () => { trenn.onpointermove = trenn.onlostpointercapture = null; trenn.classList.remove('zieht'); h.classList.remove('zieht'); if (bewegt) baumBreite(breit(), true); };
+};
+trenn.ondblclick = () => baumBreite(null, true);
+trenn.onkeydown = e => { const d = {ArrowLeft: -20, ArrowRight: 20}[e.key]; if (d) { e.preventDefault(); baumBreite(breit() + d, true); } };
 $('gbk').onclick = () => baumZeigen($('gbaum').hidden);
 new ResizeObserver(() => { h.style.setProperty('--bo', h.querySelector('.kopf').offsetHeight + 'px'); h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px'); }).observe(h.querySelector('.kopf'));
 new ResizeObserver(() => h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px')).observe(h.querySelector('.fuss'));
