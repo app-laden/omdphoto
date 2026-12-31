@@ -40,7 +40,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 @media (hover:hover) and (pointer:fine){main,dialog{zoom:.84}}
 </style></head><body><main>
 <h1>omdphoto</h1>
-<div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>per WLAN verbinden</span></a>
+<div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>WLAN-Verbindung</span></a>
 <button class="kachel" id="verz" aria-expanded="false" aria-controls="wege"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Bilder ansehen</b><span>Verzeichnis öffnen</span></button></div>
 <p class="l klein" id="khin">Für „Kamera“ dieses Gerät zuerst mit dem WLAN der Kamera verbinden.</p>
 <button class="k kn2 nurios" id="erst" hidden>Zum ersten Mal hier? Einrichten</button>
@@ -149,7 +149,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.21.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.21.2',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
