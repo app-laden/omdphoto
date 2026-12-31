@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.7"
+VERSION = "0.21.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -719,6 +719,9 @@ def planen(einheiten, quelle=bilder):
         wo = os.path.join(ZIEL, *ordner)
         rest = []
         for b, x in teile:
+            if b.get("um"):
+                rest.append((b, x))
+                continue
             if vorhanden(b)[0]:
                 schon += "datei" in b
                 continue
@@ -730,7 +733,7 @@ def planen(einheiten, quelle=bilder):
         if not rest:
             continue
         namen = [basis] + ["%s_%d" % (basis, n) for n in range(2, 1000)]
-        if u.get("paar"):   # Partner (RAW oder JPEG) liegt schon da: dessen Nummer uebernehmen
+        if u.get("paar") and not rest[0][0].get("um"):   # Partner (RAW oder JPEG) liegt schon da: dessen Nummer uebernehmen
             stamm = rest[0][0]["path"].rsplit(".", 1)[0]
             for b in list(quelle.values()):
                 rel = geladen.get(bild_schluessel(b)) if b["path"].rsplit(".", 1)[0] == stamm else None
@@ -739,7 +742,7 @@ def planen(einheiten, quelle=bilder):
                     namen = [n] + namen
         for n in namen:
             ziele = [(b, os.path.join(wo, n + "." + x)) for b, x in rest]
-            if not any(z.lower() in vergeben or os.path.exists(z) for _, z in ziele):
+            if not any(z.lower() in vergeben or os.path.exists(z) and not (b.get("um") and os.path.samefile(z, b["datei"])) for b, z in ziele):
                 break
         else:
             raise PlatteFehler("kein freier Name fuer %s" % basis)
@@ -750,7 +753,98 @@ def planen(einheiten, quelle=bilder):
     job["schon"] = len(gefunden) + schon
 
 
+umbenannt = []   # (alter Pfad, neuer Pfad, Groesse) des laufenden Auftrags
+
+
+def benenne_um(b):
+    """Im Zielordner selbst: Datei umbenennen und einsortieren, nichts kopieren und nie etwas ueberschreiben."""
+    alt, neu = b["datei"], b.pop("plan", None)
+    if not neu:
+        raise KameraFehler("kein Name")
+    if os.path.realpath(alt) == os.path.realpath(neu) and os.path.basename(alt) == os.path.basename(neu):
+        job["schon"] += 1
+        return
+    try:
+        if os.path.exists(neu) and not os.path.samefile(alt, neu):
+            raise KameraFehler("Name ist schon vergeben")
+        os.makedirs(os.path.dirname(neu), exist_ok=True)
+        os.rename(alt, neu)
+    except OSError as e:
+        raise KameraFehler("lässt sich nicht umbenennen (%s)" % (e.strerror or e))
+    umbenannt.append((alt, neu, b))
+
+
+def namen_nachziehen():
+    """Merklisten, Sterne und Markierungen zeigen danach auf die neuen Namen; leere Ordner verschwinden."""
+    fertig, umbenannt[:] = list(umbenannt), []
+    if not fertig:
+        return
+    ziel = os.path.realpath(ZIEL)
+    bekannt = {v: k for k, v in geladen.items()}
+    paare = []
+    for a, n, b in fertig:
+        r = os.path.normpath(os.path.relpath(os.path.realpath(os.path.dirname(a)), ziel) + "/" + os.path.basename(a))
+        if r in bekannt:
+            geladen[bekannt[r]] = os.path.relpath(n, ZIEL)
+        else:
+            paare.append((b, n))
+        if r in geaendert:
+            geaendert[os.path.relpath(n, ZIEL)] = geaendert.pop(r)
+    for b, n in paare:
+        geladen[bild_schluessel(b)] = os.path.relpath(n, ZIEL)
+    json_schreiben(GELADEN, geladen)
+    json_schreiben(GEAENDERT, geaendert)
+    try:
+        with open(STERNE_DATEI, encoding="utf-8") as f:
+            sterne_alt = json.load(f)
+    except (OSError, ValueError):
+        sterne_alt = {}
+    m = marken_lesen()
+    vorn = os.path.basename(ordner["wurzel"].rstrip("/")) or "Ordner"
+    for a, n, b in fertig:
+        g = "|%d" % b["size"]
+        if os.path.basename(a) + g in sterne_alt:
+            sterne_alt[os.path.basename(n) + g] = sterne_alt.pop(os.path.basename(a) + g)
+        k = marken_schluessel(b["path"])
+        if k in m:
+            w = m.pop(k)
+            im = os.path.relpath(os.path.realpath(n), os.path.realpath(ordner["wurzel"]))
+            if not im.startswith(".."):
+                m[marken_schluessel(vorn + "/" + im)] = w
+    json_schreiben(STERNE_DATEI, sterne_alt)
+    json_schreiben(MARKEN_DATEI, m)
+    for d in {os.path.dirname(a) for a, _, _ in fertig}:
+        while os.path.realpath(d).startswith(ziel + "/"):
+            try:
+                os.rmdir(d)   # geht nur, wenn der Ordner leer ist
+            except OSError:
+                break
+            d = os.path.dirname(d)
+
+
+def json_schreiben(datei, inhalt):
+    with open(datei + ".neu", "w", encoding="utf-8") as f:
+        json.dump(inhalt, f, ensure_ascii=False)
+    os.replace(datei + ".neu", datei)
+
+
+def original_namen():
+    """Fuer Bilder im Zielordner, die schon umbenannt sind: Pfad im Verzeichnis -> Name von der Kamera."""
+    wurzel, ziel = os.path.realpath(ordner["wurzel"]), os.path.realpath(ZIEL)
+    vorn = os.path.basename(ordner["wurzel"].rstrip("/")) or "Ordner"
+    r = {}
+    for k, v in geladen.items():
+        im = os.path.relpath(os.path.join(ziel, v), wurzel)
+        if not im.startswith("..") and os.path.basename(v) != k.split("|")[0]:
+            r[vorn + "/" + im] = k.split("|")[0]
+    return r
+
+
 def lade_datei(b, vorher, ersetzen=False):
+    if b.get("um"):
+        benenne_um(b)
+        job["bytes"] = vorher + b["size"]
+        return
     schon, ziel = vorhanden(b)
     plan = b.pop("plan", None)
     if plan and not schon:
@@ -953,6 +1047,12 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
     finally:
         for b in auswahl:
             b.pop("plan", None)
+        try:
+            namen_nachziehen()
+        except OSError as e:
+            job["fehler"].append("Merkliste nicht gespeichert: %s" % e)
+        if any(b.get("um") for b in auswahl) and ordner["wurzel"]:
+            ordner_oeffnen(ordner["wurzel"] if os.path.isdir(ordner["wurzel"]) else ZIEL)   # Pfade haben sich geaendert
         job["sekunden"] = round(time.time() - start, 1)
         job.update(laeuft=False, warten=False)
 
@@ -2209,14 +2309,14 @@ async function loeschen(l, endgueltig) {
 }
 // ---- Laden in den Zielordner, umbenannt nach den Regeln von FotoDownload ----
 async function ladeFragen() {
-  const w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
+  const um = !!window.OMD_EIGEN, w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
   const je = {jpg: l.flatMap(g => g.d.filter(x => x.art === 'jpg')), raw: l.flatMap(g => g.d.filter(x => x.art === 'raw')), alles: l.flatMap(g => g.d)};
   const o = [['jpg', 'Nur JPEG'], ['raw', 'Nur RAW'], ['alles', je.jpg.length && je.raw.length ? 'JPEG und RAW' : 'Alle Dateien']].filter(([k]) => je[k].length && (k === 'alles' || je[k].length < je.alles.length));
-  let was = o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
+  if (um) o.length = 0; let was = !um && o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
   for (const [v, t] of o) { const b = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'), m = document.createElement('small'); c.type = 'radio'; c.name = 'gwas'; c.checked = v === was; c.onchange = () => { was = v; }; s.textContent = t; m.textContent = zahl(je[v].length, 'Datei', 'Dateien') + ', ' + mb(je[v].reduce((a, x) => a + x.f.size, 0)); s.append(m); b.append(c, s); k.append(b); }
-  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
-  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
-  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (w.length ? ' laden' : ' laden (alle gezeigten)'), ['Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', 'Laden', 'ja']], k);
+  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: um && window.OMD_NAMEN[x.f.webkitRelativePath] || x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
+  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = (um ? 'So heißen sie danach, zum Beispiel:' : 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:') + '\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
+  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (um ? ' umbenennen' : ' laden') + (w.length ? '' : ' (alle gezeigten)'), [um ? 'Die ' + zahl(je.alles.length, 'Datei wird', 'Dateien werden') + ' umbenannt und in Ordner einsortiert, RAW und JPEG gemeinsam. Es wird nichts kopiert oder überschrieben.' : 'Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', um ? 'Umbenennen' : 'Laden', 'ja']], k);
   if (a === 'namen') { NHIER.erstes = erstes; NHIER.fertig = ladeFragen; noeffnen(); return; }
   if (a !== 'ja') return;
   const d = je[was], sterne = {}; if (sterneAn()) for (const g of l) { const n = gemerkt(g); if (n !== null) for (const x of g.d) sterne[x.f.webkitRelativePath] = n; }
@@ -2224,12 +2324,13 @@ async function ladeFragen() {
   try {
     const einheiten = await nplan(d.map(bei), (a, n) => { text.textContent = 'Aufnahmedaten: ' + a + ' von ' + n; }, () => halt);
     if (!halt) {
-      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne}); if (!r.ok) throw new Error('belegt'); titel.textContent = 'Wird geladen …';
+      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne, um}); if (!r.ok) throw new Error('belegt'); titel.textContent = um ? 'Wird umbenannt …' : 'Wird geladen …';
       for (;;) { s = await ruf('/api/status'); if (!s.laeuft) break; if (halt) await ruf('/api/abbruch', {}); text.textContent = s.nr + ' von ' + s.anzahl + ' · ' + mb(s.bytes) + ' von ' + mb(s.gesamt); await new Promise(f => setTimeout(f, 300)); }
     }
-    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + ' geladen' + (s.schon ? ', ' + s.schon + ' lagen schon im Zielordner' : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
+    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + (um ? ' umbenannt' : ' geladen') + (s.schon ? ', ' + s.schon + (um ? ' hießen schon so' : ' lagen schon im Zielordner') : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
   } catch (e) { meldung = e.message === 'belegt' ? 'Es wird gerade schon geladen. Bitte danach noch einmal versuchen.' : 'Laden hat nicht geklappt. Ist das Laufwerk noch erreichbar?'; }
   schliessen(''); await lauf; zeigen();
+  if (um && s) { try { sessionStorage.setItem('omd-meldung', meldung); } catch (e) {} location.reload(); }   // Pfade haben sich geaendert
 }
 // ---- An ein Bildbearbeitungsprogramm geben: das RAW, sonst das JPEG. Am Mac oeffnet es das Original direkt, sonst ueber den Teilen-Dialog. ----
 let gibt = false;
@@ -2246,7 +2347,7 @@ const vsagen = t => { $('vt').textContent = t; if (t) setTimeout(() => { if ($('
 $('vb').onclick = () => bearbeiten(sichtbar()[offen], vsagen);
 $('gbearb').onclick = () => bearbeiten(gewaehlt()[0], t => { meldung = t; zeigen(); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
-  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = !!window.OMD_EIGEN;
+  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = false; if (window.OMD_EIGEN) $('gladen').textContent = 'Umbenennen …';
   h.classList.add('lok');
   $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
@@ -2296,6 +2397,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
     kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
+    try { const t = sessionStorage.getItem('omd-meldung'); if (t) { sessionStorage.removeItem('omd-meldung'); meldung = t; zeigen(); } } catch (e) {}
   })();
   setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 2000);
   return;
@@ -2707,6 +2809,10 @@ MARKEN_DATEI = os.path.join(ABLAGE, ".marken.json")
 marken_sperre = threading.Lock()
 
 
+def im_ziel(p):
+    return (os.path.realpath(p) + "/").startswith(os.path.realpath(ZIEL) + "/")
+
+
 def marken_lesen():
     try:
         with open(MARKEN_DATEI, encoding="utf-8") as f:
@@ -3015,7 +3121,7 @@ def galerie_seite():
         gemerkt = {}
     daten = json.dumps({"OMD_ORDNER": os.path.basename(ordner["wurzel"].rstrip("/")) or "Bilder", "OMD_FELDER": EXIF,
                         "OMD_STERNE_AN": STERNE_AN, "OMD_SCHREIBEN": SCHREIBEN, "OMD_STERNE": gemerkt, "OMD_MARKEN": marken_zeigen(), "OMD_ZIEL": ziel_kurz() if MAC else "Kamerabilder", "OMD_MAC": MAC,
-                        "OMD_EIGEN": (os.path.realpath(ordner["wurzel"]) + "/").startswith(os.path.realpath(ZIEL) + "/")}).replace("<", "\\u003c")
+                        "OMD_EIGEN": im_ziel(ordner["wurzel"]), "OMD_NAMEN": original_namen() if im_ziel(ordner["wurzel"]) else {}}).replace("<", "\\u003c")
     exif = SEITE[SEITE.index("/*EXIF-" + "ANFANG*/"):SEITE.index("/*EXIF-" + "ENDE*/")]
     # Fenster "Ordner und Dateinamen" ist dasselbe wie bei der Kamera
     def teil(a, z):
@@ -3228,12 +3334,17 @@ class Seite(BaseHTTPRequestHandler):
                                               daten.get("ersetzen") is True, daten.get("einheiten") or [])})
         if self.path == "/api/ordner-laden":
             quelle = {}
+            original = original_namen()
             for p in daten.get("pfade", []):
                 b = ordner_bild(p)
                 if b:
                     n = (daten.get("sterne") or {}).get(p)
                     if n in (0, 1, 2, 3, 4, 5):
                         b["sterne"] = n
+                    if daten.get("um") is True:
+                        if not im_ziel(b["datei"]):
+                            continue
+                        b["um"], b["name"] = True, original.get(p, b["name"])
                     quelle[p] = b
             return self.senden({"ok": starte(list(quelle.values()), "ordner", False, daten.get("einheiten") or [], quelle)})
         if self.path == "/api/bearbeiten" and MAC:

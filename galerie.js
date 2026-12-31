@@ -685,14 +685,14 @@ async function loeschen(l, endgueltig) {
 }
 // ---- Laden in den Zielordner, umbenannt nach den Regeln von FotoDownload ----
 async function ladeFragen() {
-  const w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
+  const um = !!window.OMD_EIGEN, w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
   const je = {jpg: l.flatMap(g => g.d.filter(x => x.art === 'jpg')), raw: l.flatMap(g => g.d.filter(x => x.art === 'raw')), alles: l.flatMap(g => g.d)};
   const o = [['jpg', 'Nur JPEG'], ['raw', 'Nur RAW'], ['alles', je.jpg.length && je.raw.length ? 'JPEG und RAW' : 'Alle Dateien']].filter(([k]) => je[k].length && (k === 'alles' || je[k].length < je.alles.length));
-  let was = o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
+  if (um) o.length = 0; let was = !um && o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
   for (const [v, t] of o) { const b = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'), m = document.createElement('small'); c.type = 'radio'; c.name = 'gwas'; c.checked = v === was; c.onchange = () => { was = v; }; s.textContent = t; m.textContent = zahl(je[v].length, 'Datei', 'Dateien') + ', ' + mb(je[v].reduce((a, x) => a + x.f.size, 0)); s.append(m); b.append(c, s); k.append(b); }
-  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
-  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
-  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (w.length ? ' laden' : ' laden (alle gezeigten)'), ['Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', 'Laden', 'ja']], k);
+  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: um && window.OMD_NAMEN[x.f.webkitRelativePath] || x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
+  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = (um ? 'So heißen sie danach, zum Beispiel:' : 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:') + '\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
+  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (um ? ' umbenennen' : ' laden') + (w.length ? '' : ' (alle gezeigten)'), [um ? 'Die ' + zahl(je.alles.length, 'Datei wird', 'Dateien werden') + ' umbenannt und in Ordner einsortiert, RAW und JPEG gemeinsam. Es wird nichts kopiert oder überschrieben.' : 'Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', um ? 'Umbenennen' : 'Laden', 'ja']], k);
   if (a === 'namen') { NHIER.erstes = erstes; NHIER.fertig = ladeFragen; noeffnen(); return; }
   if (a !== 'ja') return;
   const d = je[was], sterne = {}; if (sterneAn()) for (const g of l) { const n = gemerkt(g); if (n !== null) for (const x of g.d) sterne[x.f.webkitRelativePath] = n; }
@@ -700,12 +700,13 @@ async function ladeFragen() {
   try {
     const einheiten = await nplan(d.map(bei), (a, n) => { text.textContent = 'Aufnahmedaten: ' + a + ' von ' + n; }, () => halt);
     if (!halt) {
-      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne}); if (!r.ok) throw new Error('belegt'); titel.textContent = 'Wird geladen …';
+      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne, um}); if (!r.ok) throw new Error('belegt'); titel.textContent = um ? 'Wird umbenannt …' : 'Wird geladen …';
       for (;;) { s = await ruf('/api/status'); if (!s.laeuft) break; if (halt) await ruf('/api/abbruch', {}); text.textContent = s.nr + ' von ' + s.anzahl + ' · ' + mb(s.bytes) + ' von ' + mb(s.gesamt); await new Promise(f => setTimeout(f, 300)); }
     }
-    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + ' geladen' + (s.schon ? ', ' + s.schon + ' lagen schon im Zielordner' : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
+    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + (um ? ' umbenannt' : ' geladen') + (s.schon ? ', ' + s.schon + (um ? ' hießen schon so' : ' lagen schon im Zielordner') : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
   } catch (e) { meldung = e.message === 'belegt' ? 'Es wird gerade schon geladen. Bitte danach noch einmal versuchen.' : 'Laden hat nicht geklappt. Ist das Laufwerk noch erreichbar?'; }
   schliessen(''); await lauf; zeigen();
+  if (um && s) { try { sessionStorage.setItem('omd-meldung', meldung); } catch (e) {} location.reload(); }   // Pfade haben sich geaendert
 }
 // ---- An ein Bildbearbeitungsprogramm geben: das RAW, sonst das JPEG. Am Mac oeffnet es das Original direkt, sonst ueber den Teilen-Dialog. ----
 let gibt = false;
@@ -722,7 +723,7 @@ const vsagen = t => { $('vt').textContent = t; if (t) setTimeout(() => { if ($('
 $('vb').onclick = () => bearbeiten(sichtbar()[offen], vsagen);
 $('gbearb').onclick = () => bearbeiten(gewaehlt()[0], t => { meldung = t; zeigen(); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
-  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = !!window.OMD_EIGEN;
+  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = false; if (window.OMD_EIGEN) $('gladen').textContent = 'Umbenennen …';
   h.classList.add('lok');
   $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
@@ -772,6 +773,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
     kommt = false; clearTimeout(spaet); if (erst) einlesen([]); balken();
+    try { const t = sessionStorage.getItem('omd-meldung'); if (t) { sessionStorage.removeItem('omd-meldung'); meldung = t; zeigen(); } } catch (e) {}
   })();
   setInterval(() => { if (!aus) ruf('/api/status').catch(() => {}); }, 2000);
   return;
