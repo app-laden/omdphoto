@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.22.1"
+VERSION = "0.22.2"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2626,8 +2626,11 @@ def aktualisieren(version, weiter):
 # Hinweis auf eine neue Version: Knopf in der Kopfzeile, nie ueber einem Bild. Ohne Internet passiert nichts.
 NEUHEIT = """<script>(async()=>{
 const jetzt='__V__',mac=__M__,z=v=>v.split('.').reduce((a,x)=>a*1000+ +x,0);await new Promise(f=>setTimeout(f,1500));
-let v='';try{v=(await(await fetch('__Q__/version.txt?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})).text()).trim()}catch(e){return}
-if(!/^\\d+\\.\\d+\\.\\d+$/.test(v)||z(v)<=z(jetzt))return;
+let v='';for(;;){
+ try{v=(await(await fetch('__Q__/version.txt?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})).text()).trim()}catch(e){v=''}
+ if(/^\\d+\\.\\d+\\.\\d+$/.test(v)&&z(v)>z(jetzt))break;
+ await new Promise(f=>setTimeout(f,30000));   // danach beim Anklicken des Fensters, sonst alle 10 Minuten
+ await new Promise(f=>{addEventListener('focus',f,{once:true});setTimeout(f,600000)})}
 const k=document.createElement('button'),o=document.querySelector('#gal .kopf h1,header h1');if(!o)return;
 k.id='neuheit';k.className='kn';k.textContent='Neue Version '+v+' laden';k.style.cssText='background:#2e7d4f!important;color:#fff!important;font-weight:700;flex:none';o.after(k);
 const sag=(t,ok)=>{const a=document.createElement('div'),b=document.createElement('div'),p=document.createElement('p'),c=document.createElement('button');

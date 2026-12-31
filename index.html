@@ -150,7 +150,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.22.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.22.2',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -199,6 +199,8 @@ if('serviceWorker'in navigator){
   const zeig=()=>{if(reg.waiting&&navigator.serviceWorker.controller)k.hidden=false};zeig();
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',zeig)});
   k.onclick=()=>reg.waiting&&reg.waiting.postMessage('uebernehmen');
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  // Am Mac bleibt das Fenster meist sichtbar: darum auch beim Anklicken und alle 10 Minuten nachsehen
+  let zuletzt=Date.now();const suche=()=>{if(document.hidden||Date.now()-zuletzt<30000)return;zuletzt=Date.now();reg.update().catch(()=>{})};
+  document.addEventListener('visibilitychange',suche);addEventListener('focus',suche);setInterval(suche,600000);
  }).catch(()=>{})}
 </script></body></html>
