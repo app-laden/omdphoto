@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.4"
+VERSION = "0.20.5"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1496,7 +1496,8 @@ const hoch=e=>{if(!finger.has(e.pointerId))return;finger.delete(e.pointerId);if(
 G.onpointerup=hoch;G.onpointercancel=hoch;
 addEventListener('resize',()=>{if(offen>=0)setzen()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
- if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}});
+ if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}
+ if(e.key.toLowerCase()==='r'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!$('gart').hidden)$('gart').querySelector('[aria-pressed=false]').click()});
 setInterval(()=>{if(!verbunden&&!liest&&!(job&&job.laeuft))einlesen()},3000);
 malen();einlesen();status();
 </script></body></html>"""
@@ -1584,14 +1585,14 @@ h.innerHTML = `<style>
 #vt{position:absolute;z-index:3;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
 #vt:empty{display:none}
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
-#ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
+#ve[aria-pressed=true],#vj[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 .nk{display:none}#vgross svg,#vaus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vb,#voll.ganz #vl,#voll.ganz #vgross,#voll.ganz #vart{display:none}
 #voll.ganz .unten{justify-content:flex-start;gap:6px;padding:2px calc(10px + env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom));background:#000}#voll.ganz .unten .kn{min-height:40px;background:none;font-size:15px}
 #voll.ganz .nur{display:flex;align-items:center;gap:7px}#gal #voll.ganz #vsterne{bottom:calc(2px + env(safe-area-inset-bottom));z-index:3}#gal #voll.ganz.pur #vsterne{opacity:1;pointer-events:auto}
 #voll.ganz #vx{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));background:#0008}#voll.ganz #vt{bottom:calc(56px + env(safe-area-inset-bottom))}#voll.ganz video{inset:0;height:calc(100% - 44px)}
 #vw.an,#vw2.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){#voll .unten{gap:4px;padding-left:8px;padding-right:8px}#vb,#voll:not(.tonne) #vl,#voll.tonne #vs{display:none}#voll .oben{padding-left:8px;padding-right:8px}#gal #frage .z button{flex:1 1 40%}.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+@media(max-width:480px){#voll.ganz .unten .nur{width:auto;min-width:34px;padding:0 5px}#gal #voll.ganz .unten .kn{min-width:34px;padding:0 6px;font-size:14px}#gal #voll.ganz #vsterne button{width:25px}#voll .unten{gap:4px;padding-left:8px;padding-right:8px}#vb,#voll:not(.tonne) #vl,#voll.tonne #vs{display:none}#voll .oben{padding-left:8px;padding-right:8px}#gal #frage .z button{flex:1 1 40%}.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
 #gal .rt{background:#c93a2e!important;color:#fff!important;font-weight:700}#gal .korb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #gal .b.weg{border-color:#ff6b5e}#gal .b.weg .u{background:#5a231f}#gal .u{align-items:center}#gal .u span{min-width:0;overflow-wrap:anywhere}#gal .u span+span{margin-left:auto}#gal .u .korb{flex:none;width:44px;height:40px;margin:-6px -8px -6px 0;display:grid;place-items:center;color:var(--ls)}#gal .weg .u .korb{color:#fff}
 #gal.lok .u{height:48px;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:0;align-content:center;line-height:1.3}#gal.lok .u span{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gal.lok .u .korb{grid-column:2;grid-row:1/3;align-self:center;margin:0 -8px 0 0}#gal.lok .st{bottom:54px}
@@ -1620,7 +1621,7 @@ h.innerHTML = `<style>
 <div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden>RAW</button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
@@ -2035,7 +2036,7 @@ function setzen() {
   const w = fw * k, y = fh * k, m = (c, l, L) => l <= L ? .5 : Math.min(1 - L / 2 / l, Math.max(L / 2 / l, c));
   cx = m(cx, w, W); cy = m(cy, y, H);
   I.style.width = w + 'px'; I.style.height = y + 'px'; I.style.transform = 'translate(' + (W / 2 - cx * w) + 'px,' + (H / 2 - cy * y) + 'px)';
-  $('v1').textContent = k > 1.01 ? 'Ganzes Bild' : '1:1';
+  $('v1').textContent = k > 1.01 ? (innerWidth <= 480 && $('voll').classList.contains('ganz') ? 'Ganz' : 'Ganzes Bild') : '1:1';
 }
 function zoom(n, x, y) {   // x, y im Fenster
   y -= G.offsetTop;
@@ -2058,7 +2059,7 @@ async function auf(i) {
 let ladung = 0;
 async function laden(g, i) {
   const nr = ++ladung, raw = rawAn && beides(g);
-  $('vart').hidden = !beides(g); for (const b of $('vart').children) b.setAttribute('aria-pressed', (b.dataset.v === 'raw') === raw);
+  $('vart').hidden = $('vj').hidden = !beides(g); $('vj').setAttribute('aria-pressed', raw); for (const b of $('vart').children) b.setAttribute('aria-pressed', (b.dataset.v === 'raw') === raw);
   const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
   $('v1').hidden = $('vb').disabled = !!film; $('vb').style.opacity = film ? .45 : 1; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
@@ -2071,9 +2072,11 @@ async function laden(g, i) {
   try { await n.decode(); } catch (e) { clearTimeout(spaet); URL.revokeObjectURL(u); if (da()) $('vt').textContent = 'Bild lässt sich nicht anzeigen.'; return; }
   clearTimeout(spaet); if (!da()) { URL.revokeObjectURL(u); return; }
   if (adresse) URL.revokeObjectURL(adresse);
-  adresse = u; I.src = u; $('vt').textContent = q.voll ? '' : raw ? 'RAW: eingebettete Vorschau' : 'Nur RAW vorhanden: eingebettete Vorschau';
+  adresse = u; I.src = u; $('vt').textContent = q.voll ? '' : raw ? (F.classList.contains('ganz') ? '' : 'RAW: eingebettete Vorschau') : 'Nur RAW vorhanden: eingebettete Vorschau';
   const t = $('vt').textContent; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 2500); }
-$('vart').onclick = e => { const w = e.target.dataset.v; if (!w || (w === 'raw') === rawAn) return; rawAn = w === 'raw'; $('vt').textContent = ''; laden(sichtbar()[offen], offen); };
+$('vj').onclick = () => { if (beides(sichtbar()[offen])) artZeigen(!rawAn); };
+$('vart').onclick = e => { const w = e.target.dataset.v; if (w) artZeigen(w === 'raw'); };
+function artZeigen(raw) { if (raw === rawAn) return; rawAn = raw; $('vt').textContent = ''; laden(sichtbar()[offen], offen); }
 // ---- Aufnahmedaten ----
 let exifAn = false;
 try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
@@ -2149,6 +2152,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'r') { if (!e.repeat) $('vj').click(); return; }
   if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
   if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
 // ---- Loeschen: nur mit a-Shell oder Mac-App ----
