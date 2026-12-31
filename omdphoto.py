@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.3"
+VERSION = "0.20.4"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2742,13 +2742,52 @@ def marken_merken(aend):
 
 
 # ---------- Bildbearbeitungsprogramm (nur Mac) ----------
+FOTOPROGRAMME = re.compile(r"dxo|photolab|pureraw|lightroom|photoshop|capture one|om workspace|olympus workspace|affinity|pixelmator|"
+                           r"photomator|darktable|rawtherapee|luminar|on1|acdsee|exposure|nitro|gimp|topaz", re.I)
+
+
+def fotoprogramme():
+    """Installierte Bildbearbeitungsprogramme, DxO zuerst: Name -> Pfad."""
+    funde = []
+    for ort in ("/Applications", os.path.expanduser("~/Applications")):
+        for d, unter, _ in os.walk(ort):
+            funde += [os.path.join(d, u) for u in unter if u.endswith(".app")]
+            tief = d[len(ort):].count("/")
+            unter[:] = [u for u in unter if not u.endswith(".app") and not u.startswith(".")] if tief < 2 else []
+    try:   # DxO auch an ungewoehnlichen Orten
+        a = subprocess.run(["mdfind", "kMDItemContentType == 'com.apple.application-bundle' && kMDItemFSName == '*DxO*'c"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8)
+        funde += a.stdout.decode("utf-8", "replace").splitlines()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    gut = {}
+    for f in funde:
+        name = os.path.basename(f)[:-4]
+        if f.endswith(".app") and FOTOPROGRAMME.search(name) and "uninstall" not in name.lower() and os.path.isdir(f):
+            gut.setdefault(name, f)
+    return dict(sorted(gut.items(), key=lambda x: ("photolab" not in x[0].lower(), "dxo" not in x[0].lower(), x[0].lower())))
+
+
 def bearbeiten_wahl():
     """Fragt nach dem Programm und merkt es sich. Leer = abgebrochen."""
-    a = subprocess.run(["osascript", "-e", "activate", "-e",
-                        'POSIX path of (choose application with title "omdphoto" with prompt "Mit welchem Programm möchtest du Bilder bearbeiten?" as alias)'],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    wo = a.stdout.decode("utf-8").strip().rstrip("/")
-    if a.returncode or not wo.endswith(".app") or not os.path.isdir(wo):
+    def frage(*zeilen):   # Namen gehen als Angaben mit, nicht als Teil des Skripts
+        skript = [x for z in ["on run a", "activate"] + list(zeilen) + ["end run"] for x in ("-e", z)]
+        a = subprocess.run(["osascript"] + skript + namen, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return "" if a.returncode else a.stdout.decode("utf-8").rstrip("\n")
+    da, anderes = fotoprogramme(), "Anderes Programm …"
+    namen = list(da) + [anderes]
+    wo = ""
+    if da:
+        w = frage('set r to choose from list a with title "omdphoto" with prompt "Mit welchem Programm möchtest du Bilder bearbeiten?" default items {item 1 of a} OK button name "Auswählen" cancel button name "Abbrechen"',
+                  'if r is false then return ""', 'return item 1 of r')
+        if not w:
+            return ""
+        wo = da.get(w, "")
+    if not wo:
+        namen = []
+        # ohne Einschraenkung auf Programme: beim Nutzer war DxO sonst ausgegraut
+        wo = frage('POSIX path of (choose file with prompt "Mit welchem Programm möchtest du Bilder bearbeiten?" default location (path to applications folder))').rstrip("/")
+    if not wo.endswith(".app") or not os.path.isdir(wo):
         return ""
     zeile_merken("bearbeiten.txt", wo)
     return wo
@@ -2767,7 +2806,7 @@ def bearbeiten(pfad):
     if not wo or not os.path.isdir(wo):
         wo = bearbeiten_wahl()
         if not wo:
-            return "Kein Programm ausgewählt."
+            return "Es wurde kein Programm ausgewählt."
     a = subprocess.run(["open", "-a", wo, echt], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     name = os.path.basename(wo)[:-4]
     return "%s hat sich nicht geöffnet." % name if a.returncode else "%s wird mit %s geöffnet." % (os.path.basename(echt), name)
