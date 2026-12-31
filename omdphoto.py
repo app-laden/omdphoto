@@ -2,6 +2,7 @@
 # Wird normalerweise ueber die Startseite https://app-laden.github.io/omdphoto/ gestartet.
 # Von Hand:  python3 omdphoto.py          (Adresse selbst im Browser oeffnen)
 #            python3 omdphoto.py innen    (oeffnet den eingebauten Browser von a-Shell)
+#            python3 omdphoto.py mac      (so startet es die Mac-App aus mac.sh; oeffnet den Standardbrowser)
 #            python3 omdphoto.py ordner innen   (Verzeichnis ansehen: der aktuelle Ordner)
 # Auf der Kamera wird nichts geloescht oder veraendert (nur Wiedergabemodus).
 import ctypes
@@ -10,6 +11,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -19,11 +21,26 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.17.0"
+VERSION = "0.18.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
-ZIEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Kamerabilder")
+EIGEN = os.path.dirname(os.path.abspath(__file__))
+MAC = "mac" in sys.argv[1:]
+ZIEL = os.path.join(EIGEN, "Kamerabilder")
+ABLAGE = EIGEN if MAC else ZIEL   # Einstellungen und Sterne; am Mac unabhaengig vom Zielordner
+
+
+def zeile_lesen(name):
+    try:
+        with open(os.path.join(EIGEN, name), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+if MAC:
+    ZIEL = zeile_lesen("ziel.txt") or os.path.expanduser("~/Pictures/omdphoto")
 PFAD = re.compile(r"^/DCIM/[A-Za-z0-9_]+/[A-Za-z0-9_]+\.[A-Za-z0-9]+$")
 
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -84,11 +101,19 @@ def zielordner(b):
 
 
 GEAENDERT = os.path.join(ZIEL, ".geaendert.json")   # Datei -> Groesse beim Laden, falls Sterne dazukamen
-try:
-    with open(GEAENDERT, encoding="utf-8") as _f:
-        geaendert = json.load(_f)
-except (OSError, ValueError):
-    geaendert = {}
+geaendert = {}
+
+
+def geaendert_lesen():
+    geaendert.clear()
+    try:
+        with open(GEAENDERT, encoding="utf-8") as f:
+            geaendert.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+
+
+geaendert_lesen()
 
 
 def geaendert_merken(pfad, groesse):
@@ -798,11 +823,12 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
-<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small>Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label></fieldset>
+<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
 <script>
 'use strict';
+const ZIELTEXT=__ZIEL__;if(ZIELTEXT.startsWith('im '))document.getElementById('dzo').textContent=ZIELTEXT.slice(11,-1);
 /*EXIF-ANFANG*/
 // Aufnahmedaten aus JPEG und ORF lesen. Derselbe Text steht auch in omdphoto.py (zwischen den Marken).
 const EXIF_NAMEN = {brennweite: 'Brennweite', belichtung: 'Belichtungszeit', blende: 'Blende', iso: 'ISO', kamera: 'Kamera', objektiv: 'Objektiv', datum: 'Datum', uhrzeit: 'Uhrzeit', format: 'Format'};
@@ -994,7 +1020,7 @@ async function status(){
  try{job=await api('/api/status');
   if(job.laeuft)lief=true;
   else if(lief){lief=false;const f=new Set(job.fertig),h=new Set(job.behalten);for(const g of gruppen){for(const b of g.d)if(h.has(b.path))b.da=true;for(const b of g.d)if(f.has(b.path))b[job.ziel==='fotos'?'fotos':'da']=true;if(dateienX(g).some(b=>f.has(b.path))&&dateienX(g).every(b=>b.da||b.fotos))wahl.delete(g.s)}
-   schluss=(job.abbruch?'Abgebrochen. ':'')+job.fertig.length+' geladen in '+Math.round(job.sekunden)+' s'+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. Ordner „Kamerabilder“ in der Dateien-App.');
+   schluss=(job.abbruch?'Abgebrochen. ':'')+job.fertig.length+' geladen in '+Math.round(job.sekunden)+' s'+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
    $('meld').textContent=job.fehler.join(' · ');zeigen()}
   leiste()}catch(e){}
  setTimeout(status,job&&job.laeuft?400:2500)}
@@ -1687,7 +1713,7 @@ $('mehr').onchange = e => { const l = [...e.target.files]; e.target.value = ''; 
 </script></body></html>"""
 MEDIEN = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "orf": "application/octet-stream", "ori": "application/octet-stream",
           "mov": "video/quicktime", "mp4": "video/mp4"}
-STERNE_DATEI = os.path.join(ZIEL, ".sterne.json")
+STERNE_DATEI = os.path.join(ABLAGE, ".sterne.json")
 STERNE_AN = "sterne=0" not in sys.argv[1:]
 
 
@@ -1699,7 +1725,7 @@ ordner = neuer_ordner(None)
 lage = {"phase": "", "text": "", "seit": 0}   # Stand der Ordnerauswahl fuer die Uebersicht
 gleich = [None]   # "neu"/"letzter": Verzeichnis sofort oeffnen, sobald die Uebersicht zu sehen ist
 auftraege = []   # Befehle, die nur der Hauptfaden an a-Shell geben darf
-EINST_DATEI = os.path.join(ZIEL, ".einstellungen.json")
+EINST_DATEI = os.path.join(ABLAGE, ".einstellungen.json")
 EINST_FELDER = ("brennweite", "belichtung", "blende", "iso", "kamera", "objektiv", "datum", "uhrzeit", "format")
 
 
@@ -1724,7 +1750,7 @@ def einstellungen_lesen():
 
 def einstellungen_merken(d):
     einstellungen_setzen(d)
-    os.makedirs(ZIEL, exist_ok=True)
+    os.makedirs(ABLAGE, exist_ok=True)
     with open(EINST_DATEI + ".neu", "w", encoding="utf-8") as f:
         json.dump({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN}, f)
     os.replace(EINST_DATEI + ".neu", EINST_DATEI)
@@ -1736,8 +1762,79 @@ def ordner_oeffnen(wurzel):
     threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
 
 
+def zeile_merken(name, text):
+    with open(os.path.join(EIGEN, name), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def waehlen_mac(art):
+    """Auswahlfenster von macOS; "letzter" und der Zielordner stehen als Text neben dem Programm."""
+    global ZIEL, GEAENDERT
+    if art == "letzter":
+        wo = zeile_lesen("letzter.txt")
+        if not wo or not os.path.isdir(wo):
+            lage.update(phase="aus", text="Es wurde noch kein Verzeichnis geöffnet." if not wo else
+                        "Das zuletzt geöffnete Verzeichnis ist nicht erreichbar. Ist das Netzlaufwerk verbunden? Sonst bitte neu auswählen.")
+            return
+    else:
+        frage = "Wohin sollen die Bilder von der Kamera?" if art == "ziel" else "Welches Verzeichnis möchtest du ansehen?"
+        a = subprocess.run(["osascript", "-e", "activate", "-e", 'POSIX path of (choose folder with prompt "%s")' % frage],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        wo = a.stdout.decode("utf-8").rstrip("\n")
+        if a.returncode or not os.path.isdir(wo):
+            abgebrochen = b"-128" in a.stderr
+            lage.update(phase="aus", text="" if abgebrochen else "Das Verzeichnis ließ sich nicht öffnen.")
+            return
+        wo = wo.rstrip("/") or "/"
+    if art == "ziel":
+        if job["laeuft"]:
+            lage.update(phase="aus", text="Es wird gerade geladen. Den Zielordner bitte danach ändern.")
+            return
+        zeile_merken("ziel.txt", wo)
+        ZIEL, GEAENDERT = wo, os.path.join(wo, ".geaendert.json")
+        geaendert_lesen()
+        lage.update(phase="neu", text="")
+        return
+    zeile_merken("letzter.txt", wo)
+    ordner_oeffnen(wo)
+    sicht["pfad"] = "/ordner"
+    lage.update(phase="bereit", text="")
+
+
+# Am Mac heisst manches anders. Links steht der Text fuer iPhone und iPad.
+MAC_TEXTE = [
+    ("dieses Gerät in den Einstellungen damit verbinden", "den Mac über das WLAN-Symbol oben am Bildschirm damit verbinden"),
+    ("Ordner der Dateien-App und Netzlaufwerke.", "Ordner auf dem Mac und Netzlaufwerke."),
+    ("Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.",
+     "Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen."),
+    ("Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.",
+     "Keine Auswahl zu sehen? Sie liegt vielleicht hinter dem Browserfenster."),
+    ("Bitte über das omdphoto-Symbol neu starten.", "Bitte auf der omdphoto-Startseite neu starten."),
+    ("Bleibt dieses Fenster stehen, kannst du es schließen.", "Du kannst dieses Fenster schließen."),
+]
+
+
+def geraetetext(seite):
+    if MAC:
+        for a, b in MAC_TEXTE:
+            seite = seite.replace(a, b)
+        seite = seite.replace("</head>", "<style>.nurmac{display:block!important}label:has(>[value=fotos]),#gfoto{display:none!important}</style></head>", 1)
+    return seite
+
+
+def ziel_kurz():
+    heim = os.path.expanduser("~")
+    return "~" + ZIEL[len(heim):] if ZIEL.startswith(heim + "/") else ZIEL
+
+
 def waehlen(art):
     """Laeuft im Hauptfaden: Dateien-Auswahl von a-Shell zeigen oder zum gemerkten Ordner springen."""
+    if MAC:
+        try:
+            waehlen_mac(art)
+        except Exception as e:
+            lage.update(phase="aus", text="Das hat nicht geklappt: %s" % e)
+        return
     eigen = os.path.dirname(os.path.abspath(__file__))
     try:
         os.system("cd")
@@ -2007,13 +2104,13 @@ section{background:var(--fl);border-radius:18px;padding:18px;margin:16px 0}h2{fo
 #warte b{display:block;height:100%;width:30%;background:var(--ak);border-radius:3px;animation:l 1.5s linear infinite}@keyframes l{from{transform:translateX(-100%)}to{transform:translateX(330%)}}
 dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#000a}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px}dialog label:has(:checked){background:var(--li)}dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}dialog p{margin:6px 0 12px;font-size:15px}
-[hidden]{display:none!important}</style></head><body><main>
+.nurmac{display:none}[hidden]{display:none!important}</style></head><body><main>
 <header><h1>omdphoto</h1><button id="ende">✕ Beenden</button></header><div id="meld" role="alert"></div><p id="lauf" role="status"></p>
 <section><h2>Bilder von der Kamera laden</h2><p>An der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p><button class="g" id="kamera">Kamera öffnen</button></section>
 <section><h2>Bilder in einem Verzeichnis ansehen</h2><p>Ordner der Dateien-App und Netzlaufwerke.</p><button class="g" id="neu">Verzeichnis öffnen</button><button class="k" id="letzter">Zuletzt geöffnetes Verzeichnis</button><button class="k" id="eigene">Von der Kamera geladene Bilder</button></section>
 <button class="k" id="einst" style="background:var(--fl)">Einstellungen</button><p style="text-align:center;margin-top:14px;font-size:14px">Version __VERSION__</p></main>
 <div id="warte" role="status" hidden><div><h2 id="wt"></h2><i><b></b></i><p id="wp"></p><button class="k" id="wzu" hidden>Zurück zur Übersicht</button></div></div>
-<dialog id="dlg"><h2>Einstellungen</h2><label><input type="checkbox" id="es"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label><input type="checkbox" id="eo"><span>Sterne in die Originaldateien schreiben</span></label><p>Auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p>Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="ef"></div><button class="g" id="ez">Fertig</button></dialog>
+<dialog id="dlg"><h2>Einstellungen</h2><div class="nurmac" style="margin:8px 0 16px"><p style="margin:0;overflow-wrap:anywhere">Bilder von der Kamera kommen nach: <span id="zo" style="color:var(--tx)"></span></p><button class="k" id="ziel" style="margin-top:8px">Zielordner ändern …</button></div><label><input type="checkbox" id="es"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label><input type="checkbox" id="eo"><span>Sterne in die Originaldateien schreiben</span></label><p>Auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p>Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="ef"></div><button class="g" id="ez">Fertig</button></dialog>
 <script>
 'use strict';
 const E=__EINST__,$=i=>document.getElementById(i),ruf=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
@@ -2025,14 +2122,16 @@ $('dlg').onchange=()=>{$('eo').disabled=!$('es').checked;ruf('/api/einstellungen
 $('einst').onclick=()=>$('dlg').showModal();$('ez').onclick=()=>$('dlg').close();
 const weg=()=>{$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.';$('warte').hidden=true;wartet=0};
 $('kamera').onclick=()=>{location.href='/kamera'};
-const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …','']};
-for(const a in T)$(a).onclick=async()=>{$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
+const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …',''],ziel:['Zielordner auswählen','Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen.']};
+$('zo').textContent=E.ziel;
+for(const a in T)$(a).onclick=async()=>{$('dlg').close();$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
 if(E.gleich){[$('wt').textContent,$('wp').textContent]=T[E.gleich];$('warte').hidden=false;wartet=Date.now();setTimeout(()=>schau(E.gleich))}
 async function schau(a){
  while(wartet&&!aus){let l;try{l=await ruf('/api/lage')}catch(e){weg();return}
   if(l.phase==='bereit'){$('wt').textContent='Verzeichnis wird geöffnet …';$('wp').textContent='';location.href='/ordner';return}
+  if(l.phase==='neu'){location.reload();return}
   if(l.phase==='aus'){$('warte').hidden=true;wartet=0;$('meld').textContent=l.text;return}
-  if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a==='neu'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
+  if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a!=='letzter'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
   await new Promise(f=>setTimeout(f,300))}}
 $('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
 $('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{heim:true})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'};
@@ -2041,10 +2140,15 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script></body></html>"""
 
 
+def kamera_seite():
+    wo = "im Ordner „%s“" % ziel_kurz() if MAC else "Ordner „Kamerabilder“ in der Dateien-App"
+    return geraetetext(SEITE.replace("__EXIF__", EXIF)).replace("__ZIEL__", json.dumps(wo).replace("<", "\\u003c"), 1)
+
+
 def uebersicht_seite():
     e = json.dumps({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN,
-                    "gleich": gleich[0]})
-    return UEBERSICHT.replace("__EINST__", e, 1).replace("__VERSION__", VERSION, 1)
+                    "gleich": gleich[0], "ziel": ziel_kurz()}).replace("<", "\\u003c")
+    return geraetetext(UEBERSICHT.replace("__EINST__", e, 1).replace("__VERSION__", VERSION, 1))
 
 
 def galerie_seite():
@@ -2056,11 +2160,11 @@ def galerie_seite():
     daten = json.dumps({"OMD_ORDNER": os.path.basename(ordner["wurzel"].rstrip("/")) or "Bilder", "OMD_FELDER": EXIF,
                         "OMD_STERNE_AN": STERNE_AN, "OMD_SCHREIBEN": SCHREIBEN, "OMD_STERNE": gemerkt}).replace("<", "\\u003c")
     exif = SEITE[SEITE.index("/*EXIF-" + "ANFANG*/"):SEITE.index("/*EXIF-" + "ENDE*/")]
-    return GALERIE.replace("__DATEN__", daten, 1).replace("__EXIFJS__", exif, 1)
+    return geraetetext(GALERIE.replace("__EXIFJS__", exif, 1)).replace("__DATEN__", daten, 1)
 
 
 def sterne_merken(daten):
-    os.makedirs(ZIEL, exist_ok=True)
+    os.makedirs(ABLAGE, exist_ok=True)
     sauber = {str(k): int(v) for k, v in daten.items() if isinstance(v, int) and 0 <= v <= 5}
     with open(STERNE_DATEI + ".neu", "w", encoding="utf-8") as f:
         json.dump(sauber, f)
@@ -2180,7 +2284,7 @@ class Seite(BaseHTTPRequestHandler):
             kontakt[0] = time.time()
             return self.senden(lage)
         if u.path == "/kamera":
-            return self.senden(SEITE.replace("__EXIF__", EXIF).encode(), "text/html; charset=utf-8")
+            return self.senden(kamera_seite().encode(), "text/html; charset=utf-8")
         if u.path == "/api/status":
             if self.headers.get("X-Kamerabilder") != "1":   # Abfrage der Oberflaeche
                 kontakt[0] = time.time()
@@ -2224,7 +2328,7 @@ class Seite(BaseHTTPRequestHandler):
                     lage.update(phase="bereit", text="")
                 else:
                     lage.update(phase="aus", text="Es sind noch keine Bilder von der Kamera geladen.")
-            elif art in ("neu", "letzter"):
+            elif art in ("neu", "letzter") or art == "ziel" and MAC:
                 if lage["phase"] != "waehlt":
                     lage.update(phase="waehlt", text="", seit=time.time())
                     auftraege.append(art)
@@ -2276,7 +2380,7 @@ for _a in sys.argv[1:]:
         EXIF = _a[5:]
 kontakt = [time.time()]   # letzte Meldung der Oberflaeche
 sicht = {"pfad": "/", "geholt": 0, "lebt": 0, "gezeigt": 0, "bis": 0}   # Seite im eingebauten Browser
-RUHE = int(os.environ.get("RUHE", "120"))
+RUHE = int(os.environ.get("RUHE", "600" if MAC else "120"))   # Safari am Mac bremst Seiten im Hintergrund
 ADRESSE = "http://localhost:%d" % PORT
 
 
@@ -2311,6 +2415,8 @@ def anzeigen():
     if "innen" in sys.argv[1:]:
         sicht["gezeigt"] = time.time()
         os.system("internalbrowser " + ADRESSE + sicht["pfad"])
+    elif MAC:
+        subprocess.run(["open", ADRESSE + sicht["pfad"]])
 
 
 def beobachten(dauer=30):
@@ -2424,8 +2530,8 @@ def main():
         except OSError as e:
             if n == 7:
                 print("Start nicht moeglich: %s" % e)
-                print("Bitte a-Shell mini ganz schliessen und noch einmal starten.")
-                time.sleep(15)
+                print("Bitte den Mac neu starten." if MAC else "Bitte a-Shell mini ganz schliessen und noch einmal starten.")
+                time.sleep(0 if MAC else 15)
                 return
             time.sleep(1)
     print("omdphoto %s laeuft: %s" % (VERSION, ADRESSE))
@@ -2470,7 +2576,7 @@ def main():
                         jetzt = 0   # gleich noch einmal versuchen
             if "innen" in args and not ende.is_set() and weiss():
                 anzeigen()
-            if "innen" in args and not job["laeuft"] and time.time() - kontakt[0] > RUHE:
+            if ("innen" in args or MAC) and not job["laeuft"] and time.time() - kontakt[0] > RUHE:
                 print("Anzeige geschlossen.")
                 break
             zuletzt = jetzt

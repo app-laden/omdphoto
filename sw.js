@@ -1,4 +1,4 @@
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 const CACHE = 'omdphoto-cache-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'galerie.js', 'exif.js', 'manifest.webmanifest', 'symbol-180.png', 'symbol-192.png', 'symbol-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c =>
@@ -13,6 +13,6 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
 self.addEventListener('message', e => { if (e.data === 'uebernehmen') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('.py')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || /\.(py|sh)$/.test(u.pathname)) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
