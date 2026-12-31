@@ -77,6 +77,12 @@ h.innerHTML = `<style>
 @media(max-width:619px){#vj[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}}
 @media(min-width:620px){#voll.ganz #vj:not([hidden]){display:flex!important}#voll.ganz #vj{gap:2px!important;padding:3px!important;background:var(--fl)!important;opacity:1}#voll.ganz #vj span,#voll.ganz #vj span:first-child{display:block;padding:4px 10px;border-radius:7px;color:var(--ls);line-height:1.3}#voll.ganz #vj[aria-pressed=false] span:first-child,#voll.ganz #vj[aria-pressed=true] span:last-child{background:#59636f;color:#fff;font-weight:700}#voll.ganz #vj:disabled[aria-pressed=false] span:last-child,#voll.ganz #vj:disabled[aria-pressed=true] span:first-child{opacity:.35;text-decoration:line-through}}
 @media(min-width:900px){#voll:not(.ganz) #vj:not([hidden]){display:flex!important;align-items:center}#gal #vart{display:none}#voll #vj{gap:2px!important;padding:3px!important;background:var(--fl)!important;opacity:1}#voll #vj span,#voll #vj span:first-child{display:block;padding:4px 10px;border-radius:7px;color:var(--ls);line-height:1.3}#voll #vj[aria-pressed=false] span:first-child,#voll #vj[aria-pressed=true] span:last-child{background:#59636f;color:#fff;font-weight:700}#voll #vj:disabled[aria-pressed=false] span:last-child,#voll #vj:disabled[aria-pressed=true] span:first-child{opacity:.35;text-decoration:line-through}}
+#gbk{display:flex;align-items:center;gap:7px}#gbk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#gbk[aria-expanded=true]{background:var(--li)!important;box-shadow:inset 0 0 0 1px var(--ak)}
+#gal{--bb:min(320px,38vw)}#gbaum{position:fixed;left:0;top:var(--bo,60px);bottom:var(--bu,60px);width:var(--bb);z-index:1;overflow:auto;background:var(--bg);border-right:1px solid var(--li);padding:8px 8px 24px calc(8px + env(safe-area-inset-left));overscroll-behavior:contain}
+#gal.baum .in{padding-left:calc(var(--bb) + 14px)}#gbaum ul{list-style:none;margin:0;padding:0 0 0 16px}#gbaum>ul{padding:0}#gbaum .r{display:flex;align-items:center}#gbaum .p{flex:none;width:34px;min-height:42px;color:var(--ls);transition:transform .12s}#gbaum .p[aria-expanded=true]{transform:rotate(90deg)}#gbaum .p.leer{visibility:hidden}
+#gbaum .n{flex:1;min-width:0;min-height:42px;padding:4px 10px;border-radius:8px;text-align:left;overflow-wrap:anywhere}#gbaum .n small{color:var(--ls);margin-left:6px}#gbaum .n[aria-current]{background:var(--ak);color:#14161a;font-weight:700}#gbaum .n[aria-current] small{color:inherit}#gbaum .hoch{min-height:42px;padding:4px 10px;color:var(--ls)}#gbaum p{margin:4px 10px;color:var(--ls);font-size:14px}
+@media(max-width:619px){#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
+@media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
@@ -85,6 +91,7 @@ h.innerHTML = `<style>
 #gal{font-size:14px}#gal h1{font-size:15px}#gal .kopf{padding:8px 14px}#gal .kn{min-height:34px;padding:0 12px}#gal .seg button{min-height:28px;padding:0 11px}#gal select{font-size:13px;min-height:34px;padding:0 8px}
 #gal h2{font-size:14.5px}#gal .tag{margin:14px 0 6px}#gal .tag button{min-height:28px;font-size:13px}#gal .w{width:40px;height:40px}#gal .w i{width:22px;height:22px;font-size:13px;line-height:18px}
 #gal .u{font-size:12px;padding:5px 8px}#gal.lok .u{height:42px;grid-template-columns:minmax(0,1fr) 38px}#gal .u .korb{width:38px;height:34px}#gal .korb svg{width:17px;height:17px}#gal .st{font-size:12px;bottom:32px}#gal.lok .st{bottom:48px}
+#gbk svg{width:16px;height:16px}#gbaum{font-size:13px}#gbaum .p,#gbaum .n,#gbaum .hoch{min-height:28px}#gbaum .p{width:24px}#gbaum .n{padding:3px 8px}#gbaum p{font-size:12px}
 #gal .fuss{padding:9px 14px;gap:9px}#gal .fuss span,#gbar{font-size:12.5px}#gal .fuss button{min-height:36px!important}#gal .haupt{padding:0 16px;border-radius:10px}#gsterne{font-size:12.5px;bottom:64px}#gal .zeile button{width:36px;height:36px;font-size:21px;line-height:36px}
 #voll .l{padding:8px 14px}#vn,#vx,#vt{font-size:12.5px}#gal .knr .kn{min-width:36px}#vgross svg,#vaus svg{width:17px;height:17px}#vx{top:58px;padding:8px 12px}#vt{bottom:96px}
 #gal #vsterne{bottom:52px}#gal #vsterne button{width:26px;height:32px;font-size:15px;line-height:32px}#gal #vart{bottom:54px}#gal #vart button{min-height:26px;font-size:12.5px}
@@ -92,12 +99,12 @@ h.innerHTML = `<style>
 #gal #frage h2{font-size:17px}#frage p{margin-bottom:8px}#frage label{min-height:40px}#frage label input{width:16px;height:16px}#frage label small{font-size:12px}#frage .z button{min-height:38px;border-radius:10px}#frage .breit{min-height:36px}
 }
 </style>
-<div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><button class="kn" id="gbk" aria-expanded="false" aria-controls="gbaum" title="Verzeichnisbaum ein- und ausblenden (Taste T)" aria-label="Verzeichnisbaum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v14h6M4 9h6M13 6.5h7v5h-7zM13 15.5h7v5h-7z"/></svg><span class="nb2">Ordner</span></button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Welche Bilder"></select>
 <button class="kn" id="galle">Alle markieren</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
-<div class="in" id="gin"></div>
+<nav id="gbaum" aria-label="Verzeichnisse" hidden></nav><div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="kn" id="gbearb" style="background:var(--li);min-height:48px" hidden>Bearbeiten</button><button class="kn" id="gladen" style="background:var(--li);min-height:48px" hidden>Laden …</button><button class="kn" id="gweg" style="background:var(--li);min-height:48px" hidden>Löschen …</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
@@ -113,9 +120,11 @@ let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', vera
 try { const w = localStorage.getItem('omdphoto-sort'); if (/^(datum|name)-(auf|ab)$/.test(w)) sort = w; } catch (e) {}
 const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wird
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
+let zweig = '';   // nur beim direkten Oeffnen: gewaehlter Ordner aus dem Baum
+const weg0 = g => g.s.slice(g.s.indexOf(':') + 1, g.s.lastIndexOf('/'));
 function ordnen() {
   const [was, wie] = sort.split('-'), v = wie === 'ab' ? -1 : 1;
-  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab) && (!nur || (nur === 'm' ? wahl : tonne).has(g.s)));
+  liste = gruppen.filter(g => dateien(g).length && (!zweig || (weg0(g) + '/').startsWith(zweig + '/')) && (!ab || (g.sterne || 0) >= ab) && (!nur || (nur === 'm' ? wahl : tonne).has(g.s)));
   liste.sort((a, b) => v * (was === 'name' ? nachName(a, b) : (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.zeit && b.zeit && a.zeit !== b.zeit ? (a.zeit < b.zeit ? -1 : 1) : nachName(a, b))));
 }
 
@@ -290,7 +299,7 @@ function einlesen(neue, dazu, still) {
   if (dazu) { gruppen.push(...m.values()); if (!still) meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
   else {
     for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
-    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; $('gfilter').value = '0'; $('gsort').value = sort;
+    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; zweig = ''; $('gfilter').value = '0'; $('gsort').value = sort;
   }
   stand = ''; lauf++;
   for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; if (LOKAL) markeHolen(g); }
@@ -298,6 +307,7 @@ function einlesen(neue, dazu, still) {
   h.hidden = false; document.body.style.overflow = 'hidden';
   if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
   if (LOKAL || sort.startsWith('datum') || ab) alleLesen(); balken();
+  if (!LOKAL) { $('gbk').hidden = !baumOben().length; if (!$('gbk').hidden && baumAn()) baumZeigen(true); else baumZeigen(false, true); }
 }
 
 // Das groesste JPEG im vorderen Teil eines ORF ist die eingebettete Vorschau der Kamera.
@@ -607,6 +617,60 @@ const hoch = e => {
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
+// ---- Verzeichnisbaum links. Mit dem Programm kommt er vom Laufwerk (ein Klick oeffnet nur diesen Ordner), sonst aus den geladenen Dateien. ----
+const baumAn = () => { try { return localStorage.getItem('omdphoto-baum') === '1'; } catch (e) { return false; } };
+let baumStand = window.OMD_BAUM || null, wechsleZu = null; const kinderVon = new Map(); let offeneOrdner = new Set();
+try { offeneOrdner = new Set(JSON.parse(sessionStorage.getItem('omd-baum')) || []); } catch (e) {}
+const baumOben = () => [...new Set(gruppen.map(g => weg0(g).split('/')[0]))].filter(Boolean);
+const baumWurzel = () => { const o = baumOben(); return o.length === 1 ? o[0] : ''; };   // ein geladener Ordner ist selbst die Wurzel
+async function kinder(p) {
+  const namen = l => l.sort((a, b) => a.localeCompare(b, 'de', {numeric: true}));
+  if (!LOKAL) { const w = [baumWurzel(), p].filter(Boolean).join('/'), v = w ? w + '/' : ''; return namen([...new Set(gruppen.map(weg0).filter(x => x.startsWith(v)).map(x => x.slice(v.length).split('/')[0]))].filter(Boolean)); }
+  if (!kinderVon.has(p)) { const a = await ruf('/api/baum?p=' + encodeURIComponent(p)); if (a.fehler) throw new Error(a.fehler); kinderVon.set(p, namen(a.kinder)); }
+  return kinderVon.get(p);
+}
+const hier = () => LOKAL ? baumStand.offen : zweig.slice(baumWurzel().length).replace(/^\//, '');
+async function ast(name, p) {
+  const li = document.createElement('li'), r = document.createElement('div'), pf = document.createElement('button'), n = document.createElement('button'), jetzt = hier();
+  r.className = 'r'; pf.className = 'p'; pf.textContent = '›'; pf.setAttribute('aria-label', name + ' aufklappen'); n.className = 'n'; n.textContent = name; if (p === jetzt) n.setAttribute('aria-current', 'true');
+  if (!LOKAL) { const v = [baumWurzel(), p].filter(Boolean).join('/'), z = document.createElement('small'); z.textContent = gruppen.filter(g => !v || (weg0(g) + '/').startsWith(v + '/')).length.toLocaleString('de-DE'); n.append(z); }
+  r.append(pf, n); li.append(r); let u = null;
+  const auf = async an => {
+    pf.setAttribute('aria-expanded', an); if (an) offeneOrdner.add(p); else offeneOrdner.delete(p); try { sessionStorage.setItem('omd-baum', JSON.stringify([...offeneOrdner])); } catch (e) {}
+    if (u) { u.remove(); u = null; } if (!an) return;
+    const neu = u = document.createElement('ul'); li.append(u);
+    try { const k = await kinder(p), l = await Promise.all(k.map(x => ast(x, p ? p + '/' + x : x))); if (u !== neu) return; u.append(...l); pf.classList.toggle('leer', !k.length); }
+    catch (e) { const t = document.createElement('p'); t.textContent = 'Nicht lesbar'; neu.append(t); }
+  };
+  pf.onclick = () => auf(pf.getAttribute('aria-expanded') !== 'true'); n.onclick = () => ordnerWaehle(p);
+  pf.setAttribute('aria-expanded', 'false');
+  if (!LOKAL && !(await kinder(p)).length) pf.classList.add('leer');
+  else if (!p || offeneOrdner.has(p) || (jetzt + '/').startsWith(p + '/')) await auf(true);
+  return li;
+}
+let baumNr = 0;
+async function baumMalen() {
+  const nr = ++baumNr, b = $('gbaum'), y = b.scrollTop, u = document.createElement('ul'), erst = !b.firstChild;
+  if (!b.firstChild) b.textContent = 'Wird gelesen …';
+  u.append(await ast(LOKAL ? baumStand.name : baumWurzel() || 'Alle Ordner', '')); if (nr !== baumNr) return;
+  b.replaceChildren();
+  if (LOKAL && baumStand.hoch) { const k = document.createElement('button'); k.className = 'hoch'; k.textContent = '‹ Eine Ebene höher'; k.onclick = async () => { const alt = baumStand.name; try { baumStand = await ruf('/api/baum-hoch', {}); kinderVon.clear(); offeneOrdner = new Set([...offeneOrdner].map(x => x ? alt + '/' + x : alt)); baumMalen(); } catch (e) { meldung = 'Das Programm antwortet nicht.'; zeigen(); } }; b.append(k); }
+  b.append(u); b.scrollTop = y; const c = b.querySelector('[aria-current]'); if (erst && c) c.scrollIntoView({block: 'nearest'});
+}
+function baumZeigen(an, still) {
+  $('gbaum').hidden = !an; h.classList.toggle('baum', an); $('gbk').setAttribute('aria-expanded', an);
+  if (!still) try { localStorage.setItem('omdphoto-baum', an ? '1' : '0'); } catch (e) {}
+  if (an) baumMalen().catch(() => { $('gbaum').textContent = 'Der Baum ließ sich nicht lesen.'; });
+}
+async function ordnerWaehle(p) {
+  if (matchMedia('(max-width:619px)').matches) baumZeigen(false);   // auf dem iPhone liegt der Baum ueber den Bildern
+  if (LOKAL) { if (p !== baumStand.offen && wechsleZu) wechsleZu(p); return; }
+  zweig = [baumWurzel(), p].filter(Boolean).join('/'); if (!p) zweig = ''; meldung = ''; h.querySelector('h1').textContent = p ? p.split('/').pop() : 'Bilder'; h.scrollTop = 0; malen(); if (!$('gbaum').hidden) baumMalen();
+}
+$('gbk').onclick = () => baumZeigen($('gbaum').hidden);
+new ResizeObserver(() => { h.style.setProperty('--bo', h.querySelector('.kopf').offsetHeight + 'px'); h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px'); }).observe(h.querySelector('.kopf'));
+new ResizeObserver(() => h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px')).observe(h.querySelector('.fuss'));
+
 // Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
 let fragt = null;
 function frage(titel, texte, knoepfe, dazu) {
@@ -626,7 +690,12 @@ function frage(titel, texte, knoepfe, dazu) {
 addEventListener('keydown', e => {
   if (h.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   if (fragt) { if (e.key === 'Escape' && !$('frage').dataset.fest) fragt(''); return; }
-  if (offen < 0) return; const g = sichtbar()[offen], taste = e.key.toLowerCase();
+  if (offen < 0) {
+    const nd = document.getElementById('nd'), a = document.activeElement;
+    if (e.key.toLowerCase() === 't' && !e.repeat && !$('gbk').hidden && !(nd && !nd.hidden) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { e.preventDefault(); baumZeigen($('gbaum').hidden); }
+    return;
+  }
+  const g = sichtbar()[offen], taste = e.key.toLowerCase();
   if (taste === ' ' || taste === 'd') {
     e.preventDefault(); if (e.repeat) return; if (document.activeElement) document.activeElement.blur();   // sonst drueckt die Leertaste auch den Knopf
     if (taste === 'd') tonneUm(g); else umschalten([g]);
@@ -737,6 +806,17 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
+  wechsleZu = async p => {
+    await abwarten(true); if (offenGesamt || aus || wechselt) { meldung = 'Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'; zeigen(); return; }
+    wechselt = true; sag('Verzeichnis wird geöffnet …', p.split('/').pop() || baumStand.name); D.querySelector('button').hidden = true; D.hidden = false;
+    try {
+      const a = await ruf('/api/ordner-wechseln', {p});
+      if (!a.fehler) { aus = true; try { sessionStorage.setItem('omd-art', art); sessionStorage.setItem('omd-baum-y', $('gbaum').scrollTop); } catch (e) {} location.reload(); return; }
+      meldung = a.fehler;
+    } catch (e) { meldung = 'Das Programm antwortet nicht.'; }
+    wechselt = false; D.hidden = true; zeigen();
+  };
+  if (baumAn() && !matchMedia('(max-width:619px)').matches) { baumZeigen(true, true); try { const y = +sessionStorage.getItem('omd-baum-y'); if (y) setTimeout(() => { $('gbaum').scrollTop = y; }, 400); } catch (e) {} }
   $('gheim').hidden = $('gwechsel').hidden = false; h.querySelector('.kopf').classList.add('lokal'); let wechselt = false;
   const D = document.createElement('div'); D.hidden = true; D.setAttribute('role', 'status'); D.style.cssText = 'position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:24px';
   D.innerHTML = '<div style="width:100%;max-width:420px"><h2 style="font-size:22px"></h2><div id="wbar" style="height:6px;border-radius:3px;background:var(--li);margin:10px 0 14px;overflow:hidden"><b style="display:block;height:100%;width:30%;background:var(--ak);border-radius:3px;animation:lauf 1.5s linear infinite"></b></div><p style="color:var(--ls);margin:0"></p><button class="kn" hidden style="width:100%;margin-top:18px;background:var(--li)">Zurück zu den Bildern</button></div>'; h.append(D);
@@ -777,7 +857,9 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
       if (wechselt) { await new Promise(f => setTimeout(f, 300)); continue; }
       let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
       if (wechselt) continue;   // Antwort koennte schon zum neuen Verzeichnis gehoeren
-      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.filter(Boolean).map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.filter(Boolean).map(e => new NetzDatei(...e)), !erst, true);
+        if (erst) try { const v = sessionStorage.getItem('omd-art'); sessionStorage.removeItem('omd-art'); if (v && v !== art && gruppen.some(g => v === 'alles' || g.d.some(x => x.art === v))) { art = v; neuOrdnen(); } } catch (e) {}
+        erst = false; clearTimeout(spaet); }
       if (a.fertig && ab >= a.anzahl) break;
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }

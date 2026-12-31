@@ -85,6 +85,9 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst „Einzelne Dateien wählen“.</li></ul>
 <p><b>Netzlaufwerk:</b> Es muss vorher in der Dateien-App verbunden sein: dort „…“ → „Mit Server verbinden“.</p>
 <p><b>Gut zu wissen:</b> Beide Wege merken sich Sterne und Einstellungen getrennt.</p></details>
+<details class="innen"><summary>Zwischen Ordnern wechseln</summary>
+<p>„Ordner“ oben links (Taste T) zeigt neben den Bildern einen Verzeichnisbaum und blendet ihn wieder aus. Der Pfeil klappt einen Ordner auf, der Name zeigt seine Bilder samt Unterordnern.</p>
+<p>Mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> wird nur der gewählte Ordner durchsucht. Das ist bei großen Archiven viel schneller. <span class="nurmac">„Eine Ebene höher“ zeigt auch die Ordner daneben.</span><span class="nurios">Der Baum beginnt bei dem Ordner, den du in der Dateien-Auswahl geöffnet hast. Wähle dort also ruhig einen weiter oben.</span></p></details>
 <details class="innen"><summary>Bilder durchsehen, markieren und löschen</summary>
 <p>Am schnellsten gehst du die Bilder einmal groß durch und entscheidest bei jedem:</p>
 <ul><li><b>Markieren</b> (Leertaste): zum Beispiel zum Laden oder Teilen.</li><li><b>Zum Löschen markieren</b> (D oder Papierkorb): Es wird noch nichts gelöscht. Ein Bild ist entweder markiert oder zum Löschen markiert.</li><li><b>Sterne</b> (1 bis 5, 0 entfernt sie).</li><li><b>Blättern</b> (← → oder wischen).</li><li><b>Vollbild</b> (F, noch einmal F beendet es).</li><li><b>Aufnahmedaten</b> (I wie Info, dasselbe wie „EXIF“).</li></ul>
@@ -150,7 +153,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.22.3',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.23.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
