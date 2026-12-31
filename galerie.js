@@ -76,7 +76,7 @@ h.innerHTML = `<style>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
 <button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
@@ -406,6 +406,22 @@ async function teilenLokal(d, sagen) {
   }
   try { sagen(''); await navigator.share({files: paket.files}); paket = null; }
   catch (e) { if (e.name === 'AbortError') paket = null; else if (e.name === 'NotAllowedError') sagen('Vorbereitet. Bitte noch einmal auf „Teilen“ tippen.'); else { paket = null; sagen('Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen.'); } }
+}
+// Umbenennen und Einsortieren macht FotoDownload (gleiche Adresse, eigener Ordner). Es bekommt die Dateien selbst, ohne Kopie.
+if (!LOKAL && 'showDirectoryPicker' in window) {
+  $('gfdl').hidden = false;
+  $('gfdl').onclick = () => {
+    const w = gewaehlt(), d = (w.length ? w : sichtbar()).flatMap(dateien); if (!d.length) return;
+    const ort = new URL('../fotodownload/?von=omdphoto', location.href), f = window.open(ort.href, '_blank'); let da = false;
+    if (!f) { meldung = 'Der Browser hat das neue Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.'; zeigen(); return; }
+    const hoer = e => {
+      if (e.source !== f || e.origin !== location.origin || !e.data) return;
+      if (e.data.fdl === 'bereit') f.postMessage({fdl: 'bilder', bilder: d.map(x => ({file: x.f, path: (x.f.webkitRelativePath || '').split('/').slice(0, -1).join('/')}))}, location.origin);
+      if (e.data.fdl === 'angekommen') { da = true; removeEventListener('message', hoer); meldung = d.length + (d.length === 1 ? ' Datei' : ' Dateien') + ' an FotoDownload übergeben.'; zeigen(); }
+    };
+    addEventListener('message', hoer);
+    setTimeout(() => { if (!da) { removeEventListener('message', hoer); meldung = 'FotoDownload hat die Bilder nicht angenommen. Bitte dort die neue Version laden (grüne Leiste) und noch einmal versuchen.'; zeigen(); } }, 15000);
+  };
 }
 $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
 $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });

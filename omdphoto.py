@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.18.0"
+VERSION = "0.19.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -114,6 +114,38 @@ def geaendert_lesen():
 
 
 geaendert_lesen()
+GELADEN = os.path.join(ZIEL, ".geladen.json")   # Kamerabild -> Datei im Zielordner; noetig, weil Bilder umbenannt werden
+geladen = {}
+
+
+def geladen_lesen():
+    geladen.clear()
+    try:
+        with open(GELADEN, encoding="utf-8") as f:
+            geladen.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+
+
+geladen_lesen()
+
+
+def bild_schluessel(b):
+    return "%s|%d|%s %s" % (b["name"], b["size"], b["tag"], b["zeit"])
+
+
+def geladen_merken(paare):
+    for b, pfad in paare:
+        geladen[bild_schluessel(b)] = os.path.relpath(pfad, ZIEL)
+    if paare:
+        os.makedirs(ZIEL, exist_ok=True)
+        with open(GELADEN + ".neu", "w", encoding="utf-8") as f:
+            json.dump(geladen, f, ensure_ascii=False)
+        os.replace(GELADEN + ".neu", GELADEN)
+
+
+def groesse_passt(b, pfad):
+    return b["size"] in (os.path.getsize(pfad), geaendert.get(os.path.relpath(pfad, ZIEL)))
 
 
 def geaendert_merken(pfad, groesse):
@@ -127,14 +159,19 @@ def geaendert_merken(pfad, groesse):
 
 
 def vorhanden(b):
-    """Schon geladen? Beruecksichtigt auch _2, _3 ... bei gleichem Namen."""
+    """Schon geladen? Erst die Merkliste, dann die Ablage unter dem Kameranamen (auch _2, _3 ...)."""
+    rel = geladen.get(bild_schluessel(b))
+    if rel:
+        p = os.path.join(ZIEL, rel)
+        if os.path.isfile(p) and groesse_passt(b, p):
+            return True, p
     stamm, endung = os.path.splitext(b["name"])
     n = 1
     while True:
         p = os.path.join(zielordner(b), stamm + ("_%d" % n if n > 1 else "") + endung)
         if not os.path.exists(p):
             return False, p
-        if b["size"] in (os.path.getsize(p), geaendert.get(os.path.relpath(p, ZIEL))):
+        if groesse_passt(b, p):
             return True, p
         n += 1
 
@@ -592,8 +629,128 @@ def warte(sek):
         time.sleep(0.1)
 
 
+def exif_text(t, e, x):
+    typ, n = struct.unpack(e + "HI", x[2:8])
+    if typ != 2 or n > 200:
+        return ""
+    pos = struct.unpack(e + "I", x[8:12])[0] if n > 4 else 0
+    roh = t[pos:pos + n] if n > 4 else x[8:8 + n]
+    return roh.split(b"\0")[0].decode("latin-1").strip()
+
+
+def exif_angaben(kopf):
+    """Aufnahmezeit, Sekundenbruchteil, Hersteller und Modell; leere Texte, wenn etwas fehlt."""
+    r = {"dto": "", "sub": "", "dt": "", "make": "", "model": ""}
+    namen = {0x010F: "make", 0x0110: "model", 0x0132: "dt", 0x9003: "dto", 0x9291: "sub"}
+    t = exif_teil(kopf)
+    e = {b"II": "<", b"MM": ">"}.get(t[:2]) if t else None
+    if not e or len(t) < 8:
+        return r
+    offen, gesehen = [struct.unpack(e + "I", t[4:8])[0]], set()
+    while offen:
+        pos = offen.pop()
+        if pos in gesehen or pos + 2 > len(t):
+            continue
+        gesehen.add(pos)
+        for i in range(struct.unpack(e + "H", t[pos:pos + 2])[0]):
+            x = t[pos + 2 + 12 * i:pos + 14 + 12 * i]
+            if len(x) < 12:
+                break
+            tag = struct.unpack(e + "H", x[:2])[0]
+            if tag in namen and not r[namen[tag]]:
+                r[namen[tag]] = exif_text(t, e, x)
+            elif tag == 0x8769:
+                offen.append(struct.unpack(e + "I", x[8:12])[0])
+    return r
+
+
+def exif_kamera(b):
+    if "exif" not in b:
+        da, datei = vorhanden(b)
+        if b["art"] == "film":
+            b["exif"] = exif_angaben(b"\xff\xd8")
+        elif da:
+            with open(datei, "rb") as f:
+                b["exif"] = exif_angaben(f.read(131072))
+        else:
+            b["exif"] = exif_angaben(hol_kopf(b, 131072))
+    return b["exif"]
+
+
+def gleiches_bild(b, ordner, inhalt):
+    """Liegt das Bild unter anderem Namen schon im Ordner (z. B. mit FotoDownload von der Karte kopiert)?
+    Gleich heisst: gleiche Endung und Groesse, gleiche Aufnahmezeit samt Bruchteil, gleiche Kamera."""
+    if ordner not in inhalt:
+        try:
+            inhalt[ordner] = [d.path for d in os.scandir(ordner) if d.is_file() and not d.name.startswith(".")]
+        except OSError:
+            inhalt[ordner] = []
+    endung = os.path.splitext(b["name"])[1].lower()
+    for p in inhalt[ordner]:
+        if os.path.splitext(p)[1].lower() == endung and groesse_passt(b, p):
+            e = exif_kamera(b)
+            with open(p, "rb") as f:
+                a = exif_angaben(f.read(131072))
+            if e["dto"] and all(e[k] == a[k] for k in ("dto", "sub", "model")):
+                return p
+    return None
+
+
+def teil_gut(t):
+    """Namen kommen von der Oberflaeche: nichts darf aus dem Zielordner hinausfuehren."""
+    return isinstance(t, str) and 0 < len(t) <= 210 and not t.startswith(".") and not re.search(r"[/\\:\x00-\x1f]", t)
+
+
+def planen(einheiten):
+    """Legt fuer jedes Kamerabild die Zieldatei fest (b["plan"]). Die Namen selbst kommen aus den Regeln von
+    FotoDownload im Browser; hier wird nur gegen den Zielordner geprueft: _2, _3 ... bei Namensgleichheit,
+    RAW und JPEG behalten denselben Namen, schon Vorhandenes wird erkannt."""
+    vergeben, inhalt, gefunden = set(), {}, []
+    for u in einheiten:
+        if job["abbruch"]:
+            raise Abbruch()
+        ordner, basis = u["ordner"], u["base"]
+        teile = [(bilder[p], x) for p, x in u["teile"] if p in bilder]
+        if len(ordner) > 10 or not all(map(teil_gut, ordner + [basis] + [x for _, x in teile])):
+            raise PlatteFehler("Name nicht erlaubt: %s" % basis)
+        wo = os.path.join(ZIEL, *ordner)
+        rest = []
+        for b, x in teile:
+            if vorhanden(b)[0]:
+                continue
+            p = gleiches_bild(b, wo, inhalt)
+            if p:
+                gefunden.append((b, p))
+            else:
+                rest.append((b, x))
+        if not rest:
+            continue
+        namen = [basis] + ["%s_%d" % (basis, n) for n in range(2, 1000)]
+        if u.get("paar"):   # Partner (RAW oder JPEG) liegt schon da: dessen Nummer uebernehmen
+            stamm = rest[0][0]["path"].rsplit(".", 1)[0]
+            for b in list(bilder.values()):
+                rel = geladen.get(bild_schluessel(b)) if b["path"].rsplit(".", 1)[0] == stamm else None
+                n = os.path.splitext(os.path.basename(rel))[0] if rel and os.path.dirname(os.path.join(ZIEL, rel)) == wo else ""
+                if n in namen:
+                    namen = [n] + namen
+        for n in namen:
+            ziele = [(b, os.path.join(wo, n + "." + x)) for b, x in rest]
+            if not any(z.lower() in vergeben or os.path.exists(z) for _, z in ziele):
+                break
+        else:
+            raise PlatteFehler("kein freier Name fuer %s" % basis)
+        for b, z in ziele:
+            b["plan"] = z
+            vergeben.add(z.lower())
+    geladen_merken(gefunden)
+    job["schon"] = len(gefunden)
+
+
 def lade_datei(b, vorher, ersetzen=False):
     schon, ziel = vorhanden(b)
+    plan = b.pop("plan", None)
+    if plan and not schon:
+        ziel = plan
     if schon and not ersetzen:
         job["bytes"] = vorher + b["size"]
         return
@@ -601,11 +758,13 @@ def lade_datei(b, vorher, ersetzen=False):
     with puffer_sperre:
         fertig = puffer.get(("original", b["path"], b["size"]))   # beim Zoomen schon geholt
     try:
-        os.makedirs(zielordner(b), exist_ok=True)
+        os.makedirs(os.path.dirname(ziel), exist_ok=True)
         if fertig:
             with open(teil, "wb") as f:
                 f.write(fertig)
             os.replace(teil, ziel)
+            if plan:
+                geladen_merken([(b, ziel)])
             job["bytes"] = vorher + b["size"]
             return
         f = open(teil, "wb")
@@ -664,6 +823,8 @@ def lade_datei(b, vorher, ersetzen=False):
                         warte(2)
         try:
             os.replace(teil, ziel)
+            if plan:
+                geladen_merken([(b, ziel)])
         except OSError as e:
             raise PlatteFehler(str(e))
     except BaseException:
@@ -696,11 +857,13 @@ def in_fotos(b, vorher, app):
             pass
 
 
-def arbeiter(auswahl, ziel, ersetzen):
+def arbeiter(auswahl, ziel, ersetzen, einheiten=()):
     vorher = 0
     start = time.time()
     try:
         app = fotos_start() if ziel == "fotos" else None
+        if not app and einheiten:
+            planen(einheiten)
         for i, b in enumerate(auswahl):
             job.update(nr=i + 1, name=b["name"], warten=False)
             try:
@@ -719,23 +882,27 @@ def arbeiter(auswahl, ziel, ersetzen):
     except FotosFehler as e:
         fotos_marke_weg() if "abgestürzt" not in str(e) else None
         job["fehler"].append("Fotos-App geht nicht: %s. Bitte als Ziel den Ordner wählen." % e)
+    except (KeineKamera, KameraFehler):   # nur beim Planen; beim Laden wird auf die Kamera gewartet
+        job["fehler"].append("Verbindung zur Kamera verloren. Bitte noch einmal laden.")
     except PlatteFehler as e:
         job["fehler"].append("Speichern nicht möglich (Speicher voll?): %s" % e)
     except Exception as e:
         job["fehler"].append("Unerwarteter Fehler: %r" % e)
     finally:
+        for b in auswahl:
+            b.pop("plan", None)
         job["sekunden"] = round(time.time() - start, 1)
         job.update(laeuft=False, warten=False)
 
 
-def starte(pfade, ziel, ersetzen):
+def starte(pfade, ziel, ersetzen, einheiten=()):
     auswahl = [bilder[p] for p in pfade if p in bilder]
     with job_sperre:
         if job["laeuft"] or not auswahl:
             return False
         job.update(laeuft=True, warten=False, abbruch=False, ziel=ziel, gesamt=sum(b["size"] for b in auswahl), bytes=0,
-                   nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0)
-    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen), daemon=True).start()
+                   nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0, schon=0)
+    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten), daemon=True).start()
     return True
 
 
@@ -810,6 +977,14 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #dlg label:has(:checked){background:var(--li)}#dlg input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 #dlg small{display:block;color:var(--ls);font-size:13px}#dnote{color:var(--ls);font-size:14px;margin:0 0 14px}
 #dlg .z{display:flex;gap:10px}#dlg .z button{flex:1;min-height:50px;border-radius:12px;background:var(--li);font-weight:600}
+#dn{margin:4px 12px 0;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#dn b{color:var(--tx);font-weight:600}#dna{min-height:44px;color:var(--ak);font-weight:600}
+#nd{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#nd>div{max-width:520px;margin:0 auto}
+#nd h1{white-space:normal;font-size:21px;margin:0 0 12px}#nd .card{background:var(--fl);border-radius:14px;padding:14px;margin:0 0 12px}#nd .cardHead{display:flex;align-items:center;gap:10px;margin:0 0 10px}#nd .cardHead h2{font-size:17px;margin:0}#nd .cardHead .sub{margin-left:auto;color:var(--ls);font-size:13px}#nd .ic{color:var(--ak);display:flex}
+#nd svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#nd select,#nd textarea,#nd input[type=text],#nd input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li);border-radius:10px;padding:10px;width:100%;min-height:44px}
+#nd textarea{display:block;resize:none;overflow:hidden;overflow-wrap:anywhere;font:15px/1.45 ui-monospace,Menlo,monospace}#nd input[type=number]{width:74px;text-align:center}#nd .stack{display:flex;flex-direction:column;gap:8px}
+#nd .tokens{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}#nd .tokens button{min-height:38px;padding:0 12px;border-radius:19px;background:var(--li);font-size:14px}#nd .tokens button::before{content:"+ ";color:var(--ak);font-weight:700}
+#nd .hint,#nd .lbl{color:var(--ls);font-size:13px}#nd .lbl{margin-bottom:4px}#nd .fmtRow,#nd .counter{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ls);font-size:14px}#nd .fmtRow>span{width:58px;flex:none}#nd .seg2{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px}#nd .seg2 button{flex:1;min-height:38px;border-radius:8px;font:13px ui-monospace,Menlo,monospace;color:var(--ls)}#nd .seg2 button.on{background:var(--ak);color:#14161a;font-weight:700}
+#nd label{display:flex;align-items:center;gap:12px;min-height:46px}#nd label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#nbsp{overflow-wrap:anywhere;font-weight:600}#nd .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#nd .z input{flex:1 0 100%}#nd .z button{flex:1}#nd .z .kn{background:var(--li)}#nd .z .kn:disabled{opacity:.45}#nfertig{width:100%;min-height:52px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}
 #dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
 </style></head><body>
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
@@ -823,9 +998,128 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
-<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label></fieldset>
+<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
+<div id="nd" hidden role="dialog" aria-modal="true" aria-labelledby="ndt"><div><h1 id="ndt">Ordner und Dateinamen</h1>
+<section class="card"><div class="cardHead"><h2>Voreinstellung</h2></div><select id="nprof" aria-label="Voreinstellung"></select><div class="z"><input type="text" id="nname" placeholder="Name, z. B. Urlaub" aria-label="Name der Voreinstellung"><button class="kn" id="nsich">Speichern</button><button class="kn" id="nweg">Löschen</button></div></section>
+<!--KARTEN-ANFANG--><section class="card">
+        <div class="cardHead"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 4v13a2 2 0 0 0 2 2h4"/><path d="M4 9h6"/><rect x="12" y="6" width="9" height="6" rx="1.5"/><rect x="12" y="15" width="9" height="6" rx="1.5"/></svg></span><h2>Unterordner</h2></div>
+        <div class="stack">
+          <select id="folderPreset">
+            <option value="{Jahr}/{Datum}">Jahr › Datum</option>
+            <option value="{Datum}">Datum</option>
+            <option value="{Jahr}/{Datum} {Text}">Jahr › Datum + Freitext</option>
+            <option value="{Jahr}/{Monat}">Jahr › Monat</option>
+            <option value="{Jahr}/{Monat}/{Tag}">Jahr › Monat › Tag</option>
+            <option value="">keine Unterordner</option>
+            <option value="*">eigenes Muster …</option>
+          </select>
+          <textarea id="folderPattern" data-pattern="1" rows="1" spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="cardHead"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></span><h2>Dateiname</h2><span class="sub">Platzhalter antippen</span></div>
+        <textarea id="namePattern" data-pattern="1" rows="1" spellcheck="false"></textarea>
+        <div class="tokens" id="tokens"></div>
+        <div class="hint" style="margin-top:6px">{Datum} und {Zeit} sind der <b>Aufnahmezeitpunkt</b> aus den EXIF-Daten des Fotos.</div>
+        <div class="lbl" style="margin-top:10px">Freitext für {Text}</div>
+        <input type="text" id="freeText" placeholder="z. B. Kroatien">
+        <div class="fmtRow"><span>Datum</span><div class="seg2" data-key="dateFmt"><button type="button" data-v="compact">20261128</button><button type="button" data-v="iso">2026-11-28</button></div></div>
+        <div class="fmtRow"><span>Uhrzeit</span><div class="seg2" data-key="timeFmt"><button type="button" data-v="compact">101530</button><button type="button" data-v="dash">10-15-30</button><button type="button" data-v="dot">10.15.30</button></div></div>
+        <div class="counter">Zähler ab <input type="number" id="counterStart" min="0" value="1"> mit <input type="number" id="counterDigits" min="1" max="8" value="4"> Stellen</div>
+      </section><!--KARTEN-ENDE-->
+<section class="card"><label><input type="checkbox" id="optPair"><span>RAW und JPEG gleicher Name</span></label><label><input type="checkbox" id="optLower"><span>Endung klein schreiben (.orf, .jpg)</span></label></section>
+<section class="card"><div class="cardHead"><h2>So wird gespeichert</h2></div><div id="nbsp"></div></section>
+<button id="nfertig">Fertig</button></div></div>
+<script>
+/*NAMEN-ANFANG*/
+// Aus FotoDownload 0.9.7 uebernommen (bauen.py). Aenderungen nur dort.
+const FDN = (() => {
+'use strict';
+function parseExifDate(s, sub){
+  const m = /^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s || '');
+  if (!m || m[1] === '0000' || +m[2] < 1 || +m[2] > 12 || +m[3] < 1) return null;
+  return { Y:+m[1], M:+m[2], D:+m[3], h:+m[4], m:+m[5], s:+m[6], ms: ((sub || '').replace(/\D/g,'') + '000').slice(0,3) };
+}
+function dateFromMs(ms){
+  const d = new Date(ms);
+  return { Y:d.getFullYear(), M:d.getMonth()+1, D:d.getDate(), h:d.getHours(), m:d.getMinutes(), s:d.getSeconds(), ms: String(d.getMilliseconds()).padStart(3,'0') };
+}
+function dateKey(d){ return d.Y*1e10 + d.M*1e8 + d.D*1e6 + d.h*1e4 + d.m*100 + d.s + (+d.ms)/1000; }
+
+/* ---------- Namen bilden ---------- */
+const TOKEN_LIST = ['Datum','Zeit','Jahr','Monat','Tag','Std','Min','Sek','Ms','Original','Kamera','Zähler','Text'];
+function normTok(t){ return t.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue'); }
+function tokenValues(rep, S, counter){
+  const d = rep.date, p2 = n => String(n).padStart(2,'0');
+  const datum = S.dateFmt === 'compact' ? `${d.Y}${p2(d.M)}${p2(d.D)}` : `${d.Y}-${p2(d.M)}-${p2(d.D)}`;
+  const sep = S.timeFmt === 'compact' ? '' : S.timeFmt === 'dot' ? '.' : '-';
+  const zeit = [p2(d.h), p2(d.m), p2(d.s)].join(sep);
+  const cam = (rep.model || '').replace(new RegExp('^' + (rep.make || '').split(' ')[0] + '\\s*', 'i'), '').replace(/\s+/g, '-');
+  return {
+    datum, zeit, jahr: String(d.Y), monat: p2(d.M), tag: p2(d.D), std: p2(d.h), min: p2(d.m), sek: p2(d.s), ms: d.ms,
+    original: rep.base, kamera: cam || 'Kamera', zaehler: String(counter).padStart(Math.max(1, +S.counterDigits || 1), '0'),
+    text: (S.text || '').trim()
+  };
+}
+function applyPattern(pat, vals){
+  return (pat || '').replace(/\{([^}]+)\}/g, (all, t) => { const v = vals[normTok(t.trim())]; return v != null ? v : all; });
+}
+function cleanSegment(s){
+  s = s.replace(/[\/\\:*?"<>|\x00-\x1f]/g, '-');
+  s = s.replace(/[ _\-]{2,}/g, run => run.includes('_') ? '_' : run.includes('-') ? '-' : ' ');
+  s = s.replace(/^[ _\-.]+|[ _\-.]+$/g, '');
+  return s.slice(0, 200);
+}
+function buildFolder(pat, vals){
+  return applyPattern(pat, vals).split('/').map(cleanSegment).filter(Boolean);
+}
+
+/** Fasst RAW+JPG (gleicher Name im gleichen Ordner) zu Einheiten zusammen. */
+function makeUnits(items, S){
+  const map = new Map(), units = [];
+  for (const it of items){
+    const key = S.pairSameName ? it.pairKey : it.id;
+    let u = map.get(key);
+    if (!u){ u = { key, members: [] }; map.set(key, u); units.push(u); }
+    u.members.push(it);
+  }
+  for (const u of units){
+    u.rep = u.members.find(m => m.dateSrc === 'exif' && m.kind === 'jpg') || u.members.find(m => m.dateSrc === 'exif') || u.members[0];
+    u.sortKey = dateKey(u.rep.date);
+  }
+  units.sort((a,b) => a.sortKey - b.sortKey || a.rep.name.localeCompare(b.rep.name) || a.rep.path.localeCompare(b.rep.path));
+  return units;
+}
+/** Plant Zielordner und Namen ohne Blick auf den Zielordner (für Vorschau und als Ausgangspunkt). */
+function planNames(items, S){
+  const units = makeUnits(items, S);
+  let n = +S.counterStart || 0;
+  const used = new Set();
+  for (const u of units){
+    const vals = tokenValues(u.rep, S, n++);
+    u.folder = buildFolder(S.folderPattern, vals);
+    let base = cleanSegment(applyPattern(S.namePattern, vals)) || 'Bild';
+    const fk = u.folder.join('/').toLowerCase() + '/';
+    let b = base, k = 2;
+    while (u.members.some(m => used.has(fk + (b + '.' + m.ext).toLowerCase())) ) b = base + '_' + k++;
+    u.base = b;
+    for (const m of u.members){
+      m.targetExt = S.lowerExt ? m.ext.toLowerCase() : m.origExt;
+      used.add(fk + (b + '.' + m.ext).toLowerCase());
+    }
+  }
+  return units;
+}
+
+const DEFAULTS = { namePattern:'{Datum}_{Zeit}_{Original}', folderPattern:'{Jahr}/{Datum}', text:'', dateFmt:'compact', timeFmt:'compact',
+  counterStart:1, counterDigits:4, pairSameName:true, pairSelect:true, lowerExt:true, verify:true };
+return {TOKEN_LIST, DEFAULTS, parseExifDate, planNames};
+})();
+/*NAMEN-ENDE*/
+</script>
 <script>
 'use strict';
 const ZIELTEXT=__ZIEL__;if(ZIELTEXT.startsWith('im '))document.getElementById('dzo').textContent=ZIELTEXT.slice(11,-1);
@@ -995,12 +1289,47 @@ function leiste(){
  if(!n&&(schluss||sicht==='alle'||!x)){i.textContent=schluss||'Bilder über den Kreis auswählen, zum Ansehen antippen.';return}
  const s=x?x.d.reduce((a,b)=>a+b.size,0):0;i.textContent=x?x.t+': '+zahl(x.d)+', '+mb(s):''}
 const zahl=d=>d.length+(d.length===1?' Datei':' Dateien');
+// ---- Ordner und Dateinamen nach den Regeln von FotoDownload (FDN, beim Bauen von dort uebernommen) ----
+const NG=__NAMEN__,NFEST={'*standard':['Standard (wie FotoDownload)',{}],'*kamera':['Kameraname behalten, ein Ordner je Tag',{folderPattern:'{Datum}',namePattern:'{Original}',dateFmt:'iso',lowerExt:false}]};
+let S=Object.assign({},FDN.DEFAULTS,NG.S||{}),nprofile=NG.profile||{},nprofil=NG.S?NG.profil||'':'*standard';
+const nsichern=()=>api('/api/namen',{S,profile:nprofile,profil:nprofil}).catch(()=>{});
+const nteil=(b,x)=>{const n=b.name,p=n.lastIndexOf('.'),[Y,M,D]=b.tag.split('-').map(Number),[h,m,s]=b.zeit.split(':').map(Number);
+ const r={id:b.path,path:b.path,name:n,base:n.slice(0,p),origExt:n.slice(p+1),ext:n.slice(p+1).toLowerCase(),kind:b.art==='jpg'?'jpg':b.art==='raw'?'raw':'video',pairKey:b.path.replace(/\.[^.]+$/,''),date:{Y,M,D,h,m,s,ms:'000'},dateSrc:'datei',make:'',model:$('titel').textContent.split(' · ')[1]||''};
+ if(x){const d=FDN.parseExifDate(x.dto,x.sub)||FDN.parseExifDate(x.dt,x.sub);if(d){r.date=d;r.dateSrc='exif'}r.make=x.make;r.model=x.model||r.model}return r};
+// Nur wenn der Name es braucht, vorher die Aufnahmedaten lesen: die Dateiliste der Kamera kennt die Zeit nur auf 2 s genau
+const nexif=()=>/\{\s*(zeit|std|min|sek|ms|kamera|z[äa]e?hler)\s*\}/i.test(S.namePattern+S.folderPattern);
+function nbeispiel(b){const it=nteil(b||{path:'/DCIM/100OMSYS/P1010001.ORF',name:'P1010001.ORF',art:'raw',tag:'2026-12-31',zeit:'10:15:30'}),u=FDN.planNames([it],S)[0];return [...u.folder,u.base+'.'+it.targetExt].join(' › ')}
+async function nplan(d,melde,halt){
+ const vor=new Map();for(const b of d){const k=S.pairSameName?b.path.replace(/\.[^.]+$/,''):b.path,a=vor.get(k);if(!a||(b.art==='jpg'&&a.art!=='jpg'))vor.set(k,b)}
+ const x=new Map();if(nexif()){const l=[...vor].filter(([,b])=>b.art!=='film');let i=0,n=0;
+  await Promise.all([0,1].map(async()=>{while(i<l.length&&!halt()){const [k,b]=l[i++],a=await fetch('/api/exif?p='+encodeURIComponent(b.path));if(!a.ok)throw new Error('Kamera');x.set(k,await a.json());melde(++n,l.length)}}))}
+ return FDN.planNames(d.map(b=>nteil(b,x.get(S.pairSameName?b.path.replace(/\.[^.]+$/,''):b.path))),S).map(u=>({ordner:u.folder,base:u.base,paar:!!S.pairSameName,teile:u.members.map(m=>[m.path,m.targetExt])}))}
+const nhoch=()=>{for(const t of $('nd').querySelectorAll('textarea')){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}};
+function nzeigen(){$('namePattern').value=S.namePattern;$('folderPattern').value=S.folderPattern;$('freeText').value=S.text||'';$('counterStart').value=S.counterStart;$('counterDigits').value=S.counterDigits;$('optPair').checked=S.pairSameName;$('optLower').checked=S.lowerExt;
+ for(const g of $('nd').querySelectorAll('.seg2'))for(const b of g.children){b.classList.toggle('on',b.dataset.v===S[g.dataset.key]);b.setAttribute('aria-pressed',b.dataset.v===S[g.dataset.key])}
+ const q=$('nprof');q.textContent='';for(const [v,t] of [['','– eigene Einstellungen –'],...Object.entries(NFEST).map(([k,a])=>[k,a[0]]),...Object.keys(nprofile).sort((a,b)=>a.localeCompare(b)).map(n=>['='+n,n])]){const o=document.createElement('option');o.value=v;o.textContent=t;q.append(o)}
+ q.value=nprofil;if(q.selectedIndex<0)q.value=nprofil='';$('nweg').disabled=!nprofil.startsWith('=');nmuster();nhoch()}
+function nmuster(){const p=[...$('folderPreset').options].find(o=>o.value===S.folderPattern);$('folderPreset').value=p?p.value:'*';$('nbsp').textContent=nbeispiel(dopt[dwahl]&&dopt[dwahl].d[0])}
+function nneu(){S.namePattern=$('namePattern').value;S.folderPattern=$('folderPattern').value;S.text=$('freeText').value;S.counterStart=Math.max(0,parseInt($('counterStart').value)||0);S.counterDigits=Math.min(8,Math.max(1,parseInt($('counterDigits').value)||1));S.pairSameName=$('optPair').checked;S.lowerExt=$('optLower').checked;
+ if(nprofil){nprofil='';$('nprof').value='';$('nweg').disabled=true}nmuster();nhoch()}
+let nfeld=null;
+for(const t of $('nd').querySelectorAll('textarea')){t.addEventListener('focus',()=>{nfeld=t});t.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()})}
+for(const t of FDN.TOKEN_LIST){const b=document.createElement('button');b.type='button';b.textContent=t;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const f=nfeld||$('namePattern'),a=f.selectionStart,z=f.selectionEnd,x='{'+t+'}';f.value=f.value.slice(0,a)+x+f.value.slice(z);f.setSelectionRange(a+x.length,a+x.length);nneu()};$('tokens').append(b)}
+$('nd').addEventListener('input',e=>{if(e.target.closest('#nprof,#nname,#folderPreset'))return;if(e.target.matches('textarea'))e.target.value=e.target.value.replace(/[\r\n]+/g,'');nneu()});
+$('nd').addEventListener('click',e=>{const b=e.target.closest('.seg2 button');if(b){S[b.parentNode.dataset.key]=b.dataset.v;nneu();const p=nprofil;nzeigen();nprofil=p}});
+$('folderPreset').onchange=e=>{if(e.target.value==='*')$('folderPattern').focus();else{$('folderPattern').value=e.target.value;nneu()}};
+$('nprof').onchange=e=>{nprofil=e.target.value;const p=nprofil.startsWith('*')?NFEST[nprofil][1]:nprofile[nprofil.slice(1)];if(p)S=Object.assign({},FDN.DEFAULTS,p);$('nname').value=nprofil.startsWith('=')?nprofil.slice(1):'';nzeigen()};
+$('nsich').onclick=()=>{const n=$('nname').value.trim();if(!n){$('nname').focus();return}if(nprofile[n]&&nprofil!=='='+n&&!confirm('„'+n+'“ gibt es schon. Überschreiben?'))return;nprofile[n]=Object.assign({},S);nprofil='='+n;nzeigen();nsichern()};
+$('nweg').onclick=()=>{delete nprofile[nprofil.slice(1)];nprofil='';$('nname').value='';nzeigen();nsichern()};
+$('dna').onclick=()=>{$('dlg').hidden=true;$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
+$('nfertig').onclick=()=>{nsichern();$('nd').hidden=true;dialog()};
 let dopt=[],dwahl=0,ersetzen=false;
 function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt.length-1);const q=$('dq');q.textContent='';
  dopt.forEach((o,i)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='dq';r.checked=i===dwahl;r.onchange=()=>{dwahl=i;dialog()};
   const s=document.createElement('span'),k=document.createElement('small'),e={};for(const b of o.d)e[b.ext]=(e[b.ext]||0)+1;
   s.textContent=o.t;k.textContent=o.g+(o.g===1?' Bild':' Bilder')+' · '+Object.entries(e).map(([a,b])=>b+' '+a).join(', ')+' · '+mb(o.d.reduce((a,b)=>a+b.size,0));s.append(k);l.append(r,s);q.append(l)});
  for(const r of document.getElementsByName('dz'))r.checked=r.value===ziel;
+ $('dn').hidden=ziel==='fotos';$('dnb').textContent=nbeispiel(dopt[dwahl].d[0]);
  const o=dopt[dwahl],lad=ersetzen?o.d:o.neu,s=lad.reduce((a,b)=>a+b.size,0),alt=o.d.length-o.neu.length,n=[];
  $('da').hidden=!alt;$('dal').textContent=alt+(alt===1?' Datei wurde':' Dateien wurden')+' schon geladen. Was tun?';
  $('dat').textContent=ziel==='fotos'?'Erneut laden (liegt dann doppelt in der Fotos-App)':'Erneut laden und überschreiben';
@@ -1010,17 +1339,22 @@ function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt
  $('dnote').textContent=n.join(' ');$('dja').disabled=!lad.length;$('dja').textContent=lad.length?zahl(lad)+' laden, etwa '+Math.max(1,Math.round(s/5e6))+' s':'Alles schon geladen';$('dlg').hidden=false}
 $('dz').onchange=e=>{ziel=e.target.value;try{localStorage.setItem('kb-ziel',ziel)}catch(x){}dialog()};
 $('da').onchange=e=>{ersetzen=e.target.value==='ja';dialog()};
-$('dnein').onclick=()=>{$('dlg').hidden=true;leiste()};
+let nstopp=false;
+$('dnein').onclick=()=>{nstopp=true;$('dlg').hidden=true;leiste()};
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dnein').click()};
-$('dja').onclick=async()=>{const p=(ersetzen?dopt[dwahl].d:dopt[dwahl].neu).map(b=>b.path);$('dlg').hidden=true;schluss='';$('meld').textContent='';$('los').disabled=true;
+$('dja').onclick=async()=>{const d=ersetzen?dopt[dwahl].d:dopt[dwahl].neu,p=d.map(b=>b.path);let einheiten=[];
+ if(ziel!=='fotos'){nstopp=false;$('dja').disabled=true;$('dja').textContent='Namen werden vorbereitet …';
+  try{einheiten=await nplan(d.filter(b=>!b.da),(a,n)=>{if(!nstopp)$('dja').textContent='Aufnahmedaten: '+a+' von '+n},()=>nstopp)}catch(e){if(!nstopp){$('dlg').hidden=true;$('meld').textContent='Die Aufnahmedaten ließen sich nicht lesen. Ist die Kamera noch verbunden?';leiste()}return}
+  if(nstopp)return}
+ $('dlg').hidden=true;schluss='';$('meld').textContent='';$('los').disabled=true;
  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- try{await api('/api/laden',{pfade:p,ziel,ersetzen});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
+ try{await api('/api/laden',{pfade:p,ziel,ersetzen,einheiten});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
 async function status(){
  if(beendet)return;
  try{job=await api('/api/status');
   if(job.laeuft)lief=true;
   else if(lief){lief=false;const f=new Set(job.fertig),h=new Set(job.behalten);for(const g of gruppen){for(const b of g.d)if(h.has(b.path))b.da=true;for(const b of g.d)if(f.has(b.path))b[job.ziel==='fotos'?'fotos':'da']=true;if(dateienX(g).some(b=>f.has(b.path))&&dateienX(g).every(b=>b.da||b.fotos))wahl.delete(g.s)}
-   schluss=(job.abbruch?'Abgebrochen. ':'')+job.fertig.length+' geladen in '+Math.round(job.sekunden)+' s'+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
+   schluss=(job.abbruch?'Abgebrochen. ':'')+(job.fertig.length-(job.schon||0))+' geladen in '+Math.round(job.sekunden)+' s'+(job.schon?', '+job.schon+' lagen schon im Zielordner':'')+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
    $('meld').textContent=job.fehler.join(' · ');zeigen()}
   leiste()}catch(e){}
  setTimeout(status,job&&job.laeuft?400:2500)}
@@ -1186,7 +1520,7 @@ h.innerHTML = `<style>
 <select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
 <button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
@@ -1517,6 +1851,22 @@ async function teilenLokal(d, sagen) {
   try { sagen(''); await navigator.share({files: paket.files}); paket = null; }
   catch (e) { if (e.name === 'AbortError') paket = null; else if (e.name === 'NotAllowedError') sagen('Vorbereitet. Bitte noch einmal auf „Teilen“ tippen.'); else { paket = null; sagen('Teilen hat nicht geklappt. Bitte weniger Bilder auf einmal versuchen.'); } }
 }
+// Umbenennen und Einsortieren macht FotoDownload (gleiche Adresse, eigener Ordner). Es bekommt die Dateien selbst, ohne Kopie.
+if (!LOKAL && 'showDirectoryPicker' in window) {
+  $('gfdl').hidden = false;
+  $('gfdl').onclick = () => {
+    const w = gewaehlt(), d = (w.length ? w : sichtbar()).flatMap(dateien); if (!d.length) return;
+    const ort = new URL('../fotodownload/?von=omdphoto', location.href), f = window.open(ort.href, '_blank'); let da = false;
+    if (!f) { meldung = 'Der Browser hat das neue Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.'; zeigen(); return; }
+    const hoer = e => {
+      if (e.source !== f || e.origin !== location.origin || !e.data) return;
+      if (e.data.fdl === 'bereit') f.postMessage({fdl: 'bilder', bilder: d.map(x => ({file: x.f, path: (x.f.webkitRelativePath || '').split('/').slice(0, -1).join('/')}))}, location.origin);
+      if (e.data.fdl === 'angekommen') { da = true; removeEventListener('message', hoer); meldung = d.length + (d.length === 1 ? ' Datei' : ' Dateien') + ' an FotoDownload übergeben.'; zeigen(); }
+    };
+    addEventListener('message', hoer);
+    setTimeout(() => { if (!da) { removeEventListener('message', hoer); meldung = 'FotoDownload hat die Bilder nicht angenommen. Bitte dort die neue Version laden (grüne Leiste) und noch einmal versuchen.'; zeigen(); } }, 15000);
+  };
+}
 $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
 $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
 $('galle').onclick = () => umschalten(sichtbar());
@@ -1756,6 +2106,24 @@ def einstellungen_merken(d):
     os.replace(EINST_DATEI + ".neu", EINST_DATEI)
 
 
+NAMEN_DATEI = os.path.join(ABLAGE, ".namen.json")   # Regeln fuer Ordner und Dateinamen samt Voreinstellungen
+
+
+def namen_lesen():
+    try:
+        with open(NAMEN_DATEI, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def namen_merken(d):
+    os.makedirs(ABLAGE, exist_ok=True)
+    with open(NAMEN_DATEI + ".neu", "w", encoding="utf-8") as f:
+        json.dump({"S": d.get("S") or {}, "profile": d.get("profile") or {}, "profil": str(d.get("profil") or "")}, f, ensure_ascii=False)
+    os.replace(NAMEN_DATEI + ".neu", NAMEN_DATEI)
+
+
 def ordner_oeffnen(wurzel):
     global ordner
     ordner = neuer_ordner(os.path.abspath(wurzel))
@@ -1769,7 +2137,7 @@ def zeile_merken(name, text):
 
 def waehlen_mac(art):
     """Auswahlfenster von macOS; "letzter" und der Zielordner stehen als Text neben dem Programm."""
-    global ZIEL, GEAENDERT
+    global ZIEL, GEAENDERT, GELADEN
     if art == "letzter":
         wo = zeile_lesen("letzter.txt")
         if not wo or not os.path.isdir(wo):
@@ -1792,7 +2160,9 @@ def waehlen_mac(art):
             return
         zeile_merken("ziel.txt", wo)
         ZIEL, GEAENDERT = wo, os.path.join(wo, ".geaendert.json")
+        GELADEN = os.path.join(wo, ".geladen.json")
         geaendert_lesen()
+        geladen_lesen()
         lage.update(phase="neu", text="")
         return
     zeile_merken("letzter.txt", wo)
@@ -2142,7 +2512,8 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 def kamera_seite():
     wo = "im Ordner „%s“" % ziel_kurz() if MAC else "Ordner „Kamerabilder“ in der Dateien-App"
-    return geraetetext(SEITE.replace("__EXIF__", EXIF)).replace("__ZIEL__", json.dumps(wo).replace("<", "\\u003c"), 1)
+    return geraetetext(SEITE.replace("__EXIF__", EXIF)).replace("__ZIEL__", json.dumps(wo).replace("<", "\\u003c"), 1).replace(
+        "__NAMEN__", json.dumps(namen_lesen()).replace("<", "\\u003c"), 1)
 
 
 def uebersicht_seite():
@@ -2296,6 +2667,12 @@ class Seite(BaseHTTPRequestHandler):
                 return self.senden({"fehler": str(e)})
         if u.path == "/api/sterne":
             return self.senden({k: v if k != "werte" else dict(v) for k, v in sterne.items()})
+        if u.path == "/api/exif":   # Angaben fuer den Dateinamen
+            b = bilder.get(parse_qs(u.query).get("p", [""])[0])
+            try:
+                return self.senden(exif_kamera(b) if b else {}, code=200 if b else 404)
+            except (KeineKamera, KameraFehler, OSError):
+                return self.senden({}, code=502)
         if u.path == "/kopf":   # Dateianfang fuer die Aufnahmedaten
             b = bilder.get(parse_qs(u.query).get("p", [""])[0])
             if b:
@@ -2354,7 +2731,10 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden({"ok": True})
         if self.path == "/api/laden":
             return self.senden({"ok": starte(daten.get("pfade", []), "fotos" if daten.get("ziel") == "fotos" else "ordner",
-                                              daten.get("ersetzen") is True)})
+                                              daten.get("ersetzen") is True, daten.get("einheiten") or [])})
+        if self.path == "/api/namen":
+            namen_merken(daten)
+            return self.senden({"ok": True})
         if self.path == "/api/sterne":
             sterne_start()
             return self.senden({"ok": True})
