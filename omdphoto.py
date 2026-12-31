@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.19.0"
+VERSION = "0.20.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -665,6 +665,9 @@ def exif_angaben(kopf):
 
 
 def exif_kamera(b):
+    if "exif" not in b and "datei" in b:   # aus einem Verzeichnis
+        with open(b["datei"], "rb") as f:
+            b["exif"] = exif_angaben(f.read(131072) if b["art"] != "film" else b"\xff\xd8")
     if "exif" not in b:
         da, datei = vorhanden(b)
         if b["art"] == "film":
@@ -701,22 +704,23 @@ def teil_gut(t):
     return isinstance(t, str) and 0 < len(t) <= 210 and not t.startswith(".") and not re.search(r"[/\\:\x00-\x1f]", t)
 
 
-def planen(einheiten):
+def planen(einheiten, quelle=bilder):
     """Legt fuer jedes Kamerabild die Zieldatei fest (b["plan"]). Die Namen selbst kommen aus den Regeln von
     FotoDownload im Browser; hier wird nur gegen den Zielordner geprueft: _2, _3 ... bei Namensgleichheit,
     RAW und JPEG behalten denselben Namen, schon Vorhandenes wird erkannt."""
-    vergeben, inhalt, gefunden = set(), {}, []
+    vergeben, inhalt, gefunden, schon = set(), {}, [], 0
     for u in einheiten:
         if job["abbruch"]:
             raise Abbruch()
         ordner, basis = u["ordner"], u["base"]
-        teile = [(bilder[p], x) for p, x in u["teile"] if p in bilder]
+        teile = [(quelle[p], x) for p, x in u["teile"] if p in quelle]
         if len(ordner) > 10 or not all(map(teil_gut, ordner + [basis] + [x for _, x in teile])):
             raise PlatteFehler("Name nicht erlaubt: %s" % basis)
         wo = os.path.join(ZIEL, *ordner)
         rest = []
         for b, x in teile:
             if vorhanden(b)[0]:
+                schon += "datei" in b
                 continue
             p = gleiches_bild(b, wo, inhalt)
             if p:
@@ -728,7 +732,7 @@ def planen(einheiten):
         namen = [basis] + ["%s_%d" % (basis, n) for n in range(2, 1000)]
         if u.get("paar"):   # Partner (RAW oder JPEG) liegt schon da: dessen Nummer uebernehmen
             stamm = rest[0][0]["path"].rsplit(".", 1)[0]
-            for b in list(bilder.values()):
+            for b in list(quelle.values()):
                 rel = geladen.get(bild_schluessel(b)) if b["path"].rsplit(".", 1)[0] == stamm else None
                 n = os.path.splitext(os.path.basename(rel))[0] if rel and os.path.dirname(os.path.join(ZIEL, rel)) == wo else ""
                 if n in namen:
@@ -743,7 +747,7 @@ def planen(einheiten):
             b["plan"] = z
             vergeben.add(z.lower())
     geladen_merken(gefunden)
-    job["schon"] = len(gefunden)
+    job["schon"] = len(gefunden) + schon
 
 
 def lade_datei(b, vorher, ersetzen=False):
@@ -754,6 +758,8 @@ def lade_datei(b, vorher, ersetzen=False):
     if schon and not ersetzen:
         job["bytes"] = vorher + b["size"]
         return
+    if "datei" in b:
+        return kopiere_datei(b, ziel, vorher)
     teil = ziel + ".teil"
     with puffer_sperre:
         fertig = puffer.get(("original", b["path"], b["size"]))   # beim Zoomen schon geholt
@@ -835,6 +841,62 @@ def lade_datei(b, vorher, ersetzen=False):
         raise
 
 
+def kopiere_datei(b, ziel, vorher):
+    """Aus einem Verzeichnis (z. B. SD-Karte) in den Zielordner; das Original wird nur gelesen."""
+    teil = ziel + ".teil"
+    try:
+        try:
+            quelle = open(b["datei"], "rb")
+        except OSError:
+            raise KameraFehler("nicht lesbar")
+        with quelle:
+            try:
+                os.makedirs(os.path.dirname(ziel), exist_ok=True)
+                f = open(teil, "wb")
+            except OSError as e:
+                raise PlatteFehler(str(e))
+            with f:
+                da = 0
+                while True:
+                    if job["abbruch"]:
+                        raise Abbruch()
+                    try:
+                        stueck = quelle.read(1048576)
+                    except OSError:
+                        raise KameraFehler("nicht lesbar")
+                    if not stueck:
+                        break
+                    try:
+                        f.write(stueck)
+                    except OSError as e:
+                        raise PlatteFehler(str(e))
+                    da += len(stueck)
+                    job["bytes"] = vorher + da
+        if da != b["size"]:
+            raise KameraFehler("hat sich inzwischen geändert")
+        try:
+            st = os.stat(b["datei"])
+            os.utime(teil, (st.st_atime, st.st_mtime))
+        except OSError:
+            pass
+        try:
+            os.replace(teil, ziel)
+        except OSError as e:
+            raise PlatteFehler(str(e))
+    finally:
+        try:
+            os.remove(teil)
+        except OSError:
+            pass
+    geladen_merken([(b, ziel)])
+    if b.get("sterne") is not None:   # Sterne, die bisher nur in der App stehen, kommen in die Kopie
+        try:
+            with schreib_sperre:
+                sterne_schreiben(ziel, b["sterne"])
+        except (SterneFehler, OSError):
+            pass
+
+
 def in_fotos(b, vorher, app):
     war_da = vorhanden(b)[0]
     lade_datei(b, vorher)
@@ -857,13 +919,13 @@ def in_fotos(b, vorher, app):
             pass
 
 
-def arbeiter(auswahl, ziel, ersetzen, einheiten=()):
+def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
     vorher = 0
     start = time.time()
     try:
         app = fotos_start() if ziel == "fotos" else None
         if not app and einheiten:
-            planen(einheiten)
+            planen(einheiten, quelle)
         for i, b in enumerate(auswahl):
             job.update(nr=i + 1, name=b["name"], warten=False)
             try:
@@ -895,14 +957,13 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=()):
         job.update(laeuft=False, warten=False)
 
 
-def starte(pfade, ziel, ersetzen, einheiten=()):
-    auswahl = [bilder[p] for p in pfade if p in bilder]
+def starte(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
     with job_sperre:
         if job["laeuft"] or not auswahl:
             return False
         job.update(laeuft=True, warten=False, abbruch=False, ziel=ziel, gesamt=sum(b["size"] for b in auswahl), bytes=0,
                    nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0, schon=0)
-    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten), daemon=True).start()
+    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten, quelle), daemon=True).start()
     return True
 
 
@@ -978,13 +1039,13 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #dlg small{display:block;color:var(--ls);font-size:13px}#dnote{color:var(--ls);font-size:14px;margin:0 0 14px}
 #dlg .z{display:flex;gap:10px}#dlg .z button{flex:1;min-height:50px;border-radius:12px;background:var(--li);font-weight:600}
 #dn{margin:4px 12px 0;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#dn b{color:var(--tx);font-weight:600}#dna{min-height:44px;color:var(--ak);font-weight:600}
-#nd{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#nd>div{max-width:520px;margin:0 auto}
+/*NDCSS-ANFANG*/#nd{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#nd>div{max-width:520px;margin:0 auto}
 #nd h1{white-space:normal;font-size:21px;margin:0 0 12px}#nd .card{background:var(--fl);border-radius:14px;padding:14px;margin:0 0 12px}#nd .cardHead{display:flex;align-items:center;gap:10px;margin:0 0 10px}#nd .cardHead h2{font-size:17px;margin:0}#nd .cardHead .sub{margin-left:auto;color:var(--ls);font-size:13px}#nd .ic{color:var(--ak);display:flex}
 #nd svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#nd select,#nd textarea,#nd input[type=text],#nd input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li);border-radius:10px;padding:10px;width:100%;min-height:44px}
 #nd textarea{display:block;resize:none;overflow:hidden;overflow-wrap:anywhere;font:15px/1.45 ui-monospace,Menlo,monospace}#nd input[type=number]{width:74px;text-align:center}#nd .stack{display:flex;flex-direction:column;gap:8px}
 #nd .tokens{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}#nd .tokens button{min-height:38px;padding:0 12px;border-radius:19px;background:var(--li);font-size:14px}#nd .tokens button::before{content:"+ ";color:var(--ak);font-weight:700}
 #nd .hint,#nd .lbl{color:var(--ls);font-size:13px}#nd .lbl{margin-bottom:4px}#nd .fmtRow,#nd .counter{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ls);font-size:14px}#nd .fmtRow>span{width:58px;flex:none}#nd .seg2{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px}#nd .seg2 button{flex:1;min-height:38px;border-radius:8px;font:13px ui-monospace,Menlo,monospace;color:var(--ls)}#nd .seg2 button.on{background:var(--ak);color:#14161a;font-weight:700}
-#nd label{display:flex;align-items:center;gap:12px;min-height:46px}#nd label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#nbsp{overflow-wrap:anywhere;font-weight:600}#nd .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#nd .z input{flex:1 0 100%}#nd .z button{flex:1}#nd .z .kn{background:var(--li)}#nd .z .kn:disabled{opacity:.45}#nfertig{width:100%;min-height:52px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}
+#nd label{display:flex;align-items:center;gap:12px;min-height:46px}#nd label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#nbsp{overflow-wrap:anywhere;font-weight:600}#nd .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#nd .z input{flex:1 0 100%}#nd .z button{flex:1}#nd .z .kn{background:var(--li)}#nd .z .kn:disabled{opacity:.45}#nfertig{width:100%;min-height:52px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}/*NDCSS-ENDE*/
 #dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
 </style></head><body>
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
@@ -1001,7 +1062,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
-<div id="nd" hidden role="dialog" aria-modal="true" aria-labelledby="ndt"><div><h1 id="ndt">Ordner und Dateinamen</h1>
+<!--ND-ANFANG--><div id="nd" hidden role="dialog" aria-modal="true" aria-labelledby="ndt"><div><h1 id="ndt">Ordner und Dateinamen</h1>
 <section class="card"><div class="cardHead"><h2>Voreinstellung</h2></div><select id="nprof" aria-label="Voreinstellung"></select><div class="z"><input type="text" id="nname" placeholder="Name, z. B. Urlaub" aria-label="Name der Voreinstellung"><button class="kn" id="nsich">Speichern</button><button class="kn" id="nweg">Löschen</button></div></section>
 <!--KARTEN-ANFANG--><section class="card">
         <div class="cardHead"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 4v13a2 2 0 0 0 2 2h4"/><path d="M4 9h6"/><rect x="12" y="6" width="9" height="6" rx="1.5"/><rect x="12" y="15" width="9" height="6" rx="1.5"/></svg></span><h2>Unterordner</h2></div>
@@ -1032,7 +1093,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
       </section><!--KARTEN-ENDE-->
 <section class="card"><label><input type="checkbox" id="optPair"><span>RAW und JPEG gleicher Name</span></label><label><input type="checkbox" id="optLower"><span>Endung klein schreiben (.orf, .jpg)</span></label></section>
 <section class="card"><div class="cardHead"><h2>So wird gespeichert</h2></div><div id="nbsp"></div></section>
-<button id="nfertig">Fertig</button></div></div>
+<button id="nfertig">Fertig</button></div></div><!--ND-ENDE-->
 <script>
 /*NAMEN-ANFANG*/
 // Aus FotoDownload 0.9.7 uebernommen (bauen.py). Aenderungen nur dort.
@@ -1289,15 +1350,16 @@ function leiste(){
  if(!n&&(schluss||sicht==='alle'||!x)){i.textContent=schluss||'Bilder über den Kreis auswählen, zum Ansehen antippen.';return}
  const s=x?x.d.reduce((a,b)=>a+b.size,0):0;i.textContent=x?x.t+': '+zahl(x.d)+', '+mb(s):''}
 const zahl=d=>d.length+(d.length===1?' Datei':' Dateien');
+/*NDJS-ANFANG*/
 // ---- Ordner und Dateinamen nach den Regeln von FotoDownload (FDN, beim Bauen von dort uebernommen) ----
 const NG=__NAMEN__,NFEST={'*standard':['Standard (wie FotoDownload)',{}],'*kamera':['Kameraname behalten, ein Ordner je Tag',{folderPattern:'{Datum}',namePattern:'{Original}',dateFmt:'iso',lowerExt:false}]};
 let S=Object.assign({},FDN.DEFAULTS,NG.S||{}),nprofile=NG.profile||{},nprofil=NG.S?NG.profil||'':'*standard';
 const nsichern=()=>api('/api/namen',{S,profile:nprofile,profil:nprofil}).catch(()=>{});
 const nteil=(b,x)=>{const n=b.name,p=n.lastIndexOf('.'),[Y,M,D]=b.tag.split('-').map(Number),[h,m,s]=b.zeit.split(':').map(Number);
- const r={id:b.path,path:b.path,name:n,base:n.slice(0,p),origExt:n.slice(p+1),ext:n.slice(p+1).toLowerCase(),kind:b.art==='jpg'?'jpg':b.art==='raw'?'raw':'video',pairKey:b.path.replace(/\.[^.]+$/,''),date:{Y,M,D,h,m,s,ms:'000'},dateSrc:'datei',make:'',model:$('titel').textContent.split(' · ')[1]||''};
+ const r={id:b.path,path:b.path,name:n,base:n.slice(0,p),origExt:n.slice(p+1),ext:n.slice(p+1).toLowerCase(),kind:b.art==='jpg'?'jpg':b.art==='raw'?'raw':'video',pairKey:b.path.replace(/\.[^.]+$/,''),date:{Y,M,D,h,m,s,ms:'000'},dateSrc:'datei',make:'',model:NHIER.modell()};
  if(x){const d=FDN.parseExifDate(x.dto,x.sub)||FDN.parseExifDate(x.dt,x.sub);if(d){r.date=d;r.dateSrc='exif'}r.make=x.make;r.model=x.model||r.model}return r};
 // Nur wenn der Name es braucht, vorher die Aufnahmedaten lesen: die Dateiliste der Kamera kennt die Zeit nur auf 2 s genau
-const nexif=()=>/\{\s*(zeit|std|min|sek|ms|kamera|z[äa]e?hler)\s*\}/i.test(S.namePattern+S.folderPattern);
+const nexif=()=>NHIER.immer||/\{\s*(zeit|std|min|sek|ms|kamera|z[äa]e?hler)\s*\}/i.test(S.namePattern+S.folderPattern);
 function nbeispiel(b){const it=nteil(b||{path:'/DCIM/100OMSYS/P1010001.ORF',name:'P1010001.ORF',art:'raw',tag:'2026-12-31',zeit:'10:15:30'}),u=FDN.planNames([it],S)[0];return [...u.folder,u.base+'.'+it.targetExt].join(' › ')}
 async function nplan(d,melde,halt){
  const vor=new Map();for(const b of d){const k=S.pairSameName?b.path.replace(/\.[^.]+$/,''):b.path,a=vor.get(k);if(!a||(b.art==='jpg'&&a.art!=='jpg'))vor.set(k,b)}
@@ -1309,7 +1371,7 @@ function nzeigen(){$('namePattern').value=S.namePattern;$('folderPattern').value
  for(const g of $('nd').querySelectorAll('.seg2'))for(const b of g.children){b.classList.toggle('on',b.dataset.v===S[g.dataset.key]);b.setAttribute('aria-pressed',b.dataset.v===S[g.dataset.key])}
  const q=$('nprof');q.textContent='';for(const [v,t] of [['','– eigene Einstellungen –'],...Object.entries(NFEST).map(([k,a])=>[k,a[0]]),...Object.keys(nprofile).sort((a,b)=>a.localeCompare(b)).map(n=>['='+n,n])]){const o=document.createElement('option');o.value=v;o.textContent=t;q.append(o)}
  q.value=nprofil;if(q.selectedIndex<0)q.value=nprofil='';$('nweg').disabled=!nprofil.startsWith('=');nmuster();nhoch()}
-function nmuster(){const p=[...$('folderPreset').options].find(o=>o.value===S.folderPattern);$('folderPreset').value=p?p.value:'*';$('nbsp').textContent=nbeispiel(dopt[dwahl]&&dopt[dwahl].d[0])}
+function nmuster(){const p=[...$('folderPreset').options].find(o=>o.value===S.folderPattern);$('folderPreset').value=p?p.value:'*';$('nbsp').textContent=nbeispiel(NHIER.erstes())}
 function nneu(){S.namePattern=$('namePattern').value;S.folderPattern=$('folderPattern').value;S.text=$('freeText').value;S.counterStart=Math.max(0,parseInt($('counterStart').value)||0);S.counterDigits=Math.min(8,Math.max(1,parseInt($('counterDigits').value)||1));S.pairSameName=$('optPair').checked;S.lowerExt=$('optLower').checked;
  if(nprofil){nprofil='';$('nprof').value='';$('nweg').disabled=true}nmuster();nhoch()}
 let nfeld=null;
@@ -1321,9 +1383,12 @@ $('folderPreset').onchange=e=>{if(e.target.value==='*')$('folderPattern').focus(
 $('nprof').onchange=e=>{nprofil=e.target.value;const p=nprofil.startsWith('*')?NFEST[nprofil][1]:nprofile[nprofil.slice(1)];if(p)S=Object.assign({},FDN.DEFAULTS,p);$('nname').value=nprofil.startsWith('=')?nprofil.slice(1):'';nzeigen()};
 $('nsich').onclick=()=>{const n=$('nname').value.trim();if(!n){$('nname').focus();return}if(nprofile[n]&&nprofil!=='='+n&&!confirm('„'+n+'“ gibt es schon. Überschreiben?'))return;nprofile[n]=Object.assign({},S);nprofil='='+n;nzeigen();nsichern()};
 $('nweg').onclick=()=>{delete nprofile[nprofil.slice(1)];nprofil='';$('nname').value='';nzeigen();nsichern()};
-$('dna').onclick=()=>{$('dlg').hidden=true;$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
-$('nfertig').onclick=()=>{nsichern();$('nd').hidden=true;dialog()};
+const noeffnen=()=>{$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
+$('nfertig').onclick=()=>{nsichern();$('nd').hidden=true;NHIER.fertig()};
+/*NDJS-ENDE*/
 let dopt=[],dwahl=0,ersetzen=false;
+const NHIER={immer:false,modell:()=>$('titel').textContent.split(' · ')[1]||'',erstes:()=>dopt[dwahl]&&dopt[dwahl].d[0],fertig:()=>dialog()};
+$('dna').onclick=()=>{$('dlg').hidden=true;noeffnen()};
 function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt.length-1);const q=$('dq');q.textContent='';
  dopt.forEach((o,i)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='dq';r.checked=i===dwahl;r.onchange=()=>{dwahl=i;dialog()};
   const s=document.createElement('span'),k=document.createElement('small'),e={};for(const b of o.d)e[b.ext]=(e[b.ext]||0)+1;
@@ -1425,7 +1490,8 @@ const hoch=e=>{if(!finger.has(e.pointerId))return;finger.delete(e.pointerId);if(
  const j=Date.now();if(j-tippzeit<320){clearTimeout(tipp);tippzeit=0;einszu(e.clientX,e.clientY)}else{tippzeit=j;tipp=setTimeout(()=>{$('gross').classList.toggle('pur');setzen()},330)}};
 G.onpointerup=hoch;G.onpointercancel=hoch;
 addEventListener('resize',()=>{if(offen>=0)setzen()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
+ if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}});
 setInterval(()=>{if(!verbunden&&!liest&&!(job&&job.laeuft))einlesen()},3000);
 malen();einlesen();status();
 </script></body></html>"""
@@ -1436,6 +1502,14 @@ GALERIE = r"""<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>omdphoto</title>
 <style>:root{--bg:#14161a;--fl:#20242b;--li:#343a44;--tx:#f1f3f6;--ls:#a4adba;--ak:#ff9f2e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif}</style></head><body>
 <script>__EXIFJS__</script>
+<style>__NDCSS__
+#nd{z-index:60}#nd button,.kn{font:inherit;color:inherit;border:0;cursor:pointer;padding:0 14px;min-height:44px;border-radius:10px}#nd .tokens button,#nd .seg2 button{background:none}#nd .tokens button{background:var(--li)}#nd .seg2 button.on{background:var(--ak)}</style>
+__NDHTML__
+<script>
+const $=i=>document.getElementById(i),api=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
+const NHIER={immer:true,modell:()=>'',erstes:()=>null,fertig:()=>{}};
+__NDJS__
+</script>
 <script>
 window.OMD_LOKAL=true;Object.assign(window,__DATEN__);
 const exifFelder=()=>OMD_FELDER.split(',').filter(f=>EXIF_NAMEN[f]),sterneAn=()=>OMD_STERNE_AN,einstellungen=()=>{};
@@ -1484,7 +1558,7 @@ h.innerHTML = `<style>
 #gal .zeile{display:flex;justify-content:center;gap:2px}#gal .zeile button{width:46px;height:46px;font-size:27px;line-height:46px;color:#8b94a3}#gal .zeile button.an{color:#ffd34d}
 #gal #vsterne{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));z-index:2;gap:0;transition:opacity .15s;filter:drop-shadow(0 0 2px #000)}#gal #vsterne button{width:30px;height:40px;font-size:17px;line-height:40px;color:#ffffff80}#gal #vsterne button.an{color:#ffd34d}#voll.pur #vsterne{opacity:0;pointer-events:none}
 #gal #vart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gal #vart button{min-height:34px;padding:0 11px;font-size:14px}#voll.pur #vart{opacity:0;pointer-events:none}
-#gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne,#gal.ohne #gfilter{display:none}
+#gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne{display:none}
 #gsterne{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;background:var(--li);border-radius:14px;padding:8px 12px;text-align:center;font-size:14px;box-shadow:0 6px 24px #0008}
 #gbar{padding:8px 14px;font-size:14px;color:var(--ls);background:var(--bg);width:calc(100% + 28px);margin:0 -14px -10px}#gbar i,#warte i{display:block;height:6px;border-radius:3px;background:var(--li);margin-top:6px;overflow:hidden}#gbar b,#warte b{display:block;height:100%;width:0;background:var(--ak);border-radius:3px;transition:width .2s}
 @keyframes puls{50%{opacity:.45}}#gal .o:not(:has(img)){animation:puls 1.4s infinite}#gal .o.leer{animation:none}
@@ -1507,28 +1581,35 @@ h.innerHTML = `<style>
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 .nk{display:none}#vgross svg,#vaus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
-#voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vgross,#voll.ganz #vart{display:none}
+#voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vb,#voll.ganz #vl,#voll.ganz #vgross,#voll.ganz #vart{display:none}
 #voll.ganz .unten{justify-content:flex-start;gap:6px;padding:2px calc(10px + env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom));background:#000}#voll.ganz .unten .kn{min-height:40px;background:none;font-size:15px}
 #voll.ganz .nur{display:flex;align-items:center;gap:7px}#gal #voll.ganz #vsterne{bottom:calc(2px + env(safe-area-inset-bottom));z-index:3}#gal #voll.ganz.pur #vsterne{opacity:1;pointer-events:auto}
 #voll.ganz #vx{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));background:#0008}#voll.ganz #vt{bottom:calc(56px + env(safe-area-inset-bottom))}#voll.ganz video{inset:0;height:calc(100% - 44px)}
-#vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+#vw.an,#vw2.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
+@media(max-width:480px){#voll .unten{gap:4px;padding-left:8px;padding-right:8px}#vb,#voll:not(.tonne) #vl,#voll.tonne #vs{display:none}#voll .oben{padding-left:8px;padding-right:8px}#gal #frage .z button{flex:1 1 40%}.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+#gal .rt{background:#c93a2e!important;color:#fff!important;font-weight:700}#gal .korb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#gal .b.weg{border-color:#ff6b5e}#gal .b.weg .u{background:#5a231f}#gal .u{align-items:center}#gal .u span{min-width:0;overflow-wrap:anywhere}#gal .u span+span{margin-left:auto}#gal .u .korb{flex:none;width:44px;height:40px;margin:-6px -8px -6px 0;display:grid;place-items:center;color:var(--ls)}#gal .weg .u .korb{color:#fff}
+#gal.lok .u{height:48px;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:0;align-content:center;line-height:1.3}#gal.lok .u span{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gal.lok .u .korb{grid-column:2;grid-row:1/3;align-self:center;margin:0 -8px 0 0}#gal.lok .st{bottom:54px}
+#gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
+#frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
+#frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
+#frage .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#frage .z button{flex:1 1 auto;min-height:50px;background:var(--li);padding:0 14px;border-radius:12px}#frage .z .ja{background:var(--ak);color:#14161a;font-weight:700}#frage button:focus-visible{outline:3px solid #fff;outline-offset:2px}#frage .breit{width:100%;margin-top:8px;background:var(--li)}
 </style>
 <div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
-<select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
-<button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
+<select id="gfilter" aria-label="Welche Bilder"></select>
+<button class="kn" id="galle">Alle markieren</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="haupt" id="gteil">Teilen …</button></div>
-<div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="kn" id="gbearb" style="background:var(--li);min-height:48px" hidden>Bearbeiten</button><button class="kn" id="gladen" style="background:var(--li);min-height:48px" hidden>Laden …</button><button class="kn" id="gweg" style="background:var(--li);min-height:48px" hidden>Löschen …</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
-<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Vollbild</button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
-let gruppen = [], art = 'jpg', wahl = new Set(), offen = -1, meldung = '';
+let gruppen = [], art = 'jpg', wahl = new Set(), tonne = new Set(), nur = '', offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
 let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', veraltet = false;
@@ -1537,8 +1618,30 @@ const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wir
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
 function ordnen() {
   const [was, wie] = sort.split('-'), v = wie === 'ab' ? -1 : 1;
-  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab));
+  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab) && (!nur || (nur === 'm' ? wahl : tonne).has(g.s)));
   liste.sort((a, b) => v * (was === 'name' ? nachName(a, b) : (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.zeit && b.zeit && a.zeit !== b.zeit ? (a.zeit < b.zeit ? -1 : 1) : nachName(a, b))));
+}
+
+// ---- Markieren: ein Bild ist markiert oder zum Loeschen markiert, nie beides. Das Programm merkt es sich. ----
+const MARKEN = window.OMD_MARKEN || {};
+const stand0 = x => [x.f.webkitRelativePath, x.f.size, x.f.lastModified];
+function markeSenden(l) {
+  if (!LOKAL || !l.length) return;
+  ruf('/api/marken', {aend: l.flatMap(g => g.d.map(x => { const [p, n, ms] = stand0(x); return [p, tonne.has(g.s) ? 'l' : wahl.has(g.s) ? 'm' : null, n, ms]; }))}).catch(() => { meldung = 'Markierungen konnten nicht gespeichert werden.'; zeigen(); });
+}
+function markeHolen(g) {   // Loeschen gilt nur, wenn jede Datei des Bildes so markiert wurde
+  const w = g.d.map(x => { const [p, n, ms] = stand0(x), m = MARKEN[p]; return m && m[1] === n && m[2] === ms ? m[0] : ''; });
+  if (w.every(x => x === 'l')) tonne.add(g.s); else if (w.includes('m')) wahl.add(g.s);
+}
+function markieren(l, wie) {   // wie: 'm', 'l' oder '' (keine Markierung)
+  for (const g of l) { wahl.delete(g.s); tonne.delete(g.s); if (wie) (wie === 'm' ? wahl : tonne).add(g.s); }
+  if (nur) veraltet = true;
+  meldung = ''; zeigen(); markeSenden(l);
+}
+const kurz = t => { $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 1500); };
+function tonneUm(g) {
+  if (!LOKAL) { kurz('Löschen geht nur, wenn das Verzeichnis mit ' + (/Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1) ? 'der Mac-App' : 'a-Shell') + ' geöffnet ist.'); return; }
+  markieren([g], tonne.has(g.s) ? '' : 'l');
 }
 
 // ---- Sterne ----
@@ -1626,6 +1729,7 @@ function schreiben(l, n) {
       try {
         const x = g.d.filter(q => q.art !== 'film'), a = await ruf('/api/sterne-schreiben', {n, pfade: x.map(q => q.f.webkitRelativePath)}); if (!a.fertig) throw 0;
         for (const e of a.fertig) { const q = x.find(z => z.f.webkitRelativePath === e[0]); delete merkliste[schluessel(q)]; q.f = new NetzDatei(...e); q.neu = null; gut++; }
+        if (wahl.has(g.s) || tonne.has(g.s)) markeSenden([g]);   // Groesse und Zeit haben sich geaendert
         const jpg = a.fertig.some(e => /\.jpe?g$/i.test(e[0]));
         if (jpg) for (const q of x) delete merkliste[schluessel(q)];   // das JPEG traegt die Sterne, mehr muss die App nicht merken
         g.eigen = n; g.kopieFuer = undefined; for (const e of a.fehler) if (!jpg || !/ohne Feld/.test(e[1])) probleme.push(e[0].split('/').pop() + ': ' + e[1]);
@@ -1667,8 +1771,8 @@ const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? ne
 
 // dazu = weiterer Ordner: vorhandene Bilder, Auswahl und Ansicht bleiben stehen
 function einlesen(neue, dazu, still) {
-  const kennung = x => x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
-  const nr = ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
+  const kennung = x => LOKAL ? x.webkitRelativePath : x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
+  const alt = new Map(LOKAL && dazu ? gruppen.map(g => [g.s, g]) : []), nr = LOKAL ? 1 : ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
   for (const f of neue) {
     const p = f.name.match(/^([^.].*)\.([^.]+)$/), a = p && ARTEN[p[2].toUpperCase()];
     if (!a || schon.has(kennung(f))) continue;
@@ -1676,6 +1780,12 @@ function einlesen(neue, dazu, still) {
     if (teile.some(q => q === '@eaDir' || q === '#recycle')) continue;   // Hilfsordner von Synology
     const t = new Date(f.lastModified), tag = /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
     const s = nr + ':' + teile.slice(0, -1).join('/') + '/' + p[1];
+    const da = alt.get(s);
+    if (da) {   // RAW und JPEG kamen in verschiedenen Abrufen: ein Bild, eine Kachel
+      wahl.delete(s); tonne.delete(s); da.d.push({f, art: a, ext: p[2].toUpperCase()}); markeHolen(da);
+      if (da.klein) URL.revokeObjectURL(da.klein); if (da.mini) URL.revokeObjectURL(da.mini);
+      da.klein = da.mini = da.gelesen = null; da.fertig = da.ohneBild = false; continue;
+    }
     if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
@@ -1683,10 +1793,10 @@ function einlesen(neue, dazu, still) {
   if (dazu) { gruppen.push(...m.values()); if (!still) meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
   else {
     for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
-    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); meldung = ''; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
+    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; $('gfilter').value = '0'; $('gsort').value = sort;
   }
   stand = ''; lauf++;
-  for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
+  for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; if (LOKAL) markeHolen(g); }
   if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden';
   if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
@@ -1776,7 +1886,7 @@ async function rechneKlein(g) {
 
 const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne || 0); };
 // Grosse Ordner stueckweise zeichnen: weitere Kacheln kommen beim Blaettern dazu
-const STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
+const KORB = $('vd').innerHTML, STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
 function malen(anzahl = 0) {
   ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
@@ -1785,20 +1895,21 @@ function malen(anzahl = 0) {
   blick = new IntersectionObserver(es => { for (const e of es) { const g = e.target.g; if (e.isIntersecting) { blickfeld.add(g); if (!e.target.fertig) zeigeKlein(g); else schaerfen(); } else blickfeld.delete(g); } balken(); }, {root: h, rootMargin: '200px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
-    p.textContent = gruppen.length ? (ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
+    p.textContent = gruppen.length ? (nur ? (nur === 'm' ? 'Keine markierten Bilder.' : 'Keine Bilder zum Löschen markiert.') + (art === 'alles' ? '' : ' Oben auf „Alles“ umschalten, um auch andere Dateiarten zu sehen.') : ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
   let tag = null, gr; const ende = document.createElement('div'); ende.style.height = '1px'; gezeichnet = 0;
   const kachel = (g, i) => {
     if (nurName) { if (!gr) { gr = document.createElement('div'); gr.className = 'gr'; gr.style.marginTop = '14px'; r.append(gr); } }
     else if (g.tag !== tag) {
       tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
-      k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag auswählen';
+      k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag markieren';
       b.onclick = () => umschalten(sichtbar().filter(q => q.tag === t));
       k.append(x, b); gr = document.createElement('div'); gr.className = 'gr'; r.append(k, gr);
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
-    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' auswählen'); w.onclick = () => umschalten([g]);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
+    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => tonneUm(g); u.append(k); }
     g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
     e.append(o, w, g.stern, u); gr.append(e); blick.observe(o);
   };
@@ -1808,19 +1919,24 @@ function malen(anzahl = 0) {
   if (ende.isConnected) wache.observe(ende);
   zeigen();
 }
-function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); if (!an) vorsorgen(l); }
+// Bei mehreren Bildern bleiben die zum Loeschen markierten, wie sie sind
+function umschalten(l) { if (l.length > 1) l = l.filter(g => !tonne.has(g.s)); if (!l.length) return; const an = l.every(g => wahl.has(g.s)); markieren(l, an ? '' : 'm'); if (!an) vorsorgen(l); }
 const gewaehlt = () => sichtbar().filter(g => wahl.has(g.s));
 function zeigen() {
-  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.querySelector('.w').setAttribute('aria-pressed', an); }
+  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.classList.toggle('weg', tonne.has(e.dataset.s)); e.querySelector('.w').setAttribute('aria-pressed', an); }
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
-  $('galle').textContent = v.length && w.length === v.length ? 'Auswahl aufheben' : 'Alle auswählen'; $('galle').disabled = !v.length;
+  const frei = v.filter(g => !tonne.has(g.s)).length;
+  $('galle').textContent = frei && w.length === frei ? 'Markierung aufheben' : 'Alle markieren'; $('galle').disabled = !frei;
+  for (const o of $('gfilter').options) if (o.value === 'm' || o.value === 'l') o.textContent = (o.value === 'm' ? 'Markierte (' : 'Zum Löschen (') + (o.value === 'm' ? wahl : tonne).size.toLocaleString('de-DE') + ')';
+  $('gweg').textContent = tonne.size ? tonne.size.toLocaleString('de-DE') + ' löschen …' : 'Löschen …'; $('gweg').style.opacity = tonne.size ? 1 : .45; $('gladen').disabled = !v.length;
+  $('gbearb').hidden = w.length !== 1 || !haupt(w[0]);
   const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : 'Teilen …';
   $('gfoto').disabled = !d.length || !!foto; $('gfoto').style.opacity = d.length && !foto ? 1 : .45; if (foto) meldung = foto;
   $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
-  $('ginfo').textContent = meldung || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
-  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen';
+  $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
+  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -1872,9 +1988,13 @@ $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textCo
 $('galle').onclick = () => umschalten(sichtbar());
 $('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
 $('gsort').onchange = e => { sort = e.target.value; try { localStorage.setItem('omdphoto-sort', sort); } catch (x) {} meldung = ''; malen(); h.scrollTop = 0; if (sort.startsWith('datum')) alleLesen(); };
-$('gfilter').onchange = e => { ab = +e.target.value; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
+$('gfilter').onchange = e => { const f = e.target.value; nur = f === 'm' || f === 'l' ? f : ''; ab = nur ? 0 : +f; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
 sternzeile($('vsterne'), n => { const g = sichtbar()[offen]; bewerten([g], g.sterne === n ? 0 : n); });
 sternzeile($('gsterne').querySelector('.zeile'), n => { bewerten(gewaehlt(), n); $('gsterne').hidden = true; });
+function filterListe() {
+  const alt = $('gfilter').value || '0', o = [['0', 'Alle Bilder'], ['m', ''], ...(LOKAL ? [['l', '']] : []), ...(sterneAn() ? [1, 2, 3, 4, 5].map(n => [n, '★'.repeat(n) + (n < 5 ? ' und mehr' : '')]) : [])];
+  $('gfilter').replaceChildren(...o.map(([v, t]) => new Option(t, v))); $('gfilter').value = alt; if ($('gfilter').selectedIndex < 0) $('gfilter').value = '0';
+}
 $('gkeine').onclick = () => { bewerten(gewaehlt(), 0); $('gsterne').hidden = true; };
 $('gstern').onclick = () => { $('gsterne').hidden = !$('gsterne').hidden; };
 $('gzurueck').onclick = () => { lauf++; kommt = false; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
@@ -1926,7 +2046,7 @@ async function laden(g, i) {
   $('vart').hidden = !beides(g); for (const b of $('vart').children) b.setAttribute('aria-pressed', (b.dataset.v === 'raw') === raw);
   const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
-  $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
+  $('v1').hidden = $('vb').disabled = !!film; $('vb').style.opacity = film ? .45 : 1; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
   if (film) { clearTimeout(spaet); adresse = adr(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g, raw); } catch (e) { q = null; }
   if (!q || !q.blob) clearTimeout(spaet);
@@ -1951,7 +2071,7 @@ async function exif() {
 $('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
 $('geinst').onclick = () => einstellungen();
 // Sterne nach den Einstellungen ein- oder ausblenden
-window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); if (!sterneAn() && ab) { ab = 0; $('gfilter').value = '0'; if (!h.hidden) neuOrdnen(); } if (!h.hidden) { zeigen(); if (sterneAn()) vorsorgen(gewaehlt()); } };
+window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); filterListe(); if (!sterneAn() && ab) { ab = 0; $('gfilter').value = '0'; if (!h.hidden) neuOrdnen(); } if (!h.hidden) { zeigen(); if (sterneAn()) vorsorgen(gewaehlt()); } };
 sterneAnwenden();
 // ---- Vollbild: nur Bild, Sterne, Aufnahmedaten und eine duenne Leiste; verdeckt auch die Leiste von a-Shell ----
 const F = $('voll'), echt = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -1968,7 +2088,7 @@ for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.
 G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
 function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
-$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
+$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([sichtbar()[offen]]); $('vd').onclick = $('vd2').onclick = () => tonneUm(sichtbar()[offen]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
 const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
@@ -1987,8 +2107,129 @@ const hoch = e => {
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
-addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+// Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
+let fragt = null;
+function frage(titel, texte, knoepfe, dazu) {
+  if (fragt) fragt('');
+  return new Promise(fertig => {
+    const f = document.createElement('div'), i = document.createElement('div'), t = document.createElement('h2'), z = document.createElement('div'), vorher = document.activeElement;
+    f.id = 'frage'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', titel); t.textContent = titel; i.append(t);
+    for (const x of texte) if (x) { const p = document.createElement('p'); if (x[0] === '!') p.className = 'warn'; p.textContent = x.replace(/^!/, ''); i.append(p); }
+    if (dazu) i.append(dazu);
+    z.className = 'z'; f.append(i); i.append(z);
+    const zu = a => { if (fragt !== zu) return; fragt = null; f.remove(); if (vorher && vorher.focus) vorher.focus(); fertig(a); }; fragt = zu;
+    for (const [k, w, c] of knoepfe) { const b = document.createElement('button'); b.textContent = w; b.dataset.k = k; if (c) b.className = c; b.onclick = () => zu(k); z.append(b); }
+    f.onclick = e => { if (e.target === f && !f.dataset.fest) zu(''); };
+    (offen >= 0 ? $('voll') : h).append(f); if (z.firstChild) z.firstChild.focus();
+  });
+}
+addEventListener('keydown', e => {
+  if (h.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (fragt) { if (e.key === 'Escape' && !$('frage').dataset.fest) fragt(''); return; }
+  if (offen < 0) return; const g = sichtbar()[offen], taste = e.key.toLowerCase();
+  if (taste === ' ' || taste === 'd') {
+    e.preventDefault(); if (e.repeat) return; if (document.activeElement) document.activeElement.blur();   // sonst drueckt die Leertaste auch den Knopf
+    if (taste === 'd') tonneUm(g); else umschalten([g]);
+    if (F.classList.contains('pur') && (LOKAL || taste === ' ')) kurz(tonne.has(g.s) ? 'Zum Löschen markiert' : wahl.has(g.s) ? 'Markiert' : 'Nicht markiert');
+    return;
+  }
+  if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
+  if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+// ---- Loeschen: nur mit a-Shell oder Mac-App ----
+const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
+let loescht = false, abwarten = async () => {};
+function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehmen
+  const p = new Set(pfade), vorn = offen >= 0 ? sichtbar()[offen] : null; let platz = offen;
+  for (const g of gruppen) g.d = g.d.filter(x => !p.has(x.f.webkitRelativePath));
+  const fort = g => !g.d.length;
+  if (vorn && fort(vorn)) platz = liste.slice(0, offen).filter(g => !fort(g)).length; else if (vorn) platz = liste.filter(g => !fort(g)).indexOf(vorn);
+  for (const g of gruppen) if (fort(g)) { wahl.delete(g.s); tonne.delete(g.s); blickfeld.delete(g); for (const u of [g.klein, g.mini]) if (u) URL.revokeObjectURL(u); }
+  gruppen = gruppen.filter(g => !fort(g)); liste = liste.filter(g => !fort(g));
+  if (nur === 'l' && !tonne.size) { nur = ''; $('gfilter').value = '0'; }
+  if (offen < 0) { neuOrdnen(); return; }
+  veraltet = true; if (!liste.length) zu(); else if (vorn && fort(vorn)) auf(Math.min(platz, liste.length - 1)); else { offen = platz; $('vn').textContent = vorn.name + ' · ' + (offen + 1) + ' von ' + liste.length; $('vz').disabled = !offen; $('vm').disabled = offen === liste.length - 1; zeigen(); }
+}
+async function loeschFragen() {
+  if (loescht || !LOKAL) return; loescht = true;
+  try {
+    const sagen = t => { if (offen >= 0) kurz(t); else { meldung = t; zeigen(); } };
+    let l = gruppen.filter(g => tonne.has(g.s)); const eins = !l.length && offen >= 0;
+    if (eins) l = [sichtbar()[offen]];
+    if (!l.length) { sagen('Es ist nichts zum Löschen markiert. Dafür unter einem Bild den Papierkorb antippen.'); return; }
+    await abwarten(true); if (offenGesamt) { sagen('Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'); return; }
+    if (sterneAn()) await Promise.race([Promise.all(l.map(g => kopf(g).catch(() => {}))), new Promise(f => setTimeout(f, 4000))]);
+    const d = l.flatMap(g => g.d), paar = l.some(beides), hell = sterneAn() ? l.filter(g => g.sterne).length : 0, unklar = sterneAn() ? l.filter(g => haupt(g) && g.sterne === undefined).length : 0;
+    const a = await frage((l.length === 1 ? (eins ? 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + ' wirklich löschen?', [
+      (l.length === 1 ? l[0].name + '. ' : '') + 'Das ' + (d.length === 1 ? 'ist 1 Datei' : 'sind ' + zahl(d.length, '', 'Dateien')) + (paar ? ' (RAW und JPEG)' : '') + '.',
+      !eins && offen >= 0 && !tonne.has(sichtbar()[offen].s) ? '!Das gerade gezeigte Bild ist nicht dabei.' : '',
+      hell ? '!Achtung: ' + (l.length === 1 ? 'Das Bild hat Sterne.' : zahl(hell, 'davon hat', 'davon haben') + ' Sterne.') : '',
+      unklar ? '!Bei ' + zahl(unklar, 'Bild', 'Bildern') + ' ist noch nicht bekannt, ob Sterne vergeben sind.' : '',
+      window.OMD_MAC ? 'Die Dateien kommen in den Papierkorb. Auf einer Speicherkarte wird der Platz erst frei, wenn du ihn leerst.' : 'Die Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.'],
+      [['', 'Abbrechen'], ...(eins ? [] : [['ansehen', 'Erst ansehen']]), ['ja', 'Löschen', 'rt']]);
+    if (a === 'ansehen') { if (offen >= 0) zu(); nur = 'l'; ab = 0; $('gfilter').value = 'l'; art = 'alles'; meldung = ''; malen(); h.scrollTop = 0; return; }
+    if (a === 'ja') await loeschen(l, !window.OMD_MAC);
+  } finally { loescht = false; }
+}
+async function loeschen(l, endgueltig) {
+  const weg = [], fehler = [], ohne = new Set(); let halt = false;
+  const lauf = frage('Wird gelöscht …', [' '], [['halt', 'Anhalten']]).then(() => { halt = true; }), text = $('frage').querySelector('p'); $('frage').dataset.fest = '1'; const schliessen = fragt;
+  for (let i = 0; i < l.length && !halt; i += 10) {
+    text.textContent = i + ' von ' + zahl(l.length, 'Bild', 'Bildern');
+    try { const a = await ruf('/api/loeschen', {endgueltig, gruppen: l.slice(i, i + 10).map(g => g.d.map(stand0))}); weg.push(...a.weg); fehler.push(...a.fehler); a.ohne.forEach(p => ohne.add(p)); }
+    catch (e) { fehler.push(['', 'Das Programm antwortet nicht.']); break; }
+  }
+  schliessen(''); await lauf; const vorher = gruppen.length; if (weg.length) entfernen(weg);
+  const n = vorher - gruppen.length, wort = endgueltig ? ' gelöscht' : ' in den Papierkorb gelegt';
+  meldung = (weg.length ? zahl(n, 'Bild', 'Bilder') + ' (' + zahl(weg.length, 'Datei', 'Dateien') + ')' + wort + '.' : 'Es wurde nichts gelöscht.') + (fehler.length ? ' Nicht gelöscht: ' + fehler.slice(0, 3).map(([p, t]) => (p ? p.split('/').pop() + ' ' : '') + t).join(' · ') + (fehler.length > 3 ? ' und ' + (fehler.length - 3) + ' weitere' : '') : '');
+  if (offen >= 0) { const t = meldung; $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, fehler.length ? 6000 : 2000); }
+  zeigen();
+  const rest = l.filter(g => g.d.some(x => ohne.has(x.f.webkitRelativePath))); if (!rest.length) return;
+  const a = await frage(zahl(rest.length, 'Bild', 'Bilder') + ' endgültig löschen?', ['Hier gibt es keinen Papierkorb, zum Beispiel weil es ein Netzlaufwerk ist.', '!' + zahl(rest.flatMap(g => g.d).length, 'Datei', 'Dateien') + ' würden endgültig gelöscht. Das lässt sich nicht rückgängig machen.'], [['', 'Abbrechen'], ['ja', 'Endgültig löschen', 'rt']]);
+  if (a === 'ja') await loeschen(rest, true);
+}
+// ---- Laden in den Zielordner, umbenannt nach den Regeln von FotoDownload ----
+async function ladeFragen() {
+  const w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
+  const je = {jpg: l.flatMap(g => g.d.filter(x => x.art === 'jpg')), raw: l.flatMap(g => g.d.filter(x => x.art === 'raw')), alles: l.flatMap(g => g.d)};
+  const o = [['jpg', 'Nur JPEG'], ['raw', 'Nur RAW'], ['alles', je.jpg.length && je.raw.length ? 'JPEG und RAW' : 'Alle Dateien']].filter(([k]) => je[k].length && (k === 'alles' || je[k].length < je.alles.length));
+  let was = o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
+  for (const [v, t] of o) { const b = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'), m = document.createElement('small'); c.type = 'radio'; c.name = 'gwas'; c.checked = v === was; c.onchange = () => { was = v; }; s.textContent = t; m.textContent = zahl(je[v].length, 'Datei', 'Dateien') + ', ' + mb(je[v].reduce((a, x) => a + x.f.size, 0)); s.append(m); b.append(c, s); k.append(b); }
+  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
+  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
+  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (w.length ? ' laden' : ' laden (alle gezeigten)'), ['Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', 'Laden', 'ja']], k);
+  if (a === 'namen') { NHIER.erstes = erstes; NHIER.fertig = ladeFragen; noeffnen(); return; }
+  if (a !== 'ja') return;
+  const d = je[was], sterne = {}; if (sterneAn()) for (const g of l) { const n = gemerkt(g); if (n !== null) for (const x of g.d) sterne[x.f.webkitRelativePath] = n; }
+  let halt = false; const lauf = frage('Wird vorbereitet …', [' '], [['halt', 'Abbrechen']]).then(() => { halt = true; }), text = $('frage').querySelector('p'), titel = $('frage').querySelector('h2'); $('frage').dataset.fest = '1'; const schliessen = fragt; let s = null;
+  try {
+    const einheiten = await nplan(d.map(bei), (a, n) => { text.textContent = 'Aufnahmedaten: ' + a + ' von ' + n; }, () => halt);
+    if (!halt) {
+      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne}); if (!r.ok) throw new Error('belegt'); titel.textContent = 'Wird geladen …';
+      for (;;) { s = await ruf('/api/status'); if (!s.laeuft) break; if (halt) await ruf('/api/abbruch', {}); text.textContent = s.nr + ' von ' + s.anzahl + ' · ' + mb(s.bytes) + ' von ' + mb(s.gesamt); await new Promise(f => setTimeout(f, 300)); }
+    }
+    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + ' geladen' + (s.schon ? ', ' + s.schon + ' lagen schon im Zielordner' : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
+  } catch (e) { meldung = e.message === 'belegt' ? 'Es wird gerade schon geladen. Bitte danach noch einmal versuchen.' : 'Laden hat nicht geklappt. Ist das Laufwerk noch erreichbar?'; }
+  schliessen(''); await lauf; zeigen();
+}
+// ---- An ein Bildbearbeitungsprogramm geben: das RAW, sonst das JPEG. Am Mac oeffnet es das Original direkt, sonst ueber den Teilen-Dialog. ----
+let gibt = false;
+async function bearbeiten(g, sagen) {
+  const x = g && (g.d.find(q => q.art === 'raw') || g.d.find(q => q.art === 'jpg')); if (!x || gibt) return;
+  if (!window.OMD_MAC) {
+    if (!LOKAL && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) { sagen('Direkt an ein Programm übergeben geht am Mac, wenn das Verzeichnis mit der Mac-App geöffnet ist.'); return; }
+    teilen([x], sagen); return;
+  }
+  gibt = true; sagen('Bearbeitungsprogramm wird geöffnet …');
+  try { const a = await ruf('/api/bearbeiten', {pfad: x.f.webkitRelativePath}); sagen(a.text); } catch (e) { sagen('Das Programm antwortet nicht.'); } finally { gibt = false; }
+}
+const vsagen = t => { $('vt').textContent = t; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 5000); };
+$('vb').onclick = () => bearbeiten(sichtbar()[offen], vsagen);
+$('gbearb').onclick = () => bearbeiten(gewaehlt()[0], t => { meldung = t; zeigen(); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
+  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = !!window.OMD_EIGEN;
+  h.classList.add('lok');
+  $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
   $('gheim').hidden = $('gwechsel').hidden = false; h.querySelector('.kopf').classList.add('lokal'); let wechselt = false;
@@ -2010,9 +2251,10 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     } catch (e) { meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; }
     D.hidden = true; wechselt = false; eilig = false; zeigen();
   };
-  const abwarten = async () => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
+  abwarten = async (nochmal) => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
     if (!offenGesamt || eilig) return; eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
+    if (nochmal) { eilig = false; meldung = ''; }
   };
   $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
   $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
@@ -2022,7 +2264,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     foto = ''; meldung = a ? a.fertig.length + (a.fertig.length === 1 ? ' Datei' : ' Dateien') + ' in der Fotos-App.' + (a.fehler.length ? ' ' + a.fehler.slice(0, 3).join(' · ') : '') : 'Das Programm antwortet nicht.'; zeigen();
   };
   (async () => {   // Ordner schrittweise uebernehmen, waehrend Python noch sucht
-    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = true;
+    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = $('gladen').disabled = true;
     for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art); $('gsort').value = sort;
     const p = document.createElement('p'); p.id = 'gwarte'; p.style.cssText = 'margin:40px 0;text-align:center;color:var(--ls)'; p.textContent = 'Verzeichnis wird geöffnet. Die ersten Bilder erscheinen gleich.'; $('gin').append(p); balken();
     const spaet = setTimeout(() => { p.textContent = 'Das Laufwerk antwortet langsam. Bitte noch etwas Geduld.'; }, 8000);
@@ -2030,7 +2272,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
       if (wechselt) { await new Promise(f => setTimeout(f, 300)); continue; }
       let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
       if (wechselt) continue;   // Antwort koennte schon zum neuen Verzeichnis gehoeren
-      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.filter(Boolean).map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
       if (a.fertig && ab >= a.anzahl) break;
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
@@ -2387,7 +2629,7 @@ def sterne_auftrag(pfade, n):
             e = [p, st.st_size, int(st.st_mtime * 1000)]
             fertig.append(e)
             for i, x in enumerate(ordner["liste"]):
-                if x[0] == p:
+                if x and x[0] == p:
                     ordner["liste"][i] = e
                     break
         except SterneFehler as e:
@@ -2398,6 +2640,165 @@ def sterne_auftrag(pfade, n):
 
 
 schreib_sperre = threading.Lock()
+
+
+def ordner_bild(p):
+    """Datei des offenen Verzeichnisses in derselben Form wie ein Kamerabild."""
+    echt = ordner["index"].get(p)
+    try:
+        st = os.stat(echt) if echt else None
+    except OSError:
+        st = None
+    if not st:
+        return None
+    e = p.rsplit(".", 1)[-1].upper()
+    t = time.localtime(st.st_mtime)
+    return {"path": p, "name": os.path.basename(echt), "ext": e, "size": st.st_size, "datei": echt, "fotos": False,
+            "art": {"JPG": "jpg", "JPEG": "jpg", "ORF": "raw", "ORI": "raw"}.get(e, "film"),
+            "tag": time.strftime("%Y-%m-%d", t), "zeit": time.strftime("%H:%M:%S", t)}
+
+
+# ---------- Markierungen: "m" = markiert, "l" = zum Loeschen ----------
+MARKEN_DATEI = os.path.join(ABLAGE, ".marken.json")
+marken_sperre = threading.Lock()
+
+
+def marken_lesen():
+    try:
+        with open(MARKEN_DATEI, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def marken_schluessel(p):
+    """Am Mac der volle Pfad. iOS haengt Laufwerke jedes Mal woanders ein: dort zaehlt der Pfad ab dem gewaehlten Ordner."""
+    return ordner["wurzel"] + p[p.index("/"):] if MAC else p
+
+
+def marken_zeigen():
+    """Markierungen fuer das offene Verzeichnis. Groesse und Zeit gehen mit: Kameras vergeben Namen mehrfach."""
+    if not ordner["wurzel"]:
+        return {}
+    name = os.path.basename(ordner["wurzel"].rstrip("/")) or "Ordner"
+    vorn = ordner["wurzel"].rstrip("/") + "/" if MAC else name + "/"
+    return {name + "/" + k[len(vorn):]: v for k, v in marken_lesen().items() if k.startswith(vorn)}
+
+
+def marken_merken(aend):
+    with marken_sperre:
+        m = marken_lesen()
+        for p, art, groesse, ms in aend:
+            if p not in ordner["index"]:
+                continue
+            k = marken_schluessel(p)
+            m.pop(k, None)
+            if art in ("m", "l"):
+                m[k] = [art, int(groesse), int(ms)]
+        os.makedirs(ABLAGE, exist_ok=True)
+        with open(MARKEN_DATEI + ".neu", "w", encoding="utf-8") as f:
+            json.dump(dict(list(m.items())[-50000:]), f, ensure_ascii=False)
+        os.replace(MARKEN_DATEI + ".neu", MARKEN_DATEI)
+
+
+# ---------- Bildbearbeitungsprogramm (nur Mac) ----------
+def bearbeiten_wahl():
+    """Fragt nach dem Programm und merkt es sich. Leer = abgebrochen."""
+    a = subprocess.run(["osascript", "-e", "activate", "-e",
+                        'POSIX path of (choose application with title "omdphoto" with prompt "Mit welchem Programm möchtest du Bilder bearbeiten?" as alias)'],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    wo = a.stdout.decode("utf-8").strip().rstrip("/")
+    if a.returncode or not wo.endswith(".app") or not os.path.isdir(wo):
+        return ""
+    zeile_merken("bearbeiten.txt", wo)
+    return wo
+
+
+def bearbeiten_name():
+    wo = zeile_lesen("bearbeiten.txt")
+    return os.path.basename(wo)[:-4] if wo and os.path.isdir(wo) else ""
+
+
+def bearbeiten(pfad):
+    echt = ordner["index"].get(pfad)
+    if not echt or not os.path.isfile(echt):
+        return "Die Datei ist nicht mehr da."
+    wo = zeile_lesen("bearbeiten.txt")
+    if not wo or not os.path.isdir(wo):
+        wo = bearbeiten_wahl()
+        if not wo:
+            return "Kein Programm ausgewählt."
+    a = subprocess.run(["open", "-a", wo, echt], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    name = os.path.basename(wo)[:-4]
+    return "%s hat sich nicht geöffnet." % name if a.returncode else "%s wird mit %s geöffnet." % (os.path.basename(echt), name)
+
+
+# ---------- Loeschen, nur im geoeffneten Verzeichnis ----------
+def papierkorb(pfade):
+    """macOS: in den Papierkorb des jeweiligen Laufwerks. Ob es geklappt hat, zeigt sich daran, dass die Datei weg ist."""
+    js = ('ObjC.import("Foundation");function run(a){for(const p of a)'
+          "$.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(p),$(),$())}")
+    try:
+        subprocess.run(["osascript", "-l", "JavaScript", "-e", js] + pfade, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def loeschen(gruppen, endgueltig):
+    """Je Gruppe alle Dateien eines Bildes. Geloescht wird nur, was genau so noch da ist, wie es angezeigt wurde.
+    "ohne" = liess sich nicht in den Papierkorb legen und ist noch da."""
+    weg, fehler, ohne, inhalt, dran = [], [], [], {}, []
+    if job["laeuft"]:
+        return {"weg": [], "ohne": [], "fehler": [["", "Es wird gerade geladen. Bitte danach löschen."]]}
+    if not endgueltig and not MAC:
+        return {"weg": [], "ohne": [e[0] for g in gruppen for e in g], "fehler": []}
+    with schreib_sperre:
+        for g in gruppen:
+            echt = [(p, ordner["index"].get(p), groesse, ms) for p, groesse, ms in g]
+            try:
+                if not echt or any(not e for _, e, _, _ in echt):
+                    raise ValueError("nicht im geöffneten Verzeichnis")
+                for _, e, groesse, ms in echt:
+                    st = os.stat(e)
+                    if (st.st_size, int(st.st_mtime * 1000)) != (groesse, ms):
+                        raise ValueError("hat sich inzwischen geändert")
+                d = os.path.dirname(echt[0][1])
+                if d not in inhalt:
+                    inhalt[d] = os.listdir(d)
+                stamm = os.path.splitext(os.path.basename(echt[0][1]))[0]
+                alle = {n for n in inhalt[d] if os.path.splitext(n)[0] == stamm and n.rsplit(".", 1)[-1].lower() in MEDIEN}
+                if {os.path.join(d, n) for n in alle} != {e for _, e, _, _ in echt}:
+                    raise ValueError("RAW und JPEG passen nicht mehr zusammen, bitte das Verzeichnis neu öffnen")
+                dran += [(p, e) for p, e, _, _ in echt]
+            except FileNotFoundError:
+                fehler.append([g[0][0], "ist nicht mehr da"])
+            except (OSError, ValueError) as e:
+                fehler.append([g[0][0] if g else "", str(getattr(e, "strerror", None) or e)])
+        if not endgueltig and dran:
+            papierkorb([e for _, e in dran])
+        for p, e in dran:
+            if endgueltig:
+                try:
+                    os.remove(e)
+                except OSError as x:
+                    fehler.append([p, "lässt sich nicht löschen (%s)" % (x.strerror or x)])
+                    continue
+            elif os.path.lexists(e):
+                ohne.append(p)
+                continue
+            weg.append(p)
+    if weg:
+        try:
+            marken_merken([[p, None, 0, 0] for p in weg])
+        except OSError:
+            pass
+        fort = set(weg)
+        for p in weg:
+            ordner["index"].pop(p, None)
+        for i, x in enumerate(ordner["liste"]):   # Plaetze behalten: die Oberflaeche zaehlt mit
+            if x and x[0] in fort:
+                ordner["liste"][i] = None
+    return {"weg": weg, "ohne": ohne, "fehler": fehler}
 
 
 def nebeneinander(f, werte):
@@ -2480,7 +2881,7 @@ dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4p
 <section><h2>Bilder in einem Verzeichnis ansehen</h2><p>Ordner der Dateien-App und Netzlaufwerke.</p><button class="g" id="neu">Verzeichnis öffnen</button><button class="k" id="letzter">Zuletzt geöffnetes Verzeichnis</button><button class="k" id="eigene">Von der Kamera geladene Bilder</button></section>
 <button class="k" id="einst" style="background:var(--fl)">Einstellungen</button><p style="text-align:center;margin-top:14px;font-size:14px">Version __VERSION__</p></main>
 <div id="warte" role="status" hidden><div><h2 id="wt"></h2><i><b></b></i><p id="wp"></p><button class="k" id="wzu" hidden>Zurück zur Übersicht</button></div></div>
-<dialog id="dlg"><h2>Einstellungen</h2><div class="nurmac" style="margin:8px 0 16px"><p style="margin:0;overflow-wrap:anywhere">Bilder von der Kamera kommen nach: <span id="zo" style="color:var(--tx)"></span></p><button class="k" id="ziel" style="margin-top:8px">Zielordner ändern …</button></div><label><input type="checkbox" id="es"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label><input type="checkbox" id="eo"><span>Sterne in die Originaldateien schreiben</span></label><p>Auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p>Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="ef"></div><button class="g" id="ez">Fertig</button></dialog>
+<dialog id="dlg"><h2>Einstellungen</h2><div class="nurmac" style="margin:8px 0 16px"><p style="margin:0;overflow-wrap:anywhere">Geladene Bilder kommen nach: <span id="zo" style="color:var(--tx)"></span></p><button class="k" id="ziel" style="margin-top:8px">Zielordner ändern …</button><p style="margin:14px 0 0">Bearbeitungsprogramm: <span id="bn" style="color:var(--tx)"></span></p><button class="k" id="bw" style="margin-top:8px">Programm auswählen …</button></div><label><input type="checkbox" id="es"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><label><input type="checkbox" id="eo"><span>Sterne in die Originaldateien schreiben</span></label><p>Auch auf Netzlaufwerken. Andere Programme sehen die Sterne dann auch. Bitte vorher ein Backup haben.</p><p>Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="ef"></div><button class="g" id="ez">Fertig</button></dialog>
 <script>
 'use strict';
 const E=__EINST__,$=i=>document.getElementById(i),ruf=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
@@ -2493,7 +2894,8 @@ $('einst').onclick=()=>$('dlg').showModal();$('ez').onclick=()=>$('dlg').close()
 const weg=()=>{$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.';$('warte').hidden=true;wartet=0};
 $('kamera').onclick=()=>{location.href='/kamera'};
 const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …',''],ziel:['Zielordner auswählen','Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen.']};
-$('zo').textContent=E.ziel;
+$('zo').textContent=E.ziel;const bn=t=>{$('bn').textContent=t||'noch keines ausgewählt'};bn(E.bearbeiten);
+$('bw').onclick=async()=>{$('bw').disabled=true;try{bn((await ruf('/api/bearbeiten',{waehlen:true})).name)}catch(e){weg()}$('bw').disabled=false};
 for(const a in T)$(a).onclick=async()=>{$('dlg').close();$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
 if(E.gleich){[$('wt').textContent,$('wp').textContent]=T[E.gleich];$('warte').hidden=false;wartet=Date.now();setTimeout(()=>schau(E.gleich))}
 async function schau(a){
@@ -2518,7 +2920,7 @@ def kamera_seite():
 
 def uebersicht_seite():
     e = json.dumps({"felder": EXIF, "sterne": STERNE_AN, "schreiben": SCHREIBEN,
-                    "gleich": gleich[0], "ziel": ziel_kurz()}).replace("<", "\\u003c")
+                    "gleich": gleich[0], "ziel": ziel_kurz(), "bearbeiten": bearbeiten_name() if MAC else ""}).replace("<", "\\u003c")
     return geraetetext(UEBERSICHT.replace("__EINST__", e, 1).replace("__VERSION__", VERSION, 1))
 
 
@@ -2529,9 +2931,17 @@ def galerie_seite():
     except (OSError, ValueError):
         gemerkt = {}
     daten = json.dumps({"OMD_ORDNER": os.path.basename(ordner["wurzel"].rstrip("/")) or "Bilder", "OMD_FELDER": EXIF,
-                        "OMD_STERNE_AN": STERNE_AN, "OMD_SCHREIBEN": SCHREIBEN, "OMD_STERNE": gemerkt}).replace("<", "\\u003c")
+                        "OMD_STERNE_AN": STERNE_AN, "OMD_SCHREIBEN": SCHREIBEN, "OMD_STERNE": gemerkt, "OMD_MARKEN": marken_zeigen(), "OMD_ZIEL": ziel_kurz() if MAC else "Kamerabilder", "OMD_MAC": MAC,
+                        "OMD_EIGEN": (os.path.realpath(ordner["wurzel"]) + "/").startswith(os.path.realpath(ZIEL) + "/")}).replace("<", "\\u003c")
     exif = SEITE[SEITE.index("/*EXIF-" + "ANFANG*/"):SEITE.index("/*EXIF-" + "ENDE*/")]
-    return geraetetext(GALERIE.replace("__EXIFJS__", exif, 1)).replace("__DATEN__", daten, 1)
+    # Fenster "Ordner und Dateinamen" ist dasselbe wie bei der Kamera
+    def teil(a, z):
+        i = SEITE.index(a)
+        return SEITE[i:SEITE.index(z, i) + len(z)]
+    seite = geraetetext(GALERIE.replace("__EXIFJS__", exif, 1).replace("__NDCSS__", teil("/*NDCSS-" + "ANFANG*/", "/*NDCSS-" + "ENDE*/"), 1)
+                        .replace("__NDHTML__", teil("<!--ND-" + "ANFANG-->", "<!--ND-" + "ENDE-->"), 1)
+                        .replace("__NDJS__", teil("/*NAMEN-" + "ANFANG*/", "/*NAMEN-" + "ENDE*/") + "\n" + teil("/*NDJS-" + "ANFANG*/", "/*NDJS-" + "ENDE*/"), 1))
+    return seite.replace("__NAMEN__", json.dumps(namen_lesen()).replace("<", "\\u003c"), 1).replace("__DATEN__", daten, 1)
 
 
 def sterne_merken(daten):
@@ -2668,7 +3078,8 @@ class Seite(BaseHTTPRequestHandler):
         if u.path == "/api/sterne":
             return self.senden({k: v if k != "werte" else dict(v) for k, v in sterne.items()})
         if u.path == "/api/exif":   # Angaben fuer den Dateinamen
-            b = bilder.get(parse_qs(u.query).get("p", [""])[0])
+            p = parse_qs(u.query).get("p", [""])[0]
+            b = bilder.get(p) if p.startswith("/") else ordner_bild(p)
             try:
                 return self.senden(exif_kamera(b) if b else {}, code=200 if b else 404)
             except (KeineKamera, KameraFehler, OSError):
@@ -2730,8 +3141,28 @@ class Seite(BaseHTTPRequestHandler):
             threading.Thread(target=ordner_fotos, args=(pfade,), daemon=True).start()
             return self.senden({"ok": True})
         if self.path == "/api/laden":
-            return self.senden({"ok": starte(daten.get("pfade", []), "fotos" if daten.get("ziel") == "fotos" else "ordner",
+            return self.senden({"ok": starte([bilder[p] for p in daten.get("pfade", []) if p in bilder], "fotos" if daten.get("ziel") == "fotos" else "ordner",
                                               daten.get("ersetzen") is True, daten.get("einheiten") or [])})
+        if self.path == "/api/ordner-laden":
+            quelle = {}
+            for p in daten.get("pfade", []):
+                b = ordner_bild(p)
+                if b:
+                    n = (daten.get("sterne") or {}).get(p)
+                    if n in (0, 1, 2, 3, 4, 5):
+                        b["sterne"] = n
+                    quelle[p] = b
+            return self.senden({"ok": starte(list(quelle.values()), "ordner", False, daten.get("einheiten") or [], quelle)})
+        if self.path == "/api/bearbeiten" and MAC:
+            if daten.get("waehlen"):
+                bearbeiten_wahl()
+                return self.senden({"name": bearbeiten_name()})
+            return self.senden({"text": bearbeiten(daten.get("pfad"))})
+        if self.path == "/api/marken":
+            marken_merken(daten.get("aend") or [])
+            return self.senden({"ok": True})
+        if self.path == "/api/loeschen":
+            return self.senden(loeschen(daten.get("gruppen") or [], daten.get("endgueltig") is True))
         if self.path == "/api/namen":
             namen_merken(daten)
             return self.senden({"ok": True})
@@ -2792,8 +3223,8 @@ def zumachen(s):
 
 
 def anzeigen():
+    sicht["gezeigt"] = time.time()
     if "innen" in sys.argv[1:]:
-        sicht["gezeigt"] = time.time()
         os.system("internalbrowser " + ADRESSE + sicht["pfad"])
     elif MAC:
         subprocess.run(["open", ADRESSE + sicht["pfad"]])

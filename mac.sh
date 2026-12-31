@@ -72,10 +72,8 @@ ENDE
   local R="$T/omdphoto.app/Contents/Resources" P="$T/omdphoto.app/Contents/Info.plist" B=/usr/libexec/PlistBuddy
   { echo '#!/bin/bash'; printf 'PY=%q\nQUELLE=%q\n' "$PY" "$QUELLE"; cat <<'ENDE'
 D="$HOME/Library/Application Support/omdphoto"
-case "$1" in   # Adressen koennen von jeder Webseite kommen: nur diese vier sind erlaubt
+case "$1" in   # Adressen koennen von jeder Webseite kommen: nur einzelne Woerter, das Programm kennt nur wenige davon
   laeuft) kill -0 "$(cat "$D/pid" 2>/dev/null)" 2>/dev/null; exit $? ;;
-  omdphoto://kamera|omdphoto://kamera/) SEITE=kamera ;;
-  omdphoto://start|omdphoto://start/) SEITE=start ;;
   omdphoto://aktualisieren|omdphoto://aktualisieren/)
     N="$D/omdphoto.neu"
     if curl -fsSL "$QUELLE/omdphoto.py" -o "$N" && "$PY" -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), "omdphoto.py", "exec")' "$N" 2>/dev/null; then
@@ -87,7 +85,9 @@ case "$1" in   # Adressen koennen von jeder Webseite kommen: nur diese vier sind
     rm -f "$N"
     echo "Aktualisieren hat nicht geklappt. Ist der Mac im Internet (nicht im WLAN der Kamera)? Die bisherige Version bleibt erhalten." >&2
     exit 1 ;;
-  *) exit 0 ;;
+  *) SEITE="${1#omdphoto://}"; SEITE="${SEITE%/}"
+    [ "omdphoto://$SEITE" = "${1%/}" ] || exit 0
+    case "$SEITE" in ""|*[!a-z]*) exit 0 ;; esac ;;
 esac
 cd "$D" || exit 1
 nohup "$PY" "$D/omdphoto.py" mac "seite=$SEITE" >"$D/protokoll.txt" 2>&1 </dev/null &

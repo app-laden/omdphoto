@@ -40,7 +40,7 @@ h.innerHTML = `<style>
 #gal .zeile{display:flex;justify-content:center;gap:2px}#gal .zeile button{width:46px;height:46px;font-size:27px;line-height:46px;color:#8b94a3}#gal .zeile button.an{color:#ffd34d}
 #gal #vsterne{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));z-index:2;gap:0;transition:opacity .15s;filter:drop-shadow(0 0 2px #000)}#gal #vsterne button{width:30px;height:40px;font-size:17px;line-height:40px;color:#ffffff80}#gal #vsterne button.an{color:#ffd34d}#voll.pur #vsterne{opacity:0;pointer-events:none}
 #gal #vart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gal #vart button{min-height:34px;padding:0 11px;font-size:14px}#voll.pur #vart{opacity:0;pointer-events:none}
-#gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne,#gal.ohne #gfilter{display:none}
+#gal.ohne #vsterne,#gal.ohne .st,#gal.ohne #gstern,#gal.ohne #gsterne{display:none}
 #gsterne{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;background:var(--li);border-radius:14px;padding:8px 12px;text-align:center;font-size:14px;box-shadow:0 6px 24px #0008}
 #gbar{padding:8px 14px;font-size:14px;color:var(--ls);background:var(--bg);width:calc(100% + 28px);margin:0 -14px -10px}#gbar i,#warte i{display:block;height:6px;border-radius:3px;background:var(--li);margin-top:6px;overflow:hidden}#gbar b,#warte b{display:block;height:100%;width:0;background:var(--ak);border-radius:3px;transition:width .2s}
 @keyframes puls{50%{opacity:.45}}#gal .o:not(:has(img)){animation:puls 1.4s infinite}#gal .o.leer{animation:none}
@@ -63,28 +63,35 @@ h.innerHTML = `<style>
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
 #ve[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}
 .nk{display:none}#vgross svg,#vaus svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
-#voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vgross,#voll.ganz #vart{display:none}
+#voll .nur{display:none}#voll.ganz .oben,#voll.ganz #vz,#voll.ganz #vm,#voll.ganz #vs,#voll.ganz #vb,#voll.ganz #vl,#voll.ganz #vgross,#voll.ganz #vart{display:none}
 #voll.ganz .unten{justify-content:flex-start;gap:6px;padding:2px calc(10px + env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom));background:#000}#voll.ganz .unten .kn{min-height:40px;background:none;font-size:15px}
 #voll.ganz .nur{display:flex;align-items:center;gap:7px}#gal #voll.ganz #vsterne{bottom:calc(2px + env(safe-area-inset-bottom));z-index:3}#gal #voll.ganz.pur #vsterne{opacity:1;pointer-events:auto}
 #voll.ganz #vx{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));background:#0008}#voll.ganz #vt{bottom:calc(56px + env(safe-area-inset-bottom))}#voll.ganz video{inset:0;height:calc(100% - 44px)}
-#vw.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
-@media(max-width:480px){.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+#vw.an,#vw2.an{background:var(--ak)!important;color:#14161a!important;font-weight:700}
+@media(max-width:480px){#voll .unten{gap:4px;padding-left:8px;padding-right:8px}#vb,#voll:not(.tonne) #vl,#voll.tonne #vs{display:none}#voll .oben{padding-left:8px;padding-right:8px}#gal #frage .z button{flex:1 1 40%}.nb2{display:none}.nk{display:inline}#gal .kopf.lokal h1{order:-1;flex:1 0 100%}#voll.ganz #ve{display:none}#gal .kn,#gal .seg button{padding:0 9px;font-size:15px}#gal h1{font-size:16px}#gal .fuss{flex-wrap:wrap;gap:8px}#gal .fuss span{flex:1 0 100%}#gal .fuss button{flex:1 1 auto;white-space:nowrap;padding:0 10px}#gal .in{padding-bottom:calc(140px + env(safe-area-inset-bottom))}#gsterne{bottom:calc(112px + env(safe-area-inset-bottom))}#gal h2{font-size:15px}#gart{order:1}#galle{order:2}#gsort{order:3}#gfilter{order:4}#gal select{flex:1 1 45%;width:45%;min-width:0;padding:0 8px;font-size:14px}#voll .nb{display:none}#voll .unten .kn{min-width:44px}}
+#gal .rt{background:#c93a2e!important;color:#fff!important;font-weight:700}#gal .korb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#gal .b.weg{border-color:#ff6b5e}#gal .b.weg .u{background:#5a231f}#gal .u{align-items:center}#gal .u span{min-width:0;overflow-wrap:anywhere}#gal .u span+span{margin-left:auto}#gal .u .korb{flex:none;width:44px;height:40px;margin:-6px -8px -6px 0;display:grid;place-items:center;color:var(--ls)}#gal .weg .u .korb{color:#fff}
+#gal.lok .u{height:48px;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:0;align-content:center;line-height:1.3}#gal.lok .u span{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gal.lok .u .korb{grid-column:2;grid-row:1/3;align-self:center;margin:0 -8px 0 0}#gal.lok .st{bottom:54px}
+#gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
+#frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
+#frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
+#frage .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#frage .z button{flex:1 1 auto;min-height:50px;background:var(--li);padding:0 14px;border-radius:12px}#frage .z .ja{background:var(--ak);color:#14161a;font-weight:700}#frage button:focus-visible{outline:3px solid #fff;outline-offset:2px}#frage .breit{width:100%;margin-top:8px;background:var(--li)}
 </style>
 <div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
-<select id="gfilter" aria-label="Sterne-Filter"><option value="0">Alle Bilder</option><option value="1">★ und mehr</option><option value="2">★★ und mehr</option><option value="3">★★★ und mehr</option><option value="4">★★★★ und mehr</option><option value="5">★★★★★</option></select>
-<button class="kn" id="galle">Alle auswählen</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
+<select id="gfilter" aria-label="Welche Bilder"></select>
+<button class="kn" id="galle">Alle markieren</button><div id="gbar" role="status" style="order:9" hidden><span></span><i><b></b></i></div></div>
 <div class="in" id="gin"></div>
-<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="haupt" id="gteil">Teilen …</button></div>
-<div id="gsterne" hidden>Sterne für die Auswahl<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
+<div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="kn" id="gbearb" style="background:var(--li);min-height:48px" hidden>Bearbeiten</button><button class="kn" id="gladen" style="background:var(--li);min-height:48px" hidden>Laden …</button><button class="kn" id="gweg" style="background:var(--li);min-height:48px" hidden>Löschen …</button><button class="haupt" id="gteil">Teilen …</button></div>
+<div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
-<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><button class="kn" id="vw">Auswählen</button></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Vollbild</button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vs">Teilen</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
-let gruppen = [], art = 'jpg', wahl = new Set(), offen = -1, meldung = '';
+let gruppen = [], art = 'jpg', wahl = new Set(), tonne = new Set(), nur = '', offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
 let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', veraltet = false;
@@ -93,8 +100,30 @@ const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wir
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
 function ordnen() {
   const [was, wie] = sort.split('-'), v = wie === 'ab' ? -1 : 1;
-  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab));
+  liste = gruppen.filter(g => dateien(g).length && (!ab || (g.sterne || 0) >= ab) && (!nur || (nur === 'm' ? wahl : tonne).has(g.s)));
   liste.sort((a, b) => v * (was === 'name' ? nachName(a, b) : (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.zeit && b.zeit && a.zeit !== b.zeit ? (a.zeit < b.zeit ? -1 : 1) : nachName(a, b))));
+}
+
+// ---- Markieren: ein Bild ist markiert oder zum Loeschen markiert, nie beides. Das Programm merkt es sich. ----
+const MARKEN = window.OMD_MARKEN || {};
+const stand0 = x => [x.f.webkitRelativePath, x.f.size, x.f.lastModified];
+function markeSenden(l) {
+  if (!LOKAL || !l.length) return;
+  ruf('/api/marken', {aend: l.flatMap(g => g.d.map(x => { const [p, n, ms] = stand0(x); return [p, tonne.has(g.s) ? 'l' : wahl.has(g.s) ? 'm' : null, n, ms]; }))}).catch(() => { meldung = 'Markierungen konnten nicht gespeichert werden.'; zeigen(); });
+}
+function markeHolen(g) {   // Loeschen gilt nur, wenn jede Datei des Bildes so markiert wurde
+  const w = g.d.map(x => { const [p, n, ms] = stand0(x), m = MARKEN[p]; return m && m[1] === n && m[2] === ms ? m[0] : ''; });
+  if (w.every(x => x === 'l')) tonne.add(g.s); else if (w.includes('m')) wahl.add(g.s);
+}
+function markieren(l, wie) {   // wie: 'm', 'l' oder '' (keine Markierung)
+  for (const g of l) { wahl.delete(g.s); tonne.delete(g.s); if (wie) (wie === 'm' ? wahl : tonne).add(g.s); }
+  if (nur) veraltet = true;
+  meldung = ''; zeigen(); markeSenden(l);
+}
+const kurz = t => { $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 1500); };
+function tonneUm(g) {
+  if (!LOKAL) { kurz('Löschen geht nur, wenn das Verzeichnis mit ' + (/Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1) ? 'der Mac-App' : 'a-Shell') + ' geöffnet ist.'); return; }
+  markieren([g], tonne.has(g.s) ? '' : 'l');
 }
 
 // ---- Sterne ----
@@ -182,6 +211,7 @@ function schreiben(l, n) {
       try {
         const x = g.d.filter(q => q.art !== 'film'), a = await ruf('/api/sterne-schreiben', {n, pfade: x.map(q => q.f.webkitRelativePath)}); if (!a.fertig) throw 0;
         for (const e of a.fertig) { const q = x.find(z => z.f.webkitRelativePath === e[0]); delete merkliste[schluessel(q)]; q.f = new NetzDatei(...e); q.neu = null; gut++; }
+        if (wahl.has(g.s) || tonne.has(g.s)) markeSenden([g]);   // Groesse und Zeit haben sich geaendert
         const jpg = a.fertig.some(e => /\.jpe?g$/i.test(e[0]));
         if (jpg) for (const q of x) delete merkliste[schluessel(q)];   // das JPEG traegt die Sterne, mehr muss die App nicht merken
         g.eigen = n; g.kopieFuer = undefined; for (const e of a.fehler) if (!jpg || !/ohne Feld/.test(e[1])) probleme.push(e[0].split('/').pop() + ': ' + e[1]);
@@ -223,8 +253,8 @@ const datum = t => { const m = t.match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? ne
 
 // dazu = weiterer Ordner: vorhandene Bilder, Auswahl und Ansicht bleiben stehen
 function einlesen(neue, dazu, still) {
-  const kennung = x => x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
-  const nr = ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
+  const kennung = x => LOKAL ? x.webkitRelativePath : x.name + '|' + x.size + '|' + x.lastModified, schon = new Set(dazu ? gruppen.flatMap(g => g.d.map(x => kennung(x.f))) : []);
+  const alt = new Map(LOKAL && dazu ? gruppen.map(g => [g.s, g]) : []), nr = LOKAL ? 1 : ++nummer, m = new Map(), z = n => String(n).padStart(2, '0');
   for (const f of neue) {
     const p = f.name.match(/^([^.].*)\.([^.]+)$/), a = p && ARTEN[p[2].toUpperCase()];
     if (!a || schon.has(kennung(f))) continue;
@@ -232,6 +262,12 @@ function einlesen(neue, dazu, still) {
     if (teile.some(q => q === '@eaDir' || q === '#recycle')) continue;   // Hilfsordner von Synology
     const t = new Date(f.lastModified), tag = /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(ordner) ? ordner : t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
     const s = nr + ':' + teile.slice(0, -1).join('/') + '/' + p[1];
+    const da = alt.get(s);
+    if (da) {   // RAW und JPEG kamen in verschiedenen Abrufen: ein Bild, eine Kachel
+      wahl.delete(s); tonne.delete(s); da.d.push({f, art: a, ext: p[2].toUpperCase()}); markeHolen(da);
+      if (da.klein) URL.revokeObjectURL(da.klein); if (da.mini) URL.revokeObjectURL(da.mini);
+      da.klein = da.mini = da.gelesen = null; da.fertig = da.ohneBild = false; continue;
+    }
     if (!m.has(s)) m.set(s, {s, name: p[1], tag, d: []});
     m.get(s).d.push({f, art: a, ext: p[2].toUpperCase()});
   }
@@ -239,10 +275,10 @@ function einlesen(neue, dazu, still) {
   if (dazu) { gruppen.push(...m.values()); if (!still) meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
   else {
     for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
-    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); meldung = ''; ab = 0; $('gfilter').value = '0'; $('gsort').value = sort;
+    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; $('gfilter').value = '0'; $('gsort').value = sort;
   }
   stand = ''; lauf++;
-  for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; }
+  for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; if (LOKAL) markeHolen(g); }
   if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden';
   if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
@@ -332,7 +368,7 @@ async function rechneKlein(g) {
 
 const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne || 0); };
 // Grosse Ordner stueckweise zeichnen: weitere Kacheln kommen beim Blaettern dazu
-const STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
+const KORB = $('vd').innerHTML, STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
 function malen(anzahl = 0) {
   ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
@@ -341,20 +377,21 @@ function malen(anzahl = 0) {
   blick = new IntersectionObserver(es => { for (const e of es) { const g = e.target.g; if (e.isIntersecting) { blickfeld.add(g); if (!e.target.fertig) zeigeKlein(g); else schaerfen(); } else blickfeld.delete(g); } balken(); }, {root: h, rootMargin: '200px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
-    p.textContent = gruppen.length ? (ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
+    p.textContent = gruppen.length ? (nur ? (nur === 'm' ? 'Keine markierten Bilder.' : 'Keine Bilder zum Löschen markiert.') + (art === 'alles' ? '' : ' Oben auf „Alles“ umschalten, um auch andere Dateiarten zu sehen.') : ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
   let tag = null, gr; const ende = document.createElement('div'); ende.style.height = '1px'; gezeichnet = 0;
   const kachel = (g, i) => {
     if (nurName) { if (!gr) { gr = document.createElement('div'); gr.className = 'gr'; gr.style.marginTop = '14px'; r.append(gr); } }
     else if (g.tag !== tag) {
       tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
-      k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag auswählen';
+      k.className = 'tag'; x.textContent = datum(t); b.textContent = 'Tag markieren';
       b.onclick = () => umschalten(sichtbar().filter(q => q.tag === t));
       k.append(x, b); gr = document.createElement('div'); gr.className = 'gr'; r.append(k, gr);
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
-    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' auswählen'); w.onclick = () => umschalten([g]);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
+    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => tonneUm(g); u.append(k); }
     g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
     e.append(o, w, g.stern, u); gr.append(e); blick.observe(o);
   };
@@ -364,19 +401,24 @@ function malen(anzahl = 0) {
   if (ende.isConnected) wache.observe(ende);
   zeigen();
 }
-function umschalten(l) { const an = l.every(g => wahl.has(g.s)); l.forEach(g => an ? wahl.delete(g.s) : wahl.add(g.s)); meldung = ''; zeigen(); if (!an) vorsorgen(l); }
+// Bei mehreren Bildern bleiben die zum Loeschen markierten, wie sie sind
+function umschalten(l) { if (l.length > 1) l = l.filter(g => !tonne.has(g.s)); if (!l.length) return; const an = l.every(g => wahl.has(g.s)); markieren(l, an ? '' : 'm'); if (!an) vorsorgen(l); }
 const gewaehlt = () => sichtbar().filter(g => wahl.has(g.s));
 function zeigen() {
-  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.querySelector('.w').setAttribute('aria-pressed', an); }
+  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.classList.toggle('weg', tonne.has(e.dataset.s)); e.querySelector('.w').setAttribute('aria-pressed', an); }
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
-  $('galle').textContent = v.length && w.length === v.length ? 'Auswahl aufheben' : 'Alle auswählen'; $('galle').disabled = !v.length;
+  const frei = v.filter(g => !tonne.has(g.s)).length;
+  $('galle').textContent = frei && w.length === frei ? 'Markierung aufheben' : 'Alle markieren'; $('galle').disabled = !frei;
+  for (const o of $('gfilter').options) if (o.value === 'm' || o.value === 'l') o.textContent = (o.value === 'm' ? 'Markierte (' : 'Zum Löschen (') + (o.value === 'm' ? wahl : tonne).size.toLocaleString('de-DE') + ')';
+  $('gweg').textContent = tonne.size ? tonne.size.toLocaleString('de-DE') + ' löschen …' : 'Löschen …'; $('gweg').style.opacity = tonne.size ? 1 : .45; $('gladen').disabled = !v.length;
+  $('gbearb').hidden = w.length !== 1 || !haupt(w[0]);
   const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : 'Teilen …';
   $('gfoto').disabled = !d.length || !!foto; $('gfoto').style.opacity = d.length && !foto ? 1 : .45; if (foto) meldung = foto;
   $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
-  $('ginfo').textContent = meldung || (d.length ? w.length + ' von ' + v.length + ' ausgewählt · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis auswählen');
-  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Ausgewählt' : 'Auswählen';
+  $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
+  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -428,9 +470,13 @@ $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textCo
 $('galle').onclick = () => umschalten(sichtbar());
 $('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
 $('gsort').onchange = e => { sort = e.target.value; try { localStorage.setItem('omdphoto-sort', sort); } catch (x) {} meldung = ''; malen(); h.scrollTop = 0; if (sort.startsWith('datum')) alleLesen(); };
-$('gfilter').onchange = e => { ab = +e.target.value; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
+$('gfilter').onchange = e => { const f = e.target.value; nur = f === 'm' || f === 'l' ? f : ''; ab = nur ? 0 : +f; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
 sternzeile($('vsterne'), n => { const g = sichtbar()[offen]; bewerten([g], g.sterne === n ? 0 : n); });
 sternzeile($('gsterne').querySelector('.zeile'), n => { bewerten(gewaehlt(), n); $('gsterne').hidden = true; });
+function filterListe() {
+  const alt = $('gfilter').value || '0', o = [['0', 'Alle Bilder'], ['m', ''], ...(LOKAL ? [['l', '']] : []), ...(sterneAn() ? [1, 2, 3, 4, 5].map(n => [n, '★'.repeat(n) + (n < 5 ? ' und mehr' : '')]) : [])];
+  $('gfilter').replaceChildren(...o.map(([v, t]) => new Option(t, v))); $('gfilter').value = alt; if ($('gfilter').selectedIndex < 0) $('gfilter').value = '0';
+}
 $('gkeine').onclick = () => { bewerten(gewaehlt(), 0); $('gsterne').hidden = true; };
 $('gstern').onclick = () => { $('gsterne').hidden = !$('gsterne').hidden; };
 $('gzurueck').onclick = () => { lauf++; kommt = false; h.hidden = true; document.body.style.overflow = ''; if (blick) blick.disconnect(); };
@@ -482,7 +528,7 @@ async function laden(g, i) {
   $('vart').hidden = !beides(g); for (const b of $('vart').children) b.setAttribute('aria-pressed', (b.dataset.v === 'raw') === raw);
   const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
-  $('v1').hidden = !!film; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
+  $('v1').hidden = $('vb').disabled = !!film; $('vb').style.opacity = film ? .45 : 1; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
   if (film) { clearTimeout(spaet); adresse = adr(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g, raw); } catch (e) { q = null; }
   if (!q || !q.blob) clearTimeout(spaet);
@@ -507,7 +553,7 @@ async function exif() {
 $('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
 $('geinst').onclick = () => einstellungen();
 // Sterne nach den Einstellungen ein- oder ausblenden
-window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); if (!sterneAn() && ab) { ab = 0; $('gfilter').value = '0'; if (!h.hidden) neuOrdnen(); } if (!h.hidden) { zeigen(); if (sterneAn()) vorsorgen(gewaehlt()); } };
+window.sterneAnwenden = () => { h.classList.toggle('ohne', !sterneAn()); filterListe(); if (!sterneAn() && ab) { ab = 0; $('gfilter').value = '0'; if (!h.hidden) neuOrdnen(); } if (!h.hidden) { zeigen(); if (sterneAn()) vorsorgen(gewaehlt()); } };
 sterneAnwenden();
 // ---- Vollbild: nur Bild, Sterne, Aufnahmedaten und eine duenne Leiste; verdeckt auch die Leiste von a-Shell ----
 const F = $('voll'), echt = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -524,7 +570,7 @@ for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.
 G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
 function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
-$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = () => umschalten([sichtbar()[offen]]);
+$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([sichtbar()[offen]]); $('vd').onclick = $('vd2').onclick = () => tonneUm(sichtbar()[offen]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
 const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
@@ -543,8 +589,129 @@ const hoch = e => {
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
-addEventListener('keydown', e => { if (offen < 0) return; if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+// Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
+let fragt = null;
+function frage(titel, texte, knoepfe, dazu) {
+  if (fragt) fragt('');
+  return new Promise(fertig => {
+    const f = document.createElement('div'), i = document.createElement('div'), t = document.createElement('h2'), z = document.createElement('div'), vorher = document.activeElement;
+    f.id = 'frage'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', titel); t.textContent = titel; i.append(t);
+    for (const x of texte) if (x) { const p = document.createElement('p'); if (x[0] === '!') p.className = 'warn'; p.textContent = x.replace(/^!/, ''); i.append(p); }
+    if (dazu) i.append(dazu);
+    z.className = 'z'; f.append(i); i.append(z);
+    const zu = a => { if (fragt !== zu) return; fragt = null; f.remove(); if (vorher && vorher.focus) vorher.focus(); fertig(a); }; fragt = zu;
+    for (const [k, w, c] of knoepfe) { const b = document.createElement('button'); b.textContent = w; b.dataset.k = k; if (c) b.className = c; b.onclick = () => zu(k); z.append(b); }
+    f.onclick = e => { if (e.target === f && !f.dataset.fest) zu(''); };
+    (offen >= 0 ? $('voll') : h).append(f); if (z.firstChild) z.firstChild.focus();
+  });
+}
+addEventListener('keydown', e => {
+  if (h.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (fragt) { if (e.key === 'Escape' && !$('frage').dataset.fest) fragt(''); return; }
+  if (offen < 0) return; const g = sichtbar()[offen], taste = e.key.toLowerCase();
+  if (taste === ' ' || taste === 'd') {
+    e.preventDefault(); if (e.repeat) return; if (document.activeElement) document.activeElement.blur();   // sonst drueckt die Leertaste auch den Knopf
+    if (taste === 'd') tonneUm(g); else umschalten([g]);
+    if (F.classList.contains('pur') && (LOKAL || taste === ' ')) kurz(tonne.has(g.s) ? 'Zum Löschen markiert' : wahl.has(g.s) ? 'Markiert' : 'Nicht markiert');
+    return;
+  }
+  if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
+  if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+// ---- Loeschen: nur mit a-Shell oder Mac-App ----
+const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
+let loescht = false, abwarten = async () => {};
+function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehmen
+  const p = new Set(pfade), vorn = offen >= 0 ? sichtbar()[offen] : null; let platz = offen;
+  for (const g of gruppen) g.d = g.d.filter(x => !p.has(x.f.webkitRelativePath));
+  const fort = g => !g.d.length;
+  if (vorn && fort(vorn)) platz = liste.slice(0, offen).filter(g => !fort(g)).length; else if (vorn) platz = liste.filter(g => !fort(g)).indexOf(vorn);
+  for (const g of gruppen) if (fort(g)) { wahl.delete(g.s); tonne.delete(g.s); blickfeld.delete(g); for (const u of [g.klein, g.mini]) if (u) URL.revokeObjectURL(u); }
+  gruppen = gruppen.filter(g => !fort(g)); liste = liste.filter(g => !fort(g));
+  if (nur === 'l' && !tonne.size) { nur = ''; $('gfilter').value = '0'; }
+  if (offen < 0) { neuOrdnen(); return; }
+  veraltet = true; if (!liste.length) zu(); else if (vorn && fort(vorn)) auf(Math.min(platz, liste.length - 1)); else { offen = platz; $('vn').textContent = vorn.name + ' · ' + (offen + 1) + ' von ' + liste.length; $('vz').disabled = !offen; $('vm').disabled = offen === liste.length - 1; zeigen(); }
+}
+async function loeschFragen() {
+  if (loescht || !LOKAL) return; loescht = true;
+  try {
+    const sagen = t => { if (offen >= 0) kurz(t); else { meldung = t; zeigen(); } };
+    let l = gruppen.filter(g => tonne.has(g.s)); const eins = !l.length && offen >= 0;
+    if (eins) l = [sichtbar()[offen]];
+    if (!l.length) { sagen('Es ist nichts zum Löschen markiert. Dafür unter einem Bild den Papierkorb antippen.'); return; }
+    await abwarten(true); if (offenGesamt) { sagen('Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'); return; }
+    if (sterneAn()) await Promise.race([Promise.all(l.map(g => kopf(g).catch(() => {}))), new Promise(f => setTimeout(f, 4000))]);
+    const d = l.flatMap(g => g.d), paar = l.some(beides), hell = sterneAn() ? l.filter(g => g.sterne).length : 0, unklar = sterneAn() ? l.filter(g => haupt(g) && g.sterne === undefined).length : 0;
+    const a = await frage((l.length === 1 ? (eins ? 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + ' wirklich löschen?', [
+      (l.length === 1 ? l[0].name + '. ' : '') + 'Das ' + (d.length === 1 ? 'ist 1 Datei' : 'sind ' + zahl(d.length, '', 'Dateien')) + (paar ? ' (RAW und JPEG)' : '') + '.',
+      !eins && offen >= 0 && !tonne.has(sichtbar()[offen].s) ? '!Das gerade gezeigte Bild ist nicht dabei.' : '',
+      hell ? '!Achtung: ' + (l.length === 1 ? 'Das Bild hat Sterne.' : zahl(hell, 'davon hat', 'davon haben') + ' Sterne.') : '',
+      unklar ? '!Bei ' + zahl(unklar, 'Bild', 'Bildern') + ' ist noch nicht bekannt, ob Sterne vergeben sind.' : '',
+      window.OMD_MAC ? 'Die Dateien kommen in den Papierkorb. Auf einer Speicherkarte wird der Platz erst frei, wenn du ihn leerst.' : 'Die Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.'],
+      [['', 'Abbrechen'], ...(eins ? [] : [['ansehen', 'Erst ansehen']]), ['ja', 'Löschen', 'rt']]);
+    if (a === 'ansehen') { if (offen >= 0) zu(); nur = 'l'; ab = 0; $('gfilter').value = 'l'; art = 'alles'; meldung = ''; malen(); h.scrollTop = 0; return; }
+    if (a === 'ja') await loeschen(l, !window.OMD_MAC);
+  } finally { loescht = false; }
+}
+async function loeschen(l, endgueltig) {
+  const weg = [], fehler = [], ohne = new Set(); let halt = false;
+  const lauf = frage('Wird gelöscht …', [' '], [['halt', 'Anhalten']]).then(() => { halt = true; }), text = $('frage').querySelector('p'); $('frage').dataset.fest = '1'; const schliessen = fragt;
+  for (let i = 0; i < l.length && !halt; i += 10) {
+    text.textContent = i + ' von ' + zahl(l.length, 'Bild', 'Bildern');
+    try { const a = await ruf('/api/loeschen', {endgueltig, gruppen: l.slice(i, i + 10).map(g => g.d.map(stand0))}); weg.push(...a.weg); fehler.push(...a.fehler); a.ohne.forEach(p => ohne.add(p)); }
+    catch (e) { fehler.push(['', 'Das Programm antwortet nicht.']); break; }
+  }
+  schliessen(''); await lauf; const vorher = gruppen.length; if (weg.length) entfernen(weg);
+  const n = vorher - gruppen.length, wort = endgueltig ? ' gelöscht' : ' in den Papierkorb gelegt';
+  meldung = (weg.length ? zahl(n, 'Bild', 'Bilder') + ' (' + zahl(weg.length, 'Datei', 'Dateien') + ')' + wort + '.' : 'Es wurde nichts gelöscht.') + (fehler.length ? ' Nicht gelöscht: ' + fehler.slice(0, 3).map(([p, t]) => (p ? p.split('/').pop() + ' ' : '') + t).join(' · ') + (fehler.length > 3 ? ' und ' + (fehler.length - 3) + ' weitere' : '') : '');
+  if (offen >= 0) { const t = meldung; $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, fehler.length ? 6000 : 2000); }
+  zeigen();
+  const rest = l.filter(g => g.d.some(x => ohne.has(x.f.webkitRelativePath))); if (!rest.length) return;
+  const a = await frage(zahl(rest.length, 'Bild', 'Bilder') + ' endgültig löschen?', ['Hier gibt es keinen Papierkorb, zum Beispiel weil es ein Netzlaufwerk ist.', '!' + zahl(rest.flatMap(g => g.d).length, 'Datei', 'Dateien') + ' würden endgültig gelöscht. Das lässt sich nicht rückgängig machen.'], [['', 'Abbrechen'], ['ja', 'Endgültig löschen', 'rt']]);
+  if (a === 'ja') await loeschen(rest, true);
+}
+// ---- Laden in den Zielordner, umbenannt nach den Regeln von FotoDownload ----
+async function ladeFragen() {
+  const w = gewaehlt(), l = w.length ? w : sichtbar().filter(g => !tonne.has(g.s)); if (!l.length || loescht) return;
+  const je = {jpg: l.flatMap(g => g.d.filter(x => x.art === 'jpg')), raw: l.flatMap(g => g.d.filter(x => x.art === 'raw')), alles: l.flatMap(g => g.d)};
+  const o = [['jpg', 'Nur JPEG'], ['raw', 'Nur RAW'], ['alles', je.jpg.length && je.raw.length ? 'JPEG und RAW' : 'Alle Dateien']].filter(([k]) => je[k].length && (k === 'alles' || je[k].length < je.alles.length));
+  let was = o.some(([k]) => k === art) ? art : 'alles'; const k = document.createElement('div');
+  for (const [v, t] of o) { const b = document.createElement('label'), c = document.createElement('input'), s = document.createElement('span'), m = document.createElement('small'); c.type = 'radio'; c.name = 'gwas'; c.checked = v === was; c.onchange = () => { was = v; }; s.textContent = t; m.textContent = zahl(je[v].length, 'Datei', 'Dateien') + ', ' + mb(je[v].reduce((a, x) => a + x.f.size, 0)); s.append(m); b.append(c, s); k.append(b); }
+  const bei = x => { const t = new Date(x.f.lastModified), z = n => String(n).padStart(2, '0'); return {path: x.f.webkitRelativePath, name: x.f.name, art: x.art, tag: t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()), zeit: z(t.getHours()) + ':' + z(t.getMinutes()) + ':' + z(t.getSeconds())}; };
+  const p = document.createElement('p'), q = document.createElement('button'); p.style.marginTop = '12px'; const erstes = () => { const b = bei(je.alles[0]), t = l.find(g => g.d.length).zeit; if (t) [b.tag, b.zeit] = t.split(' '); return b; }; p.textContent = 'Nach „' + window.OMD_ZIEL + '“, zum Beispiel als:\n' + nbeispiel(erstes()); q.className = 'kn breit'; q.textContent = 'Ordner und Namen ändern …'; q.onclick = () => fragt('namen'); k.append(p, q);
+  const a = await frage(zahl(l.length, 'Bild', 'Bilder') + (w.length ? ' laden' : ' laden (alle gezeigten)'), ['Die Dateien werden kopiert. Die Originale bleiben, wo sie sind.'], [['', 'Abbrechen'], ['ja', 'Laden', 'ja']], k);
+  if (a === 'namen') { NHIER.erstes = erstes; NHIER.fertig = ladeFragen; noeffnen(); return; }
+  if (a !== 'ja') return;
+  const d = je[was], sterne = {}; if (sterneAn()) for (const g of l) { const n = gemerkt(g); if (n !== null) for (const x of g.d) sterne[x.f.webkitRelativePath] = n; }
+  let halt = false; const lauf = frage('Wird vorbereitet …', [' '], [['halt', 'Abbrechen']]).then(() => { halt = true; }), text = $('frage').querySelector('p'), titel = $('frage').querySelector('h2'); $('frage').dataset.fest = '1'; const schliessen = fragt; let s = null;
+  try {
+    const einheiten = await nplan(d.map(bei), (a, n) => { text.textContent = 'Aufnahmedaten: ' + a + ' von ' + n; }, () => halt);
+    if (!halt) {
+      const r = await ruf('/api/ordner-laden', {pfade: d.map(x => x.f.webkitRelativePath), einheiten, sterne}); if (!r.ok) throw new Error('belegt'); titel.textContent = 'Wird geladen …';
+      for (;;) { s = await ruf('/api/status'); if (!s.laeuft) break; if (halt) await ruf('/api/abbruch', {}); text.textContent = s.nr + ' von ' + s.anzahl + ' · ' + mb(s.bytes) + ' von ' + mb(s.gesamt); await new Promise(f => setTimeout(f, 300)); }
+    }
+    meldung = !s ? 'Abgebrochen.' : (s.abbruch ? 'Abgebrochen. ' : '') + zahl(s.fertig.length - s.schon, 'Datei', 'Dateien') + ' geladen' + (s.schon ? ', ' + s.schon + ' lagen schon im Zielordner' : '') + '.' + (s.fehler.length ? ' ' + s.fehler.slice(0, 3).join(' · ') : '');
+  } catch (e) { meldung = e.message === 'belegt' ? 'Es wird gerade schon geladen. Bitte danach noch einmal versuchen.' : 'Laden hat nicht geklappt. Ist das Laufwerk noch erreichbar?'; }
+  schliessen(''); await lauf; zeigen();
+}
+// ---- An ein Bildbearbeitungsprogramm geben: das RAW, sonst das JPEG. Am Mac oeffnet es das Original direkt, sonst ueber den Teilen-Dialog. ----
+let gibt = false;
+async function bearbeiten(g, sagen) {
+  const x = g && (g.d.find(q => q.art === 'raw') || g.d.find(q => q.art === 'jpg')); if (!x || gibt) return;
+  if (!window.OMD_MAC) {
+    if (!LOKAL && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) { sagen('Direkt an ein Programm übergeben geht am Mac, wenn das Verzeichnis mit der Mac-App geöffnet ist.'); return; }
+    teilen([x], sagen); return;
+  }
+  gibt = true; sagen('Bearbeitungsprogramm wird geöffnet …');
+  try { const a = await ruf('/api/bearbeiten', {pfad: x.f.webkitRelativePath}); sagen(a.text); } catch (e) { sagen('Das Programm antwortet nicht.'); } finally { gibt = false; }
+}
+const vsagen = t => { $('vt').textContent = t; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 5000); };
+$('vb').onclick = () => bearbeiten(sichtbar()[offen], vsagen);
+$('gbearb').onclick = () => bearbeiten(gewaehlt()[0], t => { meldung = t; zeigen(); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
+  $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = !!window.OMD_EIGEN;
+  h.classList.add('lok');
+  $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
   $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
   $('gheim').hidden = $('gwechsel').hidden = false; h.querySelector('.kopf').classList.add('lokal'); let wechselt = false;
@@ -566,9 +733,10 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     } catch (e) { meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; }
     D.hidden = true; wechselt = false; eilig = false; zeigen();
   };
-  const abwarten = async () => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
+  abwarten = async (nochmal) => {   // auf das Schreiben der Sterne warten, solange es vorangeht; ein zweiter Tipp geht sofort weiter
     if (!offenGesamt || eilig) return; eilig = true; meldung = 'Sterne werden noch gespeichert …'; zeigen(); let stand0 = offenFertig, t = Date.now();
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
+    if (nochmal) { eilig = false; meldung = ''; }
   };
   $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
   $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
@@ -578,7 +746,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     foto = ''; meldung = a ? a.fertig.length + (a.fertig.length === 1 ? ' Datei' : ' Dateien') + ' in der Fotos-App.' + (a.fehler.length ? ' ' + a.fehler.slice(0, 3).join(' · ') : '') : 'Das Programm antwortet nicht.'; zeigen();
   };
   (async () => {   // Ordner schrittweise uebernehmen, waehrend Python noch sucht
-    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = true;
+    let ab = 0, erst = true, pause = 150; kommt = true; h.hidden = false; $('galle').disabled = $('gteil').disabled = $('gfoto').disabled = $('gstern').disabled = $('gladen').disabled = true;
     for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art); $('gsort').value = sort;
     const p = document.createElement('p'); p.id = 'gwarte'; p.style.cssText = 'margin:40px 0;text-align:center;color:var(--ls)'; p.textContent = 'Verzeichnis wird geöffnet. Die ersten Bilder erscheinen gleich.'; $('gin').append(p); balken();
     const spaet = setTimeout(() => { p.textContent = 'Das Laufwerk antwortet langsam. Bitte noch etwas Geduld.'; }, 8000);
@@ -586,7 +754,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
       if (wechselt) { await new Promise(f => setTimeout(f, 300)); continue; }
       let a; try { a = await ruf('/api/dateien?ab=' + ab); } catch (e) { kommt = false; meldung = 'Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.'; zeigen(); return; }
       if (wechselt) continue;   // Antwort koennte schon zum neuen Verzeichnis gehoeren
-      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
+      if (a.eintraege.length) { ab += a.eintraege.length; einlesen(a.eintraege.filter(Boolean).map(e => new NetzDatei(...e)), !erst, true); erst = false; clearTimeout(spaet); }
       if (a.fertig && ab >= a.anzahl) break;
       if (ab >= a.anzahl) { await new Promise(f => setTimeout(f, pause)); pause = Math.min(4000, pause * 1.6); }
     }
