@@ -70,5 +70,6 @@ prog = zwischen(prog, "/*NAMEN-ANFANG*/\n", "/*NAMEN-ENDE*/", regeln)
 prog = zwischen(prog, "<!--KARTEN-ANFANG-->", "<!--KARTEN-ENDE-->", karten)
 schreib("omdphoto.py", re.sub(r'^VERSION = "[^"]+"', 'VERSION = "%s"' % version, prog, count=1, flags=re.M))
 schreib("index.html", re.sub(r"const VERSION='[^']+'", "const VERSION='%s'" % version, seite, count=1))
+schreib("version.txt", version + "\n")   # danach sieht das Programm, ob es veraltet ist
 schreib("sw.js", re.sub(r"const VERSION = '[^']+'", "const VERSION = '%s'" % version, sw, count=1))
 print("Version", version, "mit den Namensregeln aus FotoDownload", fdv)

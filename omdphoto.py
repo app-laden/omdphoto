@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.21.3"
+VERSION = "0.22.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2264,6 +2264,7 @@ addEventListener('keydown', e => {
 // ---- Loeschen: nur mit a-Shell oder Mac-App ----
 const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
 let loescht = false, abwarten = async () => {};
+if (LOKAL) window.OMD_FERTIG = async () => { await abwarten(true); return !offenGesamt; };   // vor dem Aktualisieren
 function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehmen
   const p = new Set(pfade), vorn = offen >= 0 ? sichtbar()[offen] : null; let platz = offen;
   for (const g of gruppen) g.d = g.d.filter(x => !p.has(x.f.webkitRelativePath));
@@ -2578,7 +2579,74 @@ MAC_TEXTE = [
 ]
 
 
+QUELLE = os.environ.get("OMDPHOTO_QUELLE", "https://app-laden.github.io/omdphoto")
+neustart = [None]   # Mac: Angabe, womit das neue Programm weitermacht
+
+
+def zahlen(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+def aktualisieren(version, weiter):
+    """Laedt die neue Fassung dieser Datei, prueft sie und ersetzt sich selbst. Antwort: "" oder ein Fehlertext."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version or "") or zahlen(version) <= zahlen(VERSION):
+        return "Es gibt keine neuere Version."
+    if job["laeuft"]:
+        return "Es wird gerade geladen. Bitte danach aktualisieren."
+    adresse, datei = QUELLE + "/omdphoto.py?v=" + version, os.path.abspath(__file__)
+    try:
+        if MAC:   # curl kennt immer die Zertifikate des Systems, Python am Mac nicht
+            a = subprocess.run(["curl", "-fsSL", "--max-time", "60", adresse], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            if a.returncode:
+                raise OSError("curl")
+            roh = a.stdout
+        else:
+            with urllib.request.urlopen(adresse, timeout=30) as a:
+                roh = a.read()
+        text = roh.decode("utf-8")
+        da = re.search(r'^VERSION = "([\d.]+)"$', text, re.M)
+        compile(text, "omdphoto.py", "exec")
+    except (OSError, ValueError, SyntaxError):
+        return "Laden hat nicht geklappt. Ist das Gerät im Internet (nicht im WLAN der Kamera)? Die bisherige Version bleibt erhalten."
+    if not da or zahlen(da[1]) < zahlen(version) or "def main():" not in text:
+        return "Die neue Version ist noch nicht überall verfügbar. Bitte in etwa 10 Minuten noch einmal versuchen."
+    try:
+        with schreib_sperre:   # nicht mitten in eine Bilddatei hinein
+            with open(datei + ".neu", "wb") as f:
+                f.write(roh)
+            os.replace(datei + ".neu", datei)
+    except OSError as e:
+        return "Das Programm ließ sich nicht ablegen (%s)." % (e.strerror or e)
+    if MAC:
+        neustart[0] = "kamera" if weiter == "/kamera" else "letzter" if weiter == "/ordner" and zeile_lesen("letzter.txt") == ordner["wurzel"] else "start"
+    return ""
+
+
+# Hinweis auf eine neue Version: Knopf in der Kopfzeile, nie ueber einem Bild. Ohne Internet passiert nichts.
+NEUHEIT = """<script>(async()=>{
+const jetzt='__V__',mac=__M__,z=v=>v.split('.').reduce((a,x)=>a*1000+ +x,0);await new Promise(f=>setTimeout(f,1500));
+let v='';try{v=(await(await fetch('__Q__/version.txt?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})).text()).trim()}catch(e){return}
+if(!/^\\d+\\.\\d+\\.\\d+$/.test(v)||z(v)<=z(jetzt))return;
+const k=document.createElement('button'),o=document.querySelector('#gal .kopf h1,header h1');if(!o)return;
+k.id='neuheit';k.className='kn';k.textContent='Neue Version '+v+' laden';k.style.cssText='background:#2e7d4f!important;color:#fff!important;font-weight:700;flex:none';o.after(k);
+const sag=(t,ok)=>{const a=document.createElement('div'),b=document.createElement('div'),p=document.createElement('p'),c=document.createElement('button');
+ a.setAttribute('role','alertdialog');a.style.cssText='position:fixed;inset:0;z-index:90;background:#000b;display:grid;place-items:center;padding:16px';b.style.cssText='background:#20242b;color:#eef1f4;border-radius:18px;padding:20px;max-width:420px';p.style.margin='0 0 14px';p.textContent=t;
+ c.textContent='OK';c.style.cssText='font:inherit;border:0;border-radius:12px;min-height:44px;width:100%;background:#ff9f2e;color:#14161a;font-weight:700';c.onclick=()=>a.remove();b.append(p,c);a.append(b);document.body.append(a);c.focus()};
+k.onclick=async()=>{k.disabled=true;k.textContent='Wird geladen …';const zurueck=t=>{k.disabled=false;k.textContent='Neue Version '+v+' laden';sag(t)};
+ try{if(window.OMD_FERTIG&&!await OMD_FERTIG())return zurueck('Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.');
+  const a=await(await fetch('/api/aktualisieren',{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify({version:v,weiter:location.pathname})})).json();
+  if(a.fehler)return zurueck(a.fehler);
+  if(!mac){k.remove();return sag('Version '+v+' ist geladen. Sie gilt, sobald du omdphoto beendest und neu öffnest.')}
+  k.textContent='Startet neu …';
+  for(let i=0;i<40;i++){await new Promise(f=>setTimeout(f,500));try{const s=await(await fetch('/api/status',{cache:'no-store',headers:{'X-Kamerabilder':'1'}})).json();if(s.version!==jetzt){location.replace(location.pathname==='/kamera'?'/kamera':'/');return}}catch(e){}}
+  sag('Die neue Version ist geladen, hat sich aber nicht wieder gemeldet. Bitte das Fenster schließen und omdphoto neu öffnen.')
+ }catch(e){zurueck('Das Programm antwortet nicht.')}};
+})()</script>"""
+
+
 def geraetetext(seite):
+    i = seite.rindex("</body>")
+    seite = seite[:i] + NEUHEIT.replace("__V__", VERSION).replace("__M__", "true" if MAC else "false").replace("__Q__", QUELLE) + seite[i:]
     if MAC:
         for a, b in MAC_TEXTE:
             seite = seite.replace(a, b)
@@ -3377,6 +3445,12 @@ class Seite(BaseHTTPRequestHandler):
             if lage["phase"] == "waehlt":   # Hauptfaden wartet auf a-Shell: Anschluss hier freigeben
                 threading.Thread(target=zumachen, args=(aktuell[0],), daemon=True).start()
             return
+        if self.path == "/api/aktualisieren":
+            fehler = aktualisieren(daten.get("version"), daten.get("weiter"))
+            self.senden({"fehler": fehler})
+            if neustart[0]:
+                ende.set()
+            return
         if self.path == "/api/abbruch":
             job["abbruch"] = True
             return self.senden({"ok": True})
@@ -3566,7 +3640,10 @@ def main():
     sicht["pfad"] = "/ordner" if ordner["wurzel"] else "/kamera" if "seite=kamera" in args else "/"
     gleich[0] = next((a for a in ("neu", "letzter") if "seite=" + a in args), None)
     beobachten()
-    anzeigen()
+    if "still" in args:   # nach dem Aktualisieren: das Fenster ist noch offen und laedt sich neu
+        sicht["gezeigt"] = time.time()
+    else:
+        anzeigen()
     zuletzt = time.time()
     takt = 0
     try:
@@ -3607,6 +3684,10 @@ def main():
     job["abbruch"] = True
     sterne["lauf"] += 1
     zumachen(server)
+    if neustart[0]:
+        rest = [a for a in args if a != "still" and not a.startswith("seite=")]
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + rest + ["still", "seite=" + neustart[0]])
     if heimweg[0] and "innen" in args:
         zur_startseite()
     print("Beendet.")

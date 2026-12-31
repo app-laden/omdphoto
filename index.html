@@ -99,6 +99,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p><b>iPhone und iPad:</b> Es öffnet sich der Teilen-Dialog. Dort das Programm auswählen.</p></details>
 <ul><li class="nurmac"><b>Wo sind die Bilder?</b> Im Ordner „Bilder“ unter „omdphoto“, ein Ordner je Tag. In der Übersicht („‹ Übersicht“ in der Kamera-Ansicht) lässt sich unter „Einstellungen“ ein anderer Zielordner wählen.</li>
 <li class="nurmac"><b>„Kamera“ öffnet sich nicht?</b> Dann fehlt die Einrichtung, siehe „Mac-App einrichten und aktualisieren“. Oder der Zugriff ist gesperrt: Systemeinstellungen → Datenschutz &amp; Sicherheit → Lokales Netzwerk → „omdphoto Kamera“ einschalten.</li>
+<li><b>Neue Version:</b> Die grüne Leiste hier aktualisiert nur diese Startseite. Das Programm dahinter meldet sich selbst: Mit Internet erscheint oben „Neue Version … laden“. <span class="nurmac">Am Mac startet es danach von selbst neu.</span><span class="nurios">Danach omdphoto beenden und neu öffnen.</span></li>
 <li class="nurmac"><b>Fenster ohne Adresszeile:</b> Die Mac-App nimmt dafür Brave, Chrome oder Edge, je nachdem, was zuerst gefunden wird. Ist keiner davon installiert, öffnet sich dein Standardbrowser mit Adresszeile.</li>
 <li class="nurmac"><b>Wieder entfernen?</b> „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners in den Papierkorb legen.</li>
 <li class="nurios"><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
@@ -149,7 +150,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.21.3',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.22.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

@@ -640,6 +640,7 @@ addEventListener('keydown', e => {
 // ---- Loeschen: nur mit a-Shell oder Mac-App ----
 const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
 let loescht = false, abwarten = async () => {};
+if (LOKAL) window.OMD_FERTIG = async () => { await abwarten(true); return !offenGesamt; };   // vor dem Aktualisieren
 function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehmen
   const p = new Set(pfade), vorn = offen >= 0 ? sichtbar()[offen] : null; let platz = offen;
   for (const g of gruppen) g.d = g.d.filter(x => !p.has(x.f.webkitRelativePath));
