@@ -36,7 +36,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 .kachel[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--ak)}#wege .klein{margin:0 2px}#wege .k{margin-top:14px}
 .innen{background:var(--li);margin:0 0 14px}
 [hidden],html:not(.ios) .nurios,html:not(.mac) .nurmac,html.ios .nichtios{display:none!important}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an{box-shadow:inset 0 0 0 2px var(--ak)}
+#mac pre,#mac .k{background:var(--fl)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an{box-shadow:inset 0 0 0 2px var(--ak)}
 @media (hover:hover) and (pointer:fine){main,dialog{zoom:.84}}
 </style></head><body><main>
 <h1>omdphoto</h1>
@@ -50,7 +50,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radi
 <a class="start" id="vneu" href="#">Mit <span class="nurios">a-Shell</span><span class="nurmac">Mac-App</span> öffnen</a>
 <p class="l klein">Alle Funktionen, auch Löschen und Laden. <span class="nurios">Die ersten Bilder erscheinen sofort. Braucht a-Shell mini.</span><span class="nurmac">Braucht die einmalige Einrichtung.</span></p>
 <a class="k" id="vletzt" href="#">Zuletzt mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> geöffnetes Verzeichnis</a></section>
-<details id="mac" class="nurmac"><summary>Mac-App einrichten und aktualisieren</summary>
+<button class="k kn2" id="einst">Einstellungen</button>
+<details id="ein" class="nurios"><summary>Einrichten und aktualisieren</summary>
+<ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
+<li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
+<a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
+<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten Öffnen der Kamera den Zugriff auf das lokale Netzwerk erlauben.</p></details>
+<details id="hilfe"><summary>Hilfe</summary>
+<details id="mac" class="innen nurmac"><summary>Mac-App einrichten und aktualisieren</summary>
 <p id="macwarum" hidden><b>Dafür braucht der Mac einmalig ein kleines Hilfsprogramm.</b> Ist es schon eingerichtet, bitte die Zeile trotzdem einmal wiederholen: Für Verzeichnisse ist etwas dazugekommen. „Direkt öffnen“ geht auch ohne.</p>
 <ol><li>Mit Internet (nicht im WLAN der Kamera) das <b>Terminal</b> öffnen: ⌘ + Leertaste, „Terminal“ eingeben, Eingabetaste.</li>
 <li>Diese Zeile kopieren, im Terminal einfügen und die Eingabetaste drücken:<pre id="macz">curl -fsSL https://app-laden.github.io/omdphoto/mac.sh | bash</pre><button class="k kn2" id="macc" style="margin:0 0 8px">Zeile kopieren</button></li>
@@ -59,13 +66,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radi
 <a class="k" id="macda" href="omdphoto://start">Ist eingerichtet: omdphoto öffnen</a>
 <a class="k" href="omdphoto://aktualisieren">Programm aktualisieren</a>
 <p class="l">Aktualisieren geht nur mit Internet und wenn die Einrichtung schon erledigt ist.</p></details>
-<button class="k kn2" id="einst">Einstellungen</button>
-<details id="ein" class="nurios"><summary>Einrichten und aktualisieren</summary>
-<ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
-<li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
-<a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
-<p class="l">Es öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten Öffnen der Kamera den Zugriff auf das lokale Netzwerk erlauben.</p></details>
-<details><summary>Hilfe</summary>
 <details class="innen"><summary>Was brauche ich auf welchem Gerät?</summary>
 <p><b>Verzeichnisse ansehen</b> geht überall sofort, ohne Installation.</p>
 <p><b>Für „Kamera“ und zum Löschen, Laden und Bearbeiten in Verzeichnissen</b> ist einmalig etwas einzurichten, weil eine Internetseite das nicht selbst darf:</p>
@@ -146,7 +146,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.20.5',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.20.6',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -158,7 +158,7 @@ const GERAET=document.documentElement.className,el=i=>document.getElementById(i)
 if(GERAET==='ios')programm('start','kamera');
 if(GERAET==='mac'){   // Kamera laeuft ueber die kleine App aus mac.sh; ob sie da ist, kann eine Seite nicht abfragen
  const start=el('start'),box=el('mac'),da=()=>{let n=0;try{n=+localStorage.getItem('omdphoto-mac')||0}catch(e){}return n},merke=()=>{try{localStorage.setItem('omdphoto-mac','2')}catch(e){}};
- const zeig=()=>{box.open=true;box.classList.add('an');el('macwarum').hidden=false;box.scrollIntoView({block:'start',behavior:'smooth'})};
+ const zeig=()=>{el('hilfe').open=box.open=true;box.classList.add('an');el('macwarum').hidden=false;box.scrollIntoView({block:'start',behavior:'smooth'})};
  let weg=false;const w=()=>{weg=true};addEventListener('blur',w);document.addEventListener('visibilitychange',w);
  for(const [a,u,ab] of [[start,'kamera',1],[el('vneu'),'neu',2],[el('vletzt'),'letzter',2]]){a.href='omdphoto://'+u;a.addEventListener('click',e=>{if(da()<ab){e.preventDefault();zeig();return}weg=false;setTimeout(()=>{if(!weg)zeig()},4000)})}   // 2 = mit Adressen fuer Verzeichnisse
  el('machilfe').onclick=zeig;
