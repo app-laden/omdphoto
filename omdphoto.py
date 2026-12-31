@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.20.2"
+VERSION = "0.20.3"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1045,8 +1045,13 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #nd textarea{display:block;resize:none;overflow:hidden;overflow-wrap:anywhere;font:15px/1.45 ui-monospace,Menlo,monospace}#nd input[type=number]{width:74px;text-align:center}#nd .stack{display:flex;flex-direction:column;gap:8px}
 #nd .tokens{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}#nd .tokens button{min-height:38px;padding:0 12px;border-radius:19px;background:var(--li);font-size:14px}#nd .tokens button::before{content:"+ ";color:var(--ak);font-weight:700}
 #nd .hint,#nd .lbl{color:var(--ls);font-size:13px}#nd .lbl{margin-bottom:4px}#nd .fmtRow,#nd .counter{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--ls);font-size:14px}#nd .fmtRow>span{width:58px;flex:none}#nd .seg2{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px}#nd .seg2 button{flex:1;min-height:38px;border-radius:8px;font:13px ui-monospace,Menlo,monospace;color:var(--ls)}#nd .seg2 button.on{background:var(--ak);color:#14161a;font-weight:700}
-#nd label{display:flex;align-items:center;gap:12px;min-height:46px}#nd label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#nbsp{overflow-wrap:anywhere;font-weight:600}#nd .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#nd .z input{flex:1 0 100%}#nd .z button{flex:1}#nd .z .kn{background:var(--li)}#nd .z .kn:disabled{opacity:.45}#nfertig{width:100%;min-height:52px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}/*NDCSS-ENDE*/
+#nd label{display:flex;align-items:center;gap:12px;min-height:46px}#nd label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#nbsp{overflow-wrap:anywhere;font-weight:600}#nd .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#nd .z input{flex:1 0 100%}#nd .z button{flex:1}#nd .z .kn{background:var(--li)}#nd .z .kn:disabled{opacity:.45}#nfertig{width:100%;min-height:52px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700}@media (hover:hover) and (pointer:fine){#nd h1{font-size:17px}#nd .cardHead h2{font-size:14px}#nd .cardHead .sub,#nd .hint,#nd .lbl{font-size:12px}#nd svg.i{width:17px;height:17px}#nd button{min-height:36px}#nd select,#nd textarea,#nd input[type=text],#nd input[type=number]{min-height:36px;padding:7px 9px}#nd textarea{font-size:13px}
+#nd .tokens button{min-height:28px;font-size:12px;padding:0 10px}#nd .fmtRow,#nd .counter{font-size:12.5px}#nd .seg2 button{min-height:28px;font-size:12px}#nd label{min-height:36px}#nd label input{width:16px;height:16px}#nfertig{min-height:40px}}/*NDCSS-ENDE*/
 #dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
+@media (hover:hover) and (pointer:fine){body{font-size:14px}h1{font-size:15px}header{padding:8px 14px;gap:8px}.kn{min-height:34px;padding:0 12px}.seg button{min-height:28px;padding:0 11px}.tag{margin:14px 0 6px}.tag h2{font-size:14.5px}.tag button{min-height:28px;font-size:13px}.w{width:40px;height:40px}.w i{width:22px;height:22px;font-size:13px;line-height:18px}
+.m{font-size:11px}.u{font-size:12px;padding:5px 8px}.t{font-size:12px;bottom:32px}footer{padding:9px 14px}#info,#akt,#gname,#gtext,#gexif{font-size:12.5px}#los{min-height:36px;padding:0 16px;border-radius:10px}#akt{min-height:34px;margin-top:6px}#sort{font-size:13px;min-height:34px;padding:0 8px}
+#gross .o,#gross .n{padding:8px 14px}#gart{bottom:54px}#gart button{min-height:26px;font-size:12.5px}#gtext{bottom:96px}#gexif{top:58px;padding:8px 12px}#frage h2{font-size:19px}#frage button{min-height:46px;font-size:15px}
+#dlg h2{font-size:17px}#dlg legend,#dnote,#dn{font-size:12.5px}#dlg label{min-height:40px}#dlg input{width:16px;height:16px}#dlg small{font-size:12px}#dlg .z button{min-height:38px;border-radius:10px}#dna{min-height:32px}}
 </style></head><body>
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
@@ -1500,7 +1505,7 @@ malen();einlesen();status();
 # ---------- Verzeichnis ansehen (ohne Kamera) ----------
 GALERIE = r"""<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>omdphoto</title>
-<style>:root{--bg:#14161a;--fl:#20242b;--li:#343a44;--tx:#f1f3f6;--ls:#a4adba;--ak:#ff9f2e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif}</style></head><body>
+<style>:root{--bg:#14161a;--fl:#20242b;--li:#343a44;--tx:#f1f3f6;--ls:#a4adba;--ak:#ff9f2e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif}@media (hover:hover) and (pointer:fine){body{font-size:14px}}</style></head><body>
 <script>__EXIFJS__</script>
 <style>__NDCSS__
 #nd{z-index:60}#nd button,.kn{font:inherit;color:inherit;border:0;cursor:pointer;padding:0 14px;min-height:44px;border-radius:10px}#nd .tokens button,#nd .seg2 button{background:none}#nd .tokens button{background:var(--li)}#nd .seg2 button.on{background:var(--ak)}</style>
@@ -1594,6 +1599,16 @@ h.innerHTML = `<style>
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
 #frage .z{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#frage .z button{flex:1 1 auto;min-height:50px;background:var(--li);padding:0 14px;border-radius:12px}#frage .z .ja{background:var(--ak);color:#14161a;font-weight:700}#frage button:focus-visible{outline:3px solid #fff;outline-offset:2px}#frage .breit{width:100%;margin-top:8px;background:var(--li)}
+@media (hover:hover) and (pointer:fine){/* Maus und Trackpad: Groessen wie in FotoDownload */
+#gal{font-size:14px}#gal h1{font-size:15px}#gal .kopf{padding:8px 14px}#gal .kn{min-height:34px;padding:0 12px}#gal .seg button{min-height:28px;padding:0 11px}#gal select{font-size:13px;min-height:34px;padding:0 8px}
+#gal h2{font-size:14.5px}#gal .tag{margin:14px 0 6px}#gal .tag button{min-height:28px;font-size:13px}#gal .w{width:40px;height:40px}#gal .w i{width:22px;height:22px;font-size:13px;line-height:18px}
+#gal .u{font-size:12px;padding:5px 8px}#gal.lok .u{height:42px;grid-template-columns:minmax(0,1fr) 38px}#gal .u .korb{width:38px;height:34px}#gal .korb svg{width:17px;height:17px}#gal .st{font-size:12px;bottom:32px}#gal.lok .st{bottom:48px}
+#gal .fuss{padding:9px 14px;gap:9px}#gal .fuss span,#gbar{font-size:12.5px}#gal .fuss button{min-height:36px!important}#gal .haupt{padding:0 16px;border-radius:10px}#gsterne{font-size:12.5px;bottom:64px}#gal .zeile button{width:36px;height:36px;font-size:21px;line-height:36px}
+#voll .l{padding:8px 14px}#vn,#vx,#vt{font-size:12.5px}#gal .knr .kn{min-width:36px}#vgross svg,#vaus svg{width:17px;height:17px}#vx{top:58px;padding:8px 12px}#vt{bottom:96px}
+#gal #vsterne{bottom:52px}#gal #vsterne button{width:26px;height:32px;font-size:15px;line-height:32px}#gal #vart{bottom:54px}#gal #vart button{min-height:26px;font-size:12.5px}
+#voll.ganz .unten{padding-top:2px;padding-bottom:2px}#voll.ganz .unten .kn{min-height:32px;font-size:13px}#voll .nur.korb,#voll .nur.haken{width:36px}
+#gal #frage h2{font-size:17px}#frage p{margin-bottom:8px}#frage label{min-height:40px}#frage label input{width:16px;height:16px}#frage label small{font-size:12px}#frage .z button{min-height:38px;border-radius:10px}#frage .breit{min-height:36px}
+}
 </style>
 <div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
@@ -2284,7 +2299,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
 // Solange iOS nach der Auswahl die Dateiliste zusammenstellt, erfaehrt die Seite nichts. Darum liegt der Hinweis
 // schon hinter der Dateien-Auswahl und ist zu sehen, sobald sie zugeht.
 const W = document.createElement('div'); W.id = 'warte'; W.hidden = true; W.setAttribute('role', 'status');
-W.innerHTML = '<style>#warte{position:fixed;inset:0;z-index:29;background:var(--bg);display:grid;place-items:center;padding:24px}#warte>div{width:100%;max-width:420px}#warte h2{margin:0 0 8px;font-size:22px}#warte p{color:var(--ls);margin:14px 0 0}#warte button{font:inherit;color:inherit;border:0;margin-top:20px;width:100%;min-height:50px;border-radius:12px;background:var(--li)}@keyframes lauf{from{transform:translateX(-100%)}to{transform:translateX(330%)}}#warte.offen b{width:30%;animation:lauf 1.5s linear infinite}</style><div><h2></h2><i><b></b></i><p></p><button>Ausblenden</button></div>';
+W.innerHTML = '<style>#warte{position:fixed;inset:0;z-index:29;background:var(--bg);display:grid;place-items:center;padding:24px}#warte>div{width:100%;max-width:420px}#warte h2{margin:0 0 8px;font-size:22px}#warte p{color:var(--ls);margin:14px 0 0}#warte button{font:inherit;color:inherit;border:0;margin-top:20px;width:100%;min-height:50px;border-radius:12px;background:var(--li)}@keyframes lauf{from{transform:translateX(-100%)}to{transform:translateX(330%)}}#warte.offen b{width:30%;animation:lauf 1.5s linear infinite}@media (hover:hover) and (pointer:fine){#warte{font-size:14px}#warte h2{font-size:18px}#warte button{min-height:40px}}</style><div><h2></h2><i><b></b></i><p></p><button>Ausblenden</button></div>';
 document.body.append(W);
 const warte = (t, p) => { W.querySelector('h2').textContent = t; W.querySelector('p').textContent = p; W.classList.add('offen'); W.hidden = false; };
 W.querySelector('button').onclick = () => { W.hidden = true; };
@@ -2900,7 +2915,7 @@ section{background:var(--fl);border-radius:18px;padding:18px;margin:16px 0}h2{fo
 #warte b{display:block;height:100%;width:30%;background:var(--ak);border-radius:3px;animation:l 1.5s linear infinite}@keyframes l{from{transform:translateX(-100%)}to{transform:translateX(330%)}}
 dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#000a}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px}dialog label:has(:checked){background:var(--li)}dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}dialog p{margin:6px 0 12px;font-size:15px}
-.nurmac{display:none}[hidden]{display:none!important}</style></head><body><main>
+.nurmac{display:none}[hidden]{display:none!important}@media (hover:hover) and (pointer:fine){main,dialog,#warte>div{zoom:.84}}</style></head><body><main>
 <header><h1>omdphoto</h1><button id="ende">✕ Beenden</button></header><div id="meld" role="alert"></div><p id="lauf" role="status"></p>
 <section><h2>Bilder von der Kamera laden</h2><p>An der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p><button class="g" id="kamera">Kamera öffnen</button></section>
 <section><h2>Bilder in einem Verzeichnis ansehen</h2><p>Ordner der Dateien-App und Netzlaufwerke.</p><button class="g" id="neu">Verzeichnis öffnen</button><button class="k" id="letzter">Zuletzt geöffnetes Verzeichnis</button><button class="k" id="eigene">Von der Kamera geladene Bilder</button></section>

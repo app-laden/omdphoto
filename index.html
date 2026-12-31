@@ -37,6 +37,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 .innen{background:var(--li);margin:0 0 14px}
 [hidden],html:not(.ios) .nurios,html:not(.mac) .nurmac,html.ios .nichtios{display:none!important}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an{box-shadow:inset 0 0 0 2px var(--ak)}
+@media (hover:hover) and (pointer:fine){main,dialog{zoom:.84}}
 </style></head><body><main>
 <h1>omdphoto</h1>
 <div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>Bilder laden</span></a>
@@ -145,7 +146,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.20.2',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.20.3',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
