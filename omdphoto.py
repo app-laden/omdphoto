@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.27.0"
+VERSION = "0.27.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1170,6 +1170,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 .t{position:absolute;bottom:38px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px}
 #akt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;min-height:44px;color:var(--ls);font-size:14px}
 #akti{flex:1;min-width:0}#sort{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 10px}#sort:focus-visible{outline:2px solid var(--ak);outline-offset:2px}
+header #akt{flex:1 1 560px;margin-top:0}
 @media(max-width:480px){#akt{flex-wrap:wrap}#akti{flex:1 0 100%}#sort{flex:1 1 200px;min-width:0}#gross .kn{white-space:nowrap}}
 #frage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 #frage>div{width:100%;max-width:420px}#frage h2{font-size:24px;margin:0 0 8px}#frage p{color:var(--ls);margin:0 0 20px}
@@ -1195,7 +1196,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #nd .tokens button{min-height:28px;font-size:12px;padding:0 10px}#nd .fmtRow,#nd .counter{font-size:12.5px}#nd .seg2 button{min-height:28px;font-size:12px}#nd label{min-height:36px}#nd label input{width:16px;height:16px}#nfertig{min-height:40px}}/*NDCSS-ENDE*/
 #dlg #dja{flex:2;background:var(--ak);color:#14161a}#dlg #dja:disabled{background:var(--li);color:var(--ls)}
 @media (hover:hover) and (pointer:fine){body{font-size:14px}h1{font-size:15px}header{padding:8px 14px;gap:8px}.kn{min-height:34px;padding:0 12px}.seg button{min-height:28px;padding:0 11px}.tag{margin:14px 0 6px}.tag h2{font-size:14.5px}.tag button{min-height:28px;font-size:13px}.w{width:40px;height:40px}.w i{width:22px;height:22px;font-size:13px;line-height:18px}
-.m{font-size:11px}.u{font-size:12px;padding:5px 8px}.t{font-size:12px;bottom:32px}footer{padding:9px 14px}#info,#akt,#gname,#gtext,#gexif{font-size:12.5px}#los{min-height:36px;padding:0 16px;border-radius:10px}#akt{min-height:34px;margin-top:6px}#sort{font-size:13px;min-height:34px;padding:0 8px}
+.m{font-size:11px}.u{font-size:12px;padding:5px 8px}.t{font-size:12px;bottom:32px}footer{padding:9px 14px}#info,#akt,#gname,#gtext,#gexif{font-size:12.5px}#los{min-height:36px;padding:0 16px;border-radius:10px}#akt{min-height:34px;margin-top:6px}header #akt{margin-top:0}#sort{font-size:13px;min-height:34px;padding:0 8px}
 #gross .o,#gross .n{padding:8px 14px}#gart{bottom:54px}#gart button{min-height:26px;font-size:12.5px}#gtext{bottom:96px}#gexif{top:58px;padding:8px 12px}#frage h2{font-size:19px}#frage button{min-height:46px;font-size:15px}
 #dlg h2{font-size:17px}#dlg legend,#dnote,#dn{font-size:12.5px}#dlg label{min-height:40px}#dlg input{width:16px;height:16px}#dlg small{font-size:12px}#dlg .z button{min-height:38px;border-radius:10px}#dna,#dzw{min-height:32px}}
 </style></head><body>
@@ -1540,6 +1541,8 @@ hilfen({'#heim,#fheim':'Zurück zur Übersicht von omdphoto','#neu':'Liste der B
  '#fart [data-v=markiert]':'Genau die in der Kamera markierten Dateien','#fart [data-v=jpg]':'Nur JPEG zeigen und laden','#fart [data-v=raw]':'Nur RAW zeigen und laden','#fart [data-v=alles]':'JPEG, RAW und Filme zeigen und laden','#sort':'Reihenfolge der Bilder','#alle,#salle':'Alle gezeigten Bilder auswählen oder die Auswahl aufheben','#los':'Ausgewählte Bilder von der Kamera herunterladen',
  '#svor':'Vorige Serie (Taste Bild auf)','#snach':'Nächste Serie (Taste Bild ab)','#gzu':'Großes Bild schließen (Enter oder Esc)','#gw':'Bild auswählen oder Auswahl aufheben (Leertaste)','#gv':'Voriges Bild (Taste ←)','#gn':'Nächstes Bild (Taste →)','#gx':'Aufnahmedaten ein- und ausblenden (Taste I)','#gart button':'JPEG oder RAW zeigen (Taste R)',
  '#dna':'Unterordner, Dateinamen und Freitext einstellen','#dzw':'Festlegen, in welchen Ordner geladen wird'});
+// Sortierung, Serien und „Alle auswaehlen“ stehen in der festen Kopfzeile; auf dem iPhone wuerde sie zu hoch, dort scrollen sie mit
+{const schmal=matchMedia('(max-width:600px)'),setz=()=>{if(schmal.matches)$('raster').before($('akt'));else document.querySelector('header').append($('akt'))};schmal.addEventListener('change',setz);setz()}
 // Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher auswaehlen
 let anker=[];
 for(const [i,was] of [['raster','.k'],['sm','.sb']]){$(i).addEventListener('mousedown',e=>{if(e.shiftKey)e.preventDefault()});
@@ -1774,7 +1777,10 @@ $('salle').onclick=()=>{const an=reihe.l.every(g=>wahl.has(g.s));reihe.l.forEach
 const andere=d=>{const f=serienFolge(),s=f[f.indexOf(reihe)+d];if(s)serieAuf(s)};
 $('svor').onclick=()=>andere(-1);$('snach').onclick=()=>andere(1);$('szu').onclick=serieZu;
 $('szahl').onchange=e=>{try{localStorage.setItem('omdphoto-serie-zahl',e.target.value)}catch(x){}matrixLegen();e.target.blur();zeigeHier()};
-$('gstap').onclick=()=>{stapelAn=!stapelAn;try{localStorage.setItem('omdphoto-stapel',stapelAn?'1':'0')}catch(e){}$('gstap').setAttribute('aria-pressed',stapelAn);malen()};
+$('gstap').onclick=()=>{stapelAn=!stapelAn;try{localStorage.setItem('omdphoto-stapel',stapelAn?'1':'0')}catch(e){}$('gstap').setAttribute('aria-pressed',stapelAn);
+ // dasselbe Bild bleibt oben stehen
+ const K=()=>[...document.querySelectorAll('.k')],oben=document.querySelector('header').offsetHeight,e=scrollY>10&&K().find(q=>q.getBoundingClientRect().bottom>oben+40),s=e&&(e.viele?e.viele[0].s:e.dataset.s),y=e&&e.getBoundingClientRect().top;
+ malen();if(s){const n=K().find(q=>q.viele?q.viele.some(g=>g.s===s):q.dataset.s===s);if(n)scrollBy(0,n.getBoundingClientRect().top-y)}};
 let zeigtAuf=null;$('raster').addEventListener('pointerover',e=>{const b=e.target.closest('.k');zeigtAuf=b&&e.pointerType==='mouse'?b:null});$('raster').addEventListener('pointerleave',()=>{zeigtAuf=null});
 $('gser').onclick=()=>{const von=e=>{if(e.viele)return e.viele[0].serie.l[0];const g=gruppen.find(q=>q.s===e.dataset.s);return g&&g.serie?g:null},oben=document.querySelector('header').offsetHeight;const kk=rahmenAn?rahmenKachel():zeigtAuf&&zeigtAuf.isConnected?zeigtAuf:null;let g=kk&&von(kk);
  if(!g)for(const e of document.querySelectorAll('.k')){const r=e.getBoundingClientRect();if(r.bottom<oben+20)continue;if(r.top>innerHeight)break;if(g=von(e))break}
