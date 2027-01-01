@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.26.0"
+VERSION = "0.26.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -44,7 +44,33 @@ if MAC:
 PFAD = re.compile(r"^/DCIM/[A-Za-z0-9_]+/[A-Za-z0-9_]+\.[A-Za-z0-9]+$")
 
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-leitung = threading.BoundedSemaphore(2)   # hoechstens 2 Anfragen gleichzeitig an die Kamera
+
+
+class Leitung:
+    """Hoechstens 2 Anfragen gleichzeitig an die Kamera. Das grosse Bild (eilig.an) kommt vor allem anderen dran."""
+    def __init__(self, plaetze):
+        self.frei, self.wartend, self.c = plaetze, 0, threading.Condition()
+
+    def __enter__(self):
+        vor = getattr(eilig, "an", False)
+        with self.c:
+            self.wartend += vor
+            try:
+                while not self.frei or self.wartend and not vor:
+                    self.c.wait()
+                self.frei -= 1
+            finally:
+                self.wartend -= vor
+                self.c.notify_all()
+
+    def __exit__(self, *a):
+        with self.c:
+            self.frei += 1
+            self.c.notify_all()
+
+
+eilig = threading.local()
+leitung = Leitung(2)
 
 
 class KeineKamera(Exception):
@@ -263,6 +289,14 @@ def raw_vorschau(b):
 
 
 def vorschau(art, pfad):
+    eilig.an = art != "klein"
+    try:
+        return vorschau_holen(art, pfad)
+    finally:
+        eilig.an = False
+
+
+def vorschau_holen(art, pfad):
     b = bilder.get(pfad, {})
     schluessel = (art, pfad, b.get("size"))
     with puffer_sperre:
@@ -291,7 +325,7 @@ def vorschau(art, pfad):
                 "/get_thumbnail.cgi?DIR=" + pfad]
     for weg in wege:
         try:
-            daten = holen(weg, 20)
+            daten = holen(weg, 20 if art == "klein" else 8)
             if daten[:2] == b"\xff\xd8":
                 break
         except KameraFehler:
@@ -1621,28 +1655,35 @@ function setzen(){platz();const W=G.clientWidth,H=G.clientHeight,[fw,fh]=pass(),
 function zoom(n,x,y){y-=G.offsetTop;const W=G.clientWidth,H=G.clientHeight,[fw,fh]=pass(),px=cx+(x-W/2)/(fw*k),py=cy+(y-H/2)/(fh*k);k=n;
  const e=Math.min(Math.max(4,eins()*3),Math.max(1,k));cx=px-(x-W/2)/(fw*e);cy=py-(y-H/2)/(fh*e);setzen()}
 // RAW: die ins ORF eingebettete Vorschau. Bei S/W-Einstellungen, die nur fuers JPEG gelten, ist sie farbig.
-let rawAn=false,rawLauf=0;
+let rawAn=false,rawLauf=0,bildLauf=0;
+// Vorschau der Kamera gross zeigen. Dauert es, erscheint erst das kleine Bild; klappt es nicht, wird es von selbst noch zweimal versucht.
+async function grossLaden(g,fertig){const l=++bildLauf,da=()=>l===bildLauf&&offen>=0,T=$('gtext'),warten='Bild wird geladen …',hole=(u,ms)=>new Promise((f,x)=>{const n=new Image(),t=setTimeout(()=>{x();n.src=''},ms);n.onload=()=>{clearTimeout(t);f(n)};n.onerror=()=>{clearTimeout(t);x()};n.src=u});
+ const zeig=n=>{I.src=n.src;I.style.visibility='';setzen()};let gross=false;
+ setTimeout(()=>{if(da()&&!gross)hole(url('klein',g),15000).then(n=>{if(da()&&!gross&&I.style.visibility==='hidden')zeig(n)}).catch(()=>{})},150);
+ setTimeout(()=>{if(da()&&!gross&&!T.textContent)T.textContent=warten},700);
+ for(let v=0;v<3;v++){try{const n=await hole(url('gross',g)+(v?'&n='+Date.now():''),9000);gross=true;if(!da())return;zeig(n);if(T.textContent===warten)T.textContent='';if(fertig)fertig();return}catch(e){if(!da())return;await new Promise(f=>setTimeout(f,500*(v+1)));if(!da())return}}
+ if(!T.textContent||T.textContent===warten)T.textContent='Die Kamera liefert das Bild gerade nicht. Bitte noch einmal öffnen.'}
 const rawVon=g=>g.d.find(b=>b.art==='raw'),alsRaw=g=>!!rawVon(g)&&(rawAn||!g.d.some(b=>b.art==='jpg'));
 const rawUrl=g=>{const b=rawVon(g);return '/raw?p='+encodeURIComponent(b.path)+'&v='+b.size};
 async function rawZeigen(g,warte){const l=++rawLauf,nur=!g.d.some(b=>b.art==='jpg');$('gtext').textContent='RAW-Vorschau wird geladen …';
  if(warte)await new Promise(f=>setTimeout(f,250));if(l!==rawLauf||offen<0)return;   // beim schnellen Blaettern nicht jedes RAW holen
  const n=new Image();n.src=rawUrl(g);try{await n.decode()}catch(e){if(l===rawLauf)$('gtext').textContent='RAW-Vorschau konnte nicht geladen werden.'+(nur?'':' Zu sehen ist das JPEG.');return}
- if(l!==rawLauf||offen<0)return;I.src=n.src;try{await I.decode()}catch(e){}if(l!==rawLauf||offen<0)return;
+ if(l!==rawLauf||offen<0)return;bildLauf++;I.src=n.src;try{await I.decode()}catch(e){}if(l!==rawLauf||offen<0)return;
  I.style.visibility='';orig=n.naturalWidth;const t=$('gtext').textContent=nur?'Nur RAW vorhanden: eingebettete Vorschau':'RAW: eingebettete Vorschau';setTimeout(()=>{if($('gtext').textContent===t)$('gtext').textContent=''},2500);setzen()}
 function artKnoepfe(g){$('gart').hidden=!rawVon(g)||!g.d.some(b=>b.art==='jpg');for(const b of $('gart').children)b.setAttribute('aria-pressed',(b.dataset.v==='raw')===rawAn)}
 $('gart').onclick=e=>{const v=e.target.dataset.v,g=sichtbar()[offen];if(!v||!g||(v==='raw')===rawAn)return;rawAn=v==='raw';artKnoepfe(g);
  if(rawAn){lade=0;rawZeigen(g);return}   // Ausschnitt und Zoom bleiben
- rawLauf++;orig=0;lade=0;$('gtext').textContent='';I.src=url('gross',g);if(k>1.01)original()};
+ rawLauf++;orig=0;lade=0;$('gtext').textContent='';grossLaden(g);if(k>1.01)original()};
 async function original(){const g=sichtbar()[offen],b=g&&bildvon(g);if(!g||orig||lade===g.s)return!!orig;
  if(alsRaw(g))return false;if(b.art!=='jpg')return false;
  lade=g.s;$('gtext').textContent='Original wird geladen ('+mb(b.size)+') …';const n=new Image();n.src=url('original',g);
  try{await n.decode()}catch(e){if(lade===g.s&&!alsRaw(g)){lade=0;$('gtext').textContent='Original konnte nicht geladen werden.'}return false}
- if(lade!==g.s||alsRaw(g))return false;lade=0;I.src=n.src;try{await I.decode()}catch(e){}if(sichtbar()[offen]!==g||alsRaw(g))return false;
+ if(lade!==g.s||alsRaw(g))return false;lade=0;bildLauf++;I.style.visibility='';I.src=n.src;try{await I.decode()}catch(e){}if(sichtbar()[offen]!==g||alsRaw(g))return false;
  orig=n.naturalWidth;$('gtext').textContent='';setzen();return true}
 async function einszu(x,y){if(k>1.01){k=1;setzen();return}const i=offen;await original();if(i===offen)zoom(eins(),x,y)}
 function auf(i){const v=sichtbar();if(i<0||i>=v.length)return;offen=i;const g=v[i];if($('gross').hidden)rawAn=A()==='raw';$('gross').hidden=false;document.body.style.overflow='hidden';
- rawLauf++;k=1;cx=cy=.5;orig=0;lade=0;$('gtext').textContent='';I.style.visibility='hidden';I.onload=()=>{I.style.visibility='';setzen()};I.src=url('gross',g);
- name();zeigen();artKnoepfe(g);if(alsRaw(g))rawZeigen(g,true);else if(v[i+1])new Image().src=url('gross',v[i+1]);exif()}
+ rawLauf++;k=1;cx=cy=.5;orig=0;lade=0;$('gtext').textContent='';I.style.visibility='hidden';grossLaden(g,()=>{if(!alsRaw(g)&&v[i+1])new Image().src=url('gross',v[i+1])});
+ name();zeigen();artKnoepfe(g);if(alsRaw(g))rawZeigen(g,true);exif()}
 function name(){const v=sichtbar(),g=v[offen];$('gname').textContent=g.s.split('/').pop()+(g.sterne?' '+'★'.repeat(g.sterne):'')+' · '+g.zeit.slice(0,5)+' · '+(offen+1)+' von '+v.length;$('gv').disabled=!offen;$('gn').disabled=offen===v.length-1}
 let exifAn=false;const exifDaten=new Map();try{exifAn=localStorage.getItem('kb-exif')==='1'}catch(e){}
 async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribute('aria-pressed',exifAn);K.hidden=!exifAn;if(!g||!exifAn)return;
@@ -1651,7 +1692,7 @@ async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribut
   catch(e){if(sichtbar()[offen]===g)K.textContent='Aufnahmedaten nicht lesbar.';return}}
  if(sichtbar()[offen]===g&&exifAn)exifZeigen(K,EXIF_FELDER,r||{},arten)}
 $('gx').onclick=()=>{exifAn=!exifAn;try{localStorage.setItem('kb-exif',exifAn?'1':'0')}catch(e){}exif()};
-function zu(){const zuletzt=reihe&&reihe.l[offen];if(!reihe&&sichtbar()[offen])hierR=sichtbar()[offen].s;rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(reihe){if(zuletzt)hierS=zuletzt;matrixMalen();return}if(malNoetig||sicht==='stern')malen();else zeigen();if(rahmenAn)rahmenZeigen()}
+function zu(){const zuletzt=reihe&&reihe.l[offen];if(!reihe&&sichtbar()[offen])hierR=sichtbar()[offen].s;rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');bildLauf++;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(reihe){if(zuletzt)hierS=zuletzt;matrixMalen();return}if(malNoetig||sicht==='stern')malen();else zeigen();if(rahmenAn)rahmenZeigen()}
 $('gzu').onclick=zu;$('gv').onclick=()=>auf(offen-1);$('gn').onclick=()=>auf(offen+1);$('gw').onclick=()=>um(sichtbar()[offen]);
 $('g1').onclick=()=>einszu(G.clientWidth/2,G.offsetTop+G.clientHeight/2);
 const merk=()=>{const p=[...finger.values()];start={p,k,cx,cy,x:p.reduce((a,b)=>a+b.x,0)/p.length,y:p.reduce((a,b)=>a+b.y,0)/p.length,d:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,weit:start&&start.weit}};
