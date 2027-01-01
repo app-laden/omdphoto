@@ -30,10 +30,11 @@ dialog::backdrop{background:#000a}dialog h2{font-size:21px;margin:0 0 4px}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px;cursor:pointer}dialog label:has(:checked){background:var(--li)}
 dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}dialog button{min-height:50px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700;margin-top:14px}
-.wahl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 12px}
+.wahl2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.wahl2 .k{margin:0;font-size:16px;font-weight:600}
+.wahl{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:12px;margin:22px 0 12px}
 .kachel{font:inherit;border:0;cursor:pointer;text-decoration:none;text-align:center;color:var(--tx);background:var(--fl);border-radius:18px;padding:24px 8px 20px;display:flex;flex-direction:column;align-items:center;min-height:170px;justify-content:center}
 .kachel svg{width:60px;height:60px;fill:none;stroke:var(--ak);stroke-width:2.6;stroke-linejoin:round;margin-bottom:10px}.kachel b{font-size:20px}.kachel span{color:var(--ls);font-size:15px}
-@media(max-width:400px){.kachel{padding-left:4px;padding-right:4px}.kachel b{font-size:19px}.kachel span{font-size:14px;white-space:nowrap}}.kachel[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--ak)}#wege .klein{margin:0 2px}#wege .k{margin-top:14px}
+@media(max-width:480px){.wahl{gap:8px}.kachel{padding:18px 4px 14px;min-height:150px}.kachel svg{width:48px;height:48px}.kachel b{font-size:17px}.kachel span{font-size:13.5px;line-height:1.3}}
 .innen{background:var(--li);margin:0 0 14px}
 [hidden],html:not(.ios) .nurios,html:not(.mac) .nurmac,html.ios .nichtios,html.sonst .nichtsonst{display:none!important}
 #mac pre,#mac .k,#ein .k{background:var(--fl)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0;font:15px/1.4 ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}#mac.an,#ein.an{box-shadow:inset 0 0 0 2px var(--ak)}
@@ -41,20 +42,21 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 </style></head><body><main>
 <h1>omdphoto</h1>
 <div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>WLAN-Verbindung</span></a>
-<a class="kachel" id="vneu" href="#" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Bilder ansehen</b><span>Verzeichnis öffnen</span></a><button class="kachel" id="verz" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Bilder ansehen</b><span>Verzeichnis öffnen</span></button></div>
-<a class="k" id="vletzt" href="#" hidden>Zuletzt geöffnetes Verzeichnis</a>
+<button class="kachel" id="verz"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Ansehen</b><span>Verzeichnis, schnell</span></button>
+<a class="kachel nichtsonst" id="vneu" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/><path d="M16 28l6 6 11-11"/></svg><b>Verwalten</b><span>Verzeichnis, alle Funktionen</span></a></div>
+<div class="wahl2 nichtsonst"><a class="k" id="vletzt" href="#">Zuletzt verwaltet</a><a class="k" id="veigen" href="#">Geladene Bilder</a></div>
 <input type="file" id="ordner" tabindex="-1" aria-hidden="true" webkitdirectory multiple><input type="file" id="einzeln" tabindex="-1" aria-hidden="true" multiple>
 <p class="l klein" id="khin">Für „Kamera“ dieses Gerät zuerst mit dem WLAN der Kamera verbinden.</p>
 <button class="k kn2 nurios" id="erst" hidden>Zum ersten Mal hier? Einrichten</button>
-<button class="l klein kn2" id="vdatei" hidden style="background:none;padding:8px 0;text-decoration:underline">Einzelne Dateien wählen</button>
 <button class="k kn2" id="einst">Einstellungen</button>
+<button class="k kn2" id="zu" hidden>Beenden</button>
 <details id="hilfe"><summary>Hilfe</summary>
 <details id="ein" class="innen nurios"><summary>Einrichten und aktualisieren</summary>
 <p id="einwarum" hidden><b>a-Shell mini hat sich nicht geöffnet?</b> Dann fehlt noch die einmalige Einrichtung:</p>
 <ol><li>„a-Shell mini“ aus dem App Store installieren und einmal öffnen.</li>
 <li>Mit Internet (nicht im WLAN der Kamera) diesen Knopf antippen. Er lädt das Programm in a-Shell mini:</li></ol>
 <a class="k" id="laden" href="#">Programm laden oder aktualisieren</a>
-<p class="l">Oder ohne Installation, nur zum Ansehen und Teilen:</p><button class="k kn2 ohne" style="background:var(--fl)">Ohne Einrichtung nur ansehen</button>
+<p class="l">Oder ohne Installation, nur zum Ansehen, Bewerten und Teilen:</p><button class="k kn2 ohne" style="background:var(--fl)">Ohne Einrichtung nur ansehen</button>
 <p class="l">Beim Laden öffnet sich a-Shell mini, zeigt kurz den Fortschritt und schließt das Fenster auf dem iPad wieder. Danach hierher zurückkehren. Beim ersten Öffnen der Kamera den Zugriff auf das lokale Netzwerk erlauben.</p></details>
 <details id="mac" class="innen nurmac"><summary>Mac-App einrichten und aktualisieren</summary>
 <p id="macwarum" hidden><b>Dafür braucht der Mac einmalig ein kleines Hilfsprogramm.</b> Ist es schon eingerichtet, bitte die Zeile trotzdem einmal wiederholen: Für Verzeichnisse ist etwas dazugekommen.</p><button class="k kn2 ohne" style="background:var(--fl)">Ohne Einrichtung nur ansehen</button>
@@ -66,20 +68,20 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <a class="k" href="omdphoto://aktualisieren">Programm aktualisieren</a>
 <p class="l">Aktualisieren geht nur mit Internet und wenn die Einrichtung schon erledigt ist.</p></details>
 <details class="innen"><summary>Was brauche ich auf welchem Gerät?</summary>
-<p><b>Nur Bilder ansehen und teilen</b> geht überall ohne Installation. <span class="nichtsonst">Dafür unter „Einstellungen“ den Haken „Verzeichnisse ohne <span class="nurios">a-Shell</span><span class="nurmac">Mac-App</span> öffnen“ setzen.</span></p>
-<p><b>Für „Kamera“ und zum Löschen, Laden und Bearbeiten in Verzeichnissen</b> ist einmalig etwas einzurichten, weil eine Internetseite das nicht selbst darf:</p>
+<p><b>„Ansehen“</b> geht überall ohne Installation: Bilder ansehen, bewerten und teilen.</p>
+<p><b>Für „Kamera“ und „Verwalten“</b> ist einmalig etwas einzurichten, weil eine Internetseite das nicht selbst darf:</p>
 <ul><li><b>iPhone und iPad:</b> die kostenlose App „a-Shell mini“ installieren und mit einem Knopf das Programm laden (auf dem Gerät hier in der Hilfe unter „Einrichten und aktualisieren“).</li>
 <li><b>MacBook und andere Macs:</b> eine Zeile ins Terminal einfügen (am Mac hier in der Hilfe unter „Mac-App einrichten und aktualisieren“).</li>
 <li><b>Windows, Android:</b> Die Kamera-Verbindung gibt es dort nicht.</li></ul>
 <button class="k kn2 nurmac" id="machilfe" style="background:var(--fl)">Mac-App einrichten</button><button class="k kn2 nurios" id="einhilfe" style="background:var(--fl)">Einrichten</button></details>
-<details class="innen nurios"><summary>Verzeichnisse öffnen, mit und ohne a-Shell</summary>
-<p><b>Kurz:</b> Normalerweise öffnet „Bilder ansehen“ das Verzeichnis mit a-Shell mini. Ist a-Shell mini nicht installiert, setze unter „Einstellungen“ den Haken „Verzeichnisse ohne a-Shell öffnen“.</p>
-<p><b>Mit a-Shell mini</b></p>
-<ol><li>„Bilder ansehen“ antippen. Fragt das Gerät nach: „Öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt geöffnetes Verzeichnis“.</li></ol>
-<ul><li>Die ersten Bilder erscheinen, während der Rest noch gesucht wird.</li><li>Sterne lassen sich auf Wunsch in die Originaldateien schreiben (Übersicht → Einstellungen).</li><li>Bilder gehen mit einem Knopf in die Fotos-App.</li><li>Nur hier kannst du Bilder löschen und umbenannt in den Ordner „Kamerabilder“ laden. Markierungen bleiben gespeichert.</li></ul>
-<p><b>Ohne a-Shell mini</b></p>
-<ol><li>„Bilder ansehen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
-<ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst „Einzelne Dateien wählen“.</li></ul>
+<details class="innen nurios"><summary>„Ansehen“ oder „Verwalten“?</summary>
+<p><b>Kurz:</b> „Ansehen“ reicht für kleine Ordner oder ohne a-Shell mini. Für Netzlaufwerke, große Ordner und zum Löschen nimm „Verwalten“.</p>
+<p><b>„Verwalten“ (mit a-Shell mini)</b></p>
+<ol><li>„Verwalten“ antippen. Fragt das Gerät nach: „Öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt verwaltet“.</li></ol>
+<ul><li>Die ersten Bilder erscheinen, während der Rest noch gesucht wird.</li><li>Sterne lassen sich auf Wunsch in die Originaldateien schreiben (⚙︎ oben im Fenster).</li><li>Bilder gehen mit einem Knopf in die Fotos-App.</li><li>Nur hier kannst du Bilder löschen und umbenannt in den Ordner „Kamerabilder“ laden. Markierungen bleiben gespeichert.</li></ul>
+<p><b>„Ansehen“ (ohne a-Shell mini)</b></p>
+<ol><li>„Ansehen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
+<ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst: <button class="kn2" id="vdatei" style="display:inline;width:auto;padding:0;background:none;text-decoration:underline">Einzelne Dateien wählen</button>.</li></ul>
 <p><b>Netzlaufwerk:</b> Es muss vorher in der Dateien-App verbunden sein: dort „…“ → „Mit Server verbinden“.</p>
 <p><b>Gut zu wissen:</b> Beide Wege merken sich Sterne und Einstellungen getrennt.</p></details>
 <details class="innen"><summary>Serienbilder ansehen und aussortieren</summary>
@@ -100,50 +102,50 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p>Bleibt die Maus einen Moment auf einem Knopf stehen, erscheint eine kurze Erklärung, mit der Taste in Klammern.</p>
 <p>Danach wählst du über den Bildern „Markierte“, „Zum Löschen“ oder eine Sternezahl. Auch groß blätterst du dann nur durch diese Bilder.</p>
 <p><b>Löschen</b> („Löschen …“ oder die Löschtaste): Gelöscht werden alle zum Löschen markierten Bilder, im großen Bild ohne solche Markierung das gezeigte. RAW und JPEG gehen immer zusammen. Vorher fragt omdphoto nach und nennt die Zahl der Dateien.</p>
-<p>Am Mac kommen die Dateien in den Papierkorb, wenn das Laufwerk einen hat. Auf iPhone und iPad wird <b>endgültig</b> gelöscht. Löschen geht nur mit a-Shell oder der Mac-App, nicht ohne sie und nie auf der Kamera.</p>
+<p>Am Mac kommen die Dateien in den Papierkorb, wenn das Laufwerk einen hat. Auf iPhone und iPad wird <b>endgültig</b> gelöscht. Löschen geht nur mit „Verwalten“, nie auf der Kamera.</p>
 <p><b>Laden</b> („Laden …“) kopiert die markierten Bilder umbenannt in den Zielordner, zum Beispiel von der Speicherkarte.</p>
-<p><b>Umbenennen</b> („Umbenennen …“): steht statt „Laden …“ da, wenn du den Zielordner selbst geöffnet hast, zum Beispiel über „Von der Kamera geladene Bilder“. Die markierten Bilder bekommen dort die eingestellten Namen und Ordner, ohne Kopien.</p></details>
+<p><b>Umbenennen</b> („Umbenennen …“): steht statt „Laden …“ da, wenn du den Zielordner selbst geöffnet hast, zum Beispiel über „Geladene Bilder“ auf der Startseite. Die markierten Bilder bekommen dort die eingestellten Namen und Ordner, ohne Kopien.</p></details>
 <details class="innen"><summary>Mit einem Bildbearbeitungsprogramm öffnen</summary>
 <p>Ein Bild groß ansehen und „Bearbeiten“ antippen (Taste B). Oder genau ein Bild markieren, dann steht „Bearbeiten“ unter den Bildern (auf dem iPhone nur dort). Übergeben wird das RAW. Gibt es keines, das JPEG.</p>
-<p><b>Mac (mit Mac-App):</b> Beim ersten Mal wählst du das Programm aus, zum Beispiel DxO PhotoLab. Danach öffnet es sich direkt mit der Originaldatei. Ändern kannst du es in der Übersicht unter „Einstellungen“.</p>
+<p><b>Mac (mit Mac-App):</b> Beim ersten Mal wählst du das Programm aus, zum Beispiel DxO PhotoLab. Danach öffnet es sich direkt mit der Originaldatei. Ändern kannst du es in den Einstellungen (⚙︎ oben im Fenster).</p>
 <p><b>iPhone und iPad:</b> Es öffnet sich der Teilen-Dialog. Dort das Programm auswählen.</p></details>
-<ul><li class="nurmac"><b>Wo sind die Bilder?</b> Im Ordner „Bilder“ unter „omdphoto“, ein Ordner je Tag. In der Übersicht („‹ Übersicht“ in der Kamera-Ansicht) lässt sich unter „Einstellungen“ ein anderer Zielordner wählen.</li>
+<ul><li class="nurmac"><b>Wo sind die Bilder?</b> Im Ordner „Bilder“ unter „omdphoto“, ein Ordner je Tag. Einen anderen Zielordner wählst du in den Einstellungen (⚙︎ oben im Fenster) oder beim Herunterladen.</li>
 <li class="nurmac"><b>„Kamera“ öffnet sich nicht?</b> Dann fehlt die Einrichtung, siehe „Mac-App einrichten und aktualisieren“. Oder der Zugriff ist gesperrt: Systemeinstellungen → Datenschutz &amp; Sicherheit → Lokales Netzwerk → „omdphoto Kamera“ einschalten.</li>
 <li><b>Neue Version:</b> Die grüne Leiste hier aktualisiert nur diese Startseite. Das Programm dahinter meldet sich selbst: Mit Internet erscheint oben „Neue Version … laden“. <span class="nurmac">Am Mac startet es danach von selbst neu.</span><span class="nurios">Danach omdphoto beenden und neu öffnen.</span></li>
-<li class="nurmac"><b>Nur ein Fenster:</b> Ist omdphoto als Web-App installiert, schließt sich dieses Startfenster von selbst, sobald das Fenster der Mac-App da ist (beim allerersten Mal noch nicht). Ganz ohne Startfenster geht es mit „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners: Zieh es ins Dock, ein Klick öffnet gleich die Übersicht.</li>
+<li class="nurmac"><b>Fenster:</b> „Kamera“ und „Verwalten“ öffnen sich in einem eigenen Fenster. „✕ Schließen“ oder der rote Knopf schließt es und holt diese Startseite nach vorn, wenn omdphoto als Web-App installiert ist. Beenden kannst du omdphoto nur hier. Läuft beim Schließen mit dem roten Knopf noch ein Download, lädt das Programm ihn zu Ende.</li>
 <li class="nurmac"><b>Fenster ohne Adresszeile:</b> Die Mac-App nimmt dafür Brave, Chrome oder Edge, je nachdem, was zuerst gefunden wird. Ist keiner davon installiert, öffnet sich dein Standardbrowser mit Adresszeile.</li>
 <li class="nurmac"><b>Wieder entfernen?</b> „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners in den Papierkorb legen.</li>
 <li class="nurios"><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
 <li class="nurmac"><b>Bilder in die Fotos-App?</b> In der Kamera-Ansicht „Laden …“ und dann „Fotos-App“ wählen. Darunter legst du fest, ob die Dateien zusätzlich im Zielordner bleiben. Beim ersten Mal fragt macOS um Erlaubnis.</li>
 <li class="nurios"><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder markieren und „Teilen …“ antippen.</li>
-<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: markieren, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. <span class="nurios">In a-Shell mini kannst du in den Einstellungen der Übersicht einschalten, dass sie in die Originale geschrieben werden. Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat.</span> Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
+<li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: markieren, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. <span class="nurios">In a-Shell mini kannst du in den Einstellungen (⚙︎) einschalten, dass sie in die Originale geschrieben werden. Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat.</span> Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
 <li class="nurios"><b>Nur Text zu sehen statt der Bilder?</b> In a-Shell mini <code>internalbrowser</code> eingeben oder im Safari <code>http://localhost:8091</code> öffnen.</li>
 <li><b>Bild genau ansehen:</b> Bild antippen, dann „1:1“ oder doppelt tippen. Das Original wird dafür kurz geladen. Einmal tippen blendet die Knöpfe aus.</li>
 <li><b>Ordner und Dateinamen:</b> Bilder von der Kamera werden beim Laden umbenannt und einsortiert, normalerweise nach Jahr und Aufnahmetag. Ändern kannst du das im Fenster „Herunterladen“ unter „Ordner und Namen ändern …“. Dort lassen sich auch Voreinstellungen speichern. Wer die Namen der Kamera behalten will, wählt „Kameraname behalten, ein Ordner je Tag“.</li>
 <li class="nichtios"><b>Steht im Dialog „Hochladen“?</b> So nennt Safari oder Firefox das Öffnen eines Ordners. Es wird nichts hochgeladen, die Bilder bleiben auf deinem Gerät. In Chrome, Edge und Brave fragt der Browser stattdessen, ob omdphoto die Dateien ansehen darf. Ganze Systemordner wie „Schreibtisch“, „Dokumente“ oder „Downloads“ lehnen diese Browser ab, Ordner darin gehen.</li>
-<li class="nichtios"><b>Von Speicherkarte oder Ordner umbenennen:</b> In Chrome, Edge oder Brave ohne Mac-App unter „Bilder ansehen“ Bilder markieren und „Mit FotoDownload laden“ anklicken. Ohne Markierung gehen alle gezeigten Bilder hinüber.</li>
+<li class="nichtios"><b>Von Speicherkarte oder Ordner umbenennen:</b> In Chrome, Edge oder Brave unter „Ansehen“ Bilder markieren und „Mit FotoDownload laden“ anklicken. Ohne Markierung gehen alle gezeigten Bilder hinüber.</li>
 <li><b>Sortieren:</b> Bei Kamera und Verzeichnis über den Bildern wählbar: nach Aufnahmezeit oder Dateiname, jeweils in beide Richtungen.</li>
 <li><b>Vollbild:</b> Bild antippen, dann unten das Symbol mit den vier Ecken. Zu sehen bleiben Bild, Sterne, Aufnahmedaten (falls eingeschaltet) und eine dünne Leiste, unter anderem mit „1:1“ und „RAW“ (zeigt das RAW statt des JPEG). Wischen blättert, einmal tippen blendet die Leiste aus. „Vollbild“ unten links oder ein Wisch nach unten führt zurück.</li>
 <li><b>JPEG und RAW vergleichen:</b> Gibt es beide mit gleichem Namen, schaltest du neben „EXIF“ um, auf kleinen Bildschirmen links unten und im Vollbild mit „RAW“, mit Tastatur überall mit R. Ist RAW durchgestrichen, gibt es von dem Bild keines. Ausschnitt und Zoom bleiben dabei stehen. Beim RAW siehst du die Vorschau, die die Kamera eingebettet hat. Das geht auch bei Bildern auf der Kamera, dort dauert das RAW etwa eine Sekunde.</li>
 <li><b>Aufnahmedaten:</b> Im Vollbild „EXIF“ antippen. Was angezeigt wird, legst du unter „Einstellungen“ fest.</li>
 <li class="nurios"><b>Weiße Seite nach dem Öffnen?</b> Etwa 10 Sekunden warten, omdphoto öffnet sich dann von selbst noch einmal.</li>
 <li class="nurios"><b>Beim Laden</b> a-Shell mini geöffnet lassen. iOS hält Programme im Hintergrund an.</li>
-<li class="nurios"><b>Wechseln:</b> „Verzeichnis wechseln“ über den Bildern öffnet gleich die Dateien-Auswahl für einen anderen Ordner. „‹ Übersicht“ führt aus der Kamera oder einem Verzeichnis zurück zur Auswahl.</li>
-<li class="nurios"><b>Fertig?</b> Oben „✕ Beenden“ antippen. Auf dem iPad schließt sich das Fenster von a-Shell mini. Zurück zu dieser Startseite kommst du über das omdphoto-Symbol.</li>
-<li class="nurmac"><b>Fertig?</b> In der Kamera-Ansicht oben „✕ Beenden“ anklicken. Schließt du nur das Fenster, endet das Programm nach etwa 10 Minuten von selbst.</li>
+<li class="nurios"><b>Wechseln:</b> „Verzeichnis wechseln“ über den Bildern öffnet gleich die Dateien-Auswahl für einen anderen Ordner. Zwischen Kamera und Verzeichnis wechselst du über diese Startseite.</li>
+<li class="nurios"><b>Fertig?</b> Oben „✕ Schließen“ antippen. Auf dem iPad schließt sich das Fenster von a-Shell mini. Von selbst hierher zurück geht es auf iPhone und iPad nicht: das omdphoto-Symbol antippen oder oben links „◀ omdphoto“, wenn es dort steht.</li>
+
 <li>Auf der Kamera wird nichts gelöscht oder verändert.</li></ul>
 <div class="nurios"><a class="k" id="ende" href="#">omdphoto in a-Shell beenden</a>
 <a class="k" id="direkt" href="#">Ersatzweg: Verzeichnis mit a-Shell öffnen</a>
-<p class="l">Nur nötig, wenn sich nach „Bilder ansehen“ keine Dateien-Auswahl zeigt.</p></div></details>
+<p class="l">Nur nötig, wenn sich nach „Verwalten“ keine Dateien-Auswahl zeigt.</p></div></details>
 <details><summary>Über diese App</summary>
 <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: github.com/app-laden. Kein Angebot von OM Digital Solutions oder Olympus.</p>
 <p><b>Datenschutz:</b> Die Bilder gehen direkt von der Kamera auf dieses Gerät. Auch beim Ansehen hier werden sie nicht hochgeladen; weitergegeben wird nur, was du selbst teilst. Diese Seite liegt bei GitHub, das beim Aufruf technische Daten (z. B. die IP-Adresse) verarbeitet.</p>
 <p><b>Haftung:</b> Nutzung auf eigene Gefahr. Bilder auf der Kamera erst löschen, wenn die Kopien geprüft sind.</p>
 <p class="l">Version <span id="v"></span></p></details>
 </main>
-<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label class="nichtsonst" style="margin:10px 0 2px"><input type="checkbox" id="einsto"><span>Verzeichnisse ohne <span class="nurios">a-Shell</span><span class="nurmac">Mac-App</span> öffnen</span></label><p class="l nichtsonst" style="margin:0 12px 12px;font-size:15px">Nur ansehen und teilen, ohne Löschen und Laden. Sinnvoll, wenn <span class="nurios">a-Shell mini nicht installiert</span><span class="nurmac">die Mac-App nicht eingerichtet</span> ist.</p><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
-<p class="l" style="margin:12px 0 0;font-size:15px"><span class="nurios">Sterne und „EXIF“ gelten hier nur ohne a-Shell. In a-Shell mini gibt es eigene Einstellungen in der Übersicht.</span><span class="nurmac">Sterne und „EXIF“ gelten hier nur ohne Mac-App. Die Mac-App hat eigene Einstellungen in der Übersicht.</span></p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
+<dialog id="einstd" aria-labelledby="einsth"><h2 id="einsth">Einstellungen</h2><label class="nichtsonst" style="margin:10px 0 2px"><input type="checkbox" id="einsto"><span>„Ansehen“ auf der Startseite anbieten</span></label><p class="l nichtsonst" style="margin:0 12px 12px;font-size:15px">Schnelle Ansicht ohne <span class="nurios">a-Shell</span><span class="nurmac">Mac-App</span>: ansehen, bewerten, teilen. „Verwalten“ kann alles.</p><label style="margin:10px 0 14px"><input type="checkbox" id="einsts"><span>Sterne im Verzeichnis anzeigen und vergeben</span></label><p class="l">Was soll der Knopf „EXIF“ beim Ansehen zeigen?</p><div id="einstl"></div>
+<p class="l" style="margin:12px 0 0;font-size:15px"><span class="nurios">Sterne und „EXIF“ gelten hier nur für „Ansehen“. In a-Shell mini gibt es eigene Einstellungen (⚙︎ oben im Fenster).</span><span class="nurmac">Sterne und „EXIF“ gelten hier nur für „Ansehen“. Die Mac-App hat eigene Einstellungen (⚙︎ oben im Fenster).</span></p><button id="einstz">Fertig</button></dialog><button id="neu" hidden>Neue Version bereit – antippen</button>
 <script src="exif.js"></script>
 <script>
 'use strict';
@@ -152,13 +154,13 @@ function exifFelder(){try{const w=localStorage.getItem('omdphoto-exif');if(w!==n
 function einstellungen(){const l=document.getElementById('einstl'),an=exifFelder();l.replaceChildren();
  const text={kamera:'Kameramodell',objektiv:'Objektivmodell',datum:'Aufnahmedatum',uhrzeit:'Uhrzeit der Aufnahme',format:'Dateiformat (JPEG oder JPEG + RAW)'};
  for(const f of Object.keys(EXIF_NAMEN)){const b=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=an.includes(f);s.textContent=text[f]||EXIF_NAMEN[f];b.append(c,s);l.append(b)}
- document.getElementById('einsts').checked=sterneAn();document.getElementById('einsto').checked=ohneProgramm();document.getElementById('einstd').showModal()}
+ document.getElementById('einsts').checked=sterneAn();document.getElementById('einsto').checked=schnellAn();document.getElementById('einstd').showModal()}
 function sterneAn(){try{return localStorage.getItem('omdphoto-sterne-an')!=='0'}catch(e){return true}}
 document.getElementById('einsts').onchange=e=>{try{localStorage.setItem('omdphoto-sterne-an',e.target.checked?'1':'0')}catch(x){}sterneAnwenden()};
-// Verzeichnisse ohne Hilfsprogramm oeffnen: Ausweg, wenn a-Shell bzw. die Mac-App fehlt
-function ohneProgramm(){if(document.documentElement.className==='sonst')return true;try{return localStorage.getItem('omdphoto-ohne')==='1'}catch(e){return false}}
-function wegZeigen(){const o=ohneProgramm(),e=i=>document.getElementById(i);e('verz').hidden=!o;e('vneu').hidden=e('vletzt').hidden=o;e('vdatei').hidden=!o||document.documentElement.className!=='ios'}
-document.getElementById('einsto').onchange=e=>{try{localStorage.setItem('omdphoto-ohne',e.target.checked?'1':'0')}catch(x){}wegZeigen()};wegZeigen();
+// Die schnelle Ansicht laesst sich ausblenden; ohne Hilfsprogramm (Windows, Android) ist sie der einzige Weg
+function schnellAn(){if(document.documentElement.className==='sonst')return true;try{return localStorage.getItem('omdphoto-schnell')!=='0'}catch(e){return true}}
+function wegZeigen(){document.getElementById('verz').hidden=!schnellAn()}
+document.getElementById('einsto').onchange=e=>{try{localStorage.setItem('omdphoto-schnell',e.target.checked?'1':'0')}catch(x){}wegZeigen()};wegZeigen();
 document.getElementById('einst').onclick=einstellungen;
 document.getElementById('einstl').onchange=()=>{try{localStorage.setItem('omdphoto-exif',[...document.querySelectorAll('#einstl :checked')].map(c=>c.value).join(','))}catch(e){}};
 document.getElementById('einstz').onclick=()=>document.getElementById('einstd').close();
@@ -166,7 +168,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.29.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.30.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -179,18 +181,18 @@ if(GERAET==='ios')programm('start','kamera');
 if(GERAET==='mac'){   // Kamera laeuft ueber die kleine App aus mac.sh; ob sie da ist, kann eine Seite nicht abfragen
  const start=el('start'),box=el('mac'),da=()=>{let n=0;try{n=+localStorage.getItem('omdphoto-mac')||0}catch(e){}return n},merke=()=>{try{localStorage.setItem('omdphoto-mac','2')}catch(e){}};
  const zeig=()=>{el('hilfe').open=box.open=true;box.classList.add('an');el('macwarum').hidden=false;box.scrollIntoView({block:'start',behavior:'smooth'})};
- let weg=false;const w=()=>{weg=true};addEventListener('blur',w);document.addEventListener('visibilitychange',w);let warte=0;
- // Das Programm hat ein eigenes Fenster: dieses schliesst sich, wenn es 5 s lang nicht mehr vorn ist (nur als Web-App, und nicht beim ersten Mal wegen der Nachfrage des Browsers)
- const zu=()=>{if(!matchMedia('(display-mode: standalone)').matches)return;let war=false;try{war=localStorage.getItem('omdphoto-auf')==='1'}catch(e){}clearInterval(warte);let n=0,i=0;warte=setInterval(()=>{n=document.hasFocus()?0:n+1;if(n>=10){clearInterval(warte);try{localStorage.setItem('omdphoto-auf','1')}catch(e){}if(war)window.close()}else if(++i>60)clearInterval(warte)},500)};
- for(const [a,u,ab] of [[start,'kamera',1],[el('vneu'),'neu',2],[el('vletzt'),'letzter',2]]){a.href='omdphoto://'+u;a.addEventListener('click',e=>{if(da()<ab){e.preventDefault();zeig();return}weg=false;zu();setTimeout(()=>{if(!weg)zeig()},4000)})}   // 2 = mit Adressen fuer Verzeichnisse
+ let weg=false;const w=()=>{weg=true};addEventListener('blur',w);document.addEventListener('visibilitychange',w);
+ for(const [a,u,ab] of [[start,'kamera',1],[el('vneu'),'neu',2],[el('vletzt'),'letzter',2],[el('veigen'),'eigene',2]]){a.href='omdphoto://'+u;a.addEventListener('click',e=>{if(da()<ab){e.preventDefault();zeig();return}weg=false;setTimeout(()=>{if(!weg)zeig()},4000)})}   // 2 = mit Adressen fuer Verzeichnisse
  el('machilfe').onclick=zeig;
  el('macda').addEventListener('click',merke);
  el('macc').onclick=async()=>{const b=el('macc');try{await navigator.clipboard.writeText(el('macz').textContent);b.textContent='Kopiert'}catch(e){getSelection().selectAllChildren(el('macz'));b.textContent='Markiert, jetzt ⌘ + C drücken'}};
 }
-if(GERAET==='sonst')el('start').addEventListener('click',e=>{e.preventDefault();el('khin').textContent='Die Kamera-Verbindung gibt es nur für iPhone, iPad und Mac. „Bilder ansehen“ geht auch hier.'});
-if(GERAET==='ios'){programm('vneu','neu');programm('vletzt','letzter')}
+if(GERAET==='sonst')el('start').addEventListener('click',e=>{e.preventDefault();el('khin').textContent='Die Kamera-Verbindung gibt es nur für iPhone, iPad und Mac. „Ansehen“ geht auch hier.'});
+if(GERAET==='ios'){programm('vneu','neu');programm('vletzt','letzter');programm('veigen','eigene')}
 el('verz').onclick=()=>el('ordner').click();el('vdatei').onclick=()=>el('einzeln').click();
-for(const b of document.querySelectorAll('.ohne'))b.onclick=()=>{try{localStorage.setItem('omdphoto-ohne','1')}catch(e){}wegZeigen();el('ordner').click()};
+// Beenden gibt es nur hier. iPhone und iPad erlauben einer Web-App nicht, sich selbst zu schliessen
+el('zu').hidden=GERAET==='ios'||!matchMedia('(display-mode: standalone)').matches;el('zu').onclick=()=>window.close();
+for(const b of document.querySelectorAll('.ohne'))b.onclick=()=>el('ordner').click();
 // Ersatzweg, falls sich die Auswahl aus dem laufenden Programm heraus nicht oeffnet
 const direkt=document.getElementById('direkt'),dneu=()=>{direkt.href=link(['cd','pickFolder','python3 '+ZIEL+' ordner innen '+Math.floor(Date.now()/1000)+' '+ANGABEN(),'cd',FEHLT,'exit'].join('\n'))};dneu();direkt.addEventListener('click',dneu);
 const ende=document.getElementById('ende');ende.href=link('python3 '+ZIEL+' ende\nexit');
@@ -206,7 +208,7 @@ if(GERAET==='ios'){
  const da=()=>{try{return localStorage.getItem('omdphoto-ashell')==='1'}catch(e){return false}},merke=()=>{try{localStorage.setItem('omdphoto-ashell','1')}catch(e){}el('erst').hidden=true};
  if(da())el('erst').hidden=true;let klick=0;
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&klick&&Date.now()-klick<60000){klick=0;merke()}});
- for(const i of ['start','vneu','vletzt'])el(i).addEventListener('click',()=>{if(da())return;const t=klick=Date.now();setTimeout(()=>{if(klick===t)el('einwarum').hidden=false,zeig()},6000)});
+ for(const i of ['start','vneu','vletzt','veigen'])el(i).addEventListener('click',()=>{if(da())return;const t=klick=Date.now();setTimeout(()=>{if(klick===t)el('einwarum').hidden=false,zeig()},6000)});
  el('laden').addEventListener('click',()=>{klick=Date.now()});
 }
 if('serviceWorker'in navigator){

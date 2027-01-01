@@ -816,7 +816,7 @@ function matrixZeigen() {
   const r = rest(); $('srest').textContent = !r.length && t ? 'Löschmarken entfernen' : 'Rest zum Löschen'; $('sweg').textContent = t ? t + ' löschen …' : 'Löschen …'; $('sweg').style.opacity = t ? 1 : .45;
 }
 const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.sterne);
-hilfen({'#gheim': 'Zurück zur Übersicht von omdphoto', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
+hilfen({'#gheim': 'Fenster schließen, zurück zur omdphoto-Startseite', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
   '#gart [data-v=jpg]': 'Nur JPEG-Bilder zeigen', '#gart [data-v=raw]': 'Nur RAW-Bilder zeigen', '#gart [data-v=alles]': 'JPEG, RAW und Filme zeigen', '#gsort': 'Reihenfolge der Bilder', '#gfilter': 'Welche Bilder gezeigt werden: alle, markierte, zum Löschen markierte oder mit Sternen',
   '#galle': 'Alle gezeigten Bilder markieren oder die Markierung aufheben', '#gstern': 'Den markierten Bildern Sterne geben (einzelnes Bild: Tasten 1 bis 5)', '#gfoto': 'Markierte Bilder in die Fotos-App übernehmen', '#gfdl': 'Bilder an FotoDownload übergeben: umbenennen, einsortieren, kopieren',
   '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': 'An andere Programme oder Geräte weitergeben',
@@ -1027,7 +1027,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = false; if (window.OMD_EIGEN) $('gladen').textContent = 'Umbenennen …';
   h.classList.add('lok');
   $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
-  $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
+  $('mehrl').hidden = $('mehr').hidden = $('gzurueck').hidden = true; $('gfoto').hidden = false; $('geinst').onclick = () => omdEinst(); $('gheim').textContent = '✕ Schließen';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
   wechsleZu = async p => {
     await abwarten(true); if (offenGesamt || aus || wechselt) { meldung = 'Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'; zeigen(); return; }
@@ -1064,8 +1064,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
     if (nochmal) { eilig = false; meldung = ''; }
   };
-  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
-  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
+  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); omdZu(); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}

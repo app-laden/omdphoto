@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.29.0"
+VERSION = "0.30.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1278,7 +1278,7 @@ header #akt{flex:1 1 560px;margin-top:0}
 #frage button{display:block;width:100%;min-height:60px;margin-top:12px;border-radius:14px;background:var(--fl);font-size:18px;font-weight:600}
 #frage .haupt{background:var(--ak);color:#14161a}
 @media(max-width:480px){h1{font-size:16px}header{gap:8px 6px}header .kn{padding:0 9px;font-size:15px}header h1{order:-1;flex:1 0 100%}.seg button{padding:0 9px;font-size:15px}.tag h2{font-size:15px}#gross .kn{padding:0 11px;font-size:15px}}
-#ende{color:var(--rt);box-shadow:inset 0 0 0 1px var(--rt)}#fende{color:var(--rt)}
+
 #dlg{position:fixed;inset:0;z-index:15;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}
 #dlg>div{width:100%;max-width:460px;background:var(--fl);border-radius:18px;padding:20px}
 #dlg h2{font-size:21px;margin:0 0 12px}#dlg fieldset{border:0;margin:0 0 16px;padding:0}#dlg legend{color:var(--ls);font-size:14px;padding:0 0 6px}
@@ -1301,7 +1301,7 @@ header #akt{flex:1 1 560px;margin-top:0}
 #gross .o,#gross .n{padding:8px 14px}#gart{bottom:54px}#gart button{min-height:26px;font-size:12.5px}#gtext{bottom:96px}#gexif{top:58px;padding:8px 12px}#frage h2{font-size:19px}#frage button{min-height:46px;font-size:15px}
 #dlg h2{font-size:17px}#dlg legend,#dnote,#dn{font-size:12.5px}#dlg label{min-height:40px}#dlg input{width:16px;height:16px}#dlg small{font-size:12px}#dlg .z button{min-height:38px;border-radius:10px}#dna,#dzw{min-height:32px}}
 </style></head><body>
-<header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
+<header><button class="kn" id="ende">✕ Schließen</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
 <div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><select id="sort" aria-label="Sortieren"><option value="zeit-ab">Aufnahme: neueste zuerst</option><option value="zeit-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select><button class="kn sicon" id="gser" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gstap" hidden title="Serien in der Übersicht als Stapel zeigen">Stapel</button><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
@@ -1311,7 +1311,7 @@ header #akt{flex:1 1 560px;margin-top:0}
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><span class="gk"><button class="kn sicon" id="gser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gw">Auswählen</button></span></div>
 <div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
-<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
+<button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fende">✕ Schließen</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
 <fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small id="dfo">Direkt in deine Mediathek</small></span></label><label id="dbl" hidden><input type="checkbox" id="dbe" checked><span>Dateien zusätzlich im Zielordner behalten<small>Ohne Haken kommen sie nach der Übergabe in den Papierkorb. Dafür muss in Fotos unter Einstellungen → Allgemein „Objekte in die Fotos-Mediathek kopieren“ eingeschaltet sein.</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div><div class="nurmac" style="margin:0 12px"><button id="dzw" type="button">Anderen Zielordner wählen …</button> <span id="dzm" role="status"></span></div></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
@@ -1602,7 +1602,7 @@ async function einlesen(){
 function fragen(){const n=gruppen.filter(g=>g.markiert).length,k=$('fk').children;
  $('fh').textContent=$('titel').textContent.split(' · ')[1]+' ist verbunden';$('fp').textContent='Was möchtest du sehen?';
  k[0].textContent='Markierte Bilder ('+n+')';k[0].disabled=!n;k[0].className=n?'haupt':'';k[0].style.opacity=n?1:.45;k[2].textContent='Alle Bilder ('+gruppen.length+')';k[2].className=n?'':'haupt';$('fk').hidden=false}
-$('heim').onclick=$('fheim').onclick=()=>{beendet=true;location.href='/'};
+$('geinst').onclick=()=>omdEinst();
 $('fende').onclick=()=>$('ende').click();
 $('fk').onclick=e=>{const v=e.target.dataset.v;if(!v)return;gefragt=true;$('frage').hidden=true;zurSicht(v)};
 function zurSicht(v){sicht=v;schluss='';if(v==='stern'&&!st)sterneholen();malen()}
@@ -1638,7 +1638,7 @@ function malen(){if(reihe){malNoetig=true;return}malNoetig=false;
   u.append(n,x);e.append(u);gr.append(e);
   if(viele&&viele.length>1){e.classList.add('stapel');e.viele=viele;b.setAttribute('aria-label','Serie mit '+viele.length+' Bildern ansehen');b.onclick=()=>serieAuf(g.serie);w.setAttribute('aria-label','Ganze Serie auswählen');w.onclick=()=>{const an=viele.every(q=>wahl.has(q.s));viele.forEach(q=>an?wahl.delete(q.s):wahl.add(q.s));zeigen()};n.textContent=g.serie.name+' · '+viele.length;x.replaceChildren()}});
  zeigen()}
-hilfen({'#heim,#fheim':'Zurück zur Übersicht von omdphoto','#neu':'Liste der Bilder neu von der Kamera holen','#ende,#fende':'omdphoto beenden','#fsicht [data-v=alle]':'Alle Bilder auf der Kamera','#fsicht [data-v=markiert]':'Bilder, die du in der Kamera zum Teilen markiert hast','#fsicht [data-v=stern]':'Bilder, die in der Kamera Sterne bekommen haben',
+hilfen({'#geinst':'Einstellungen','#neu':'Liste der Bilder neu von der Kamera holen','#ende,#fende':'Fenster schließen, zurück zur omdphoto-Startseite','#fsicht [data-v=alle]':'Alle Bilder auf der Kamera','#fsicht [data-v=markiert]':'Bilder, die du in der Kamera zum Teilen markiert hast','#fsicht [data-v=stern]':'Bilder, die in der Kamera Sterne bekommen haben',
  '#fart [data-v=markiert]':'Genau die in der Kamera markierten Dateien','#fart [data-v=jpg]':'Nur JPEG zeigen und laden','#fart [data-v=raw]':'Nur RAW zeigen und laden','#fart [data-v=alles]':'JPEG, RAW und Filme zeigen und laden','#sort':'Reihenfolge der Bilder','#alle,#salle':'Alle gezeigten Bilder auswählen oder die Auswahl aufheben','#los':'Ausgewählte Bilder von der Kamera herunterladen',
  '#svor':'Vorige Serie (Taste Bild auf)','#snach':'Nächste Serie (Taste Bild ab)','#gzu':'Großes Bild schließen (Enter oder Esc)','#gw':'Bild auswählen oder Auswahl aufheben (Leertaste)','#gv':'Voriges Bild (Taste ←)','#gn':'Nächstes Bild (Taste →)','#gx':'Aufnahmedaten ein- und ausblenden (Taste I)','#gart button':'JPEG oder RAW zeigen (Taste R)',
  '#dna':'Unterordner, Dateinamen und Freitext einstellen','#dzw':'Festlegen, in welchen Ordner geladen wird'});
@@ -1763,8 +1763,8 @@ $('los').onclick=async()=>{if(job&&job.laeuft){await api('/api/abbruch',{});retu
 $('fsicht').onclick=e=>{const v=e.target.dataset.v;if(v)zurSicht(v)};
 $('fart').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(sicht==='markiert')artM=v;else{art=v;try{localStorage.setItem('kb-art',v)}catch(x){}}schluss='';malen()};
 $('neu').onclick=()=>{schluss='';st=null;einlesen()};
-$('ende').onclick=async()=>{if(job&&job.laeuft&&!confirm('Es wird noch geladen. Trotzdem beenden?'))return;
- beendet=true;try{await api('/api/ende',{heim:true})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'};
+$('ende').onclick=async()=>{if(job&&job.laeuft&&!confirm('Es wird noch geladen. Abbrechen und schließen?'))return;
+ beendet=true;omdZu()};
 // ---- Vollbild: k = Vergroesserung (1 = eingepasst), cx/cy = Bildpunkt in der Mitte (0..1) ----
 let k=1,cx=.5,cy=.5,orig=0,lade=0,finger=new Map(),start=null,tipp=0,tippzeit=0;
 const G=$('gbild'),I=$('gimg');
@@ -2759,7 +2759,7 @@ function matrixZeigen() {
   const r = rest(); $('srest').textContent = !r.length && t ? 'Löschmarken entfernen' : 'Rest zum Löschen'; $('sweg').textContent = t ? t + ' löschen …' : 'Löschen …'; $('sweg').style.opacity = t ? 1 : .45;
 }
 const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.sterne);
-hilfen({'#gheim': 'Zurück zur Übersicht von omdphoto', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
+hilfen({'#gheim': 'Fenster schließen, zurück zur omdphoto-Startseite', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
   '#gart [data-v=jpg]': 'Nur JPEG-Bilder zeigen', '#gart [data-v=raw]': 'Nur RAW-Bilder zeigen', '#gart [data-v=alles]': 'JPEG, RAW und Filme zeigen', '#gsort': 'Reihenfolge der Bilder', '#gfilter': 'Welche Bilder gezeigt werden: alle, markierte, zum Löschen markierte oder mit Sternen',
   '#galle': 'Alle gezeigten Bilder markieren oder die Markierung aufheben', '#gstern': 'Den markierten Bildern Sterne geben (einzelnes Bild: Tasten 1 bis 5)', '#gfoto': 'Markierte Bilder in die Fotos-App übernehmen', '#gfdl': 'Bilder an FotoDownload übergeben: umbenennen, einsortieren, kopieren',
   '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': 'An andere Programme oder Geräte weitergeben',
@@ -2970,7 +2970,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = false; if (window.OMD_EIGEN) $('gladen').textContent = 'Umbenennen …';
   h.classList.add('lok');
   $('gweg').onclick = $('vl').onclick = loeschFragen; $('gladen').onclick = ladeFragen;
-  $('mehrl').hidden = $('mehr').hidden = $('geinst').hidden = true; $('gfoto').hidden = false; $('gzurueck').textContent = '✕ Beenden'; $('gzurueck').style.color = '#ff6b5e';
+  $('mehrl').hidden = $('mehr').hidden = $('gzurueck').hidden = true; $('gfoto').hidden = false; $('geinst').onclick = () => omdEinst(); $('gheim').textContent = '✕ Schließen';
   $('gal').querySelector('h1').textContent = window.OMD_ORDNER; let aus = false, eilig = false;
   wechsleZu = async p => {
     await abwarten(true); if (offenGesamt || aus || wechselt) { meldung = 'Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'; zeigen(); return; }
@@ -3007,8 +3007,7 @@ if (LOKAL) {   // ---- Betrieb in a-Shell ----
     while (offenGesamt && !aus && Date.now() - t < 10000) { await new Promise(f => setTimeout(f, 200)); if (offenFertig !== stand0) { stand0 = offenFertig; t = Date.now(); } }
     if (nochmal) { eilig = false; meldung = ''; }
   };
-  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; location.href = '/'; };
-  $('gzurueck').onclick = async () => { await abwarten(); if (aus) return; aus = true; try { await ruf('/api/ende', {heim: true}); } catch (e) {} lauf++; h.hidden = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); const n = document.createElement('p'); n.style.padding = '40px 24px'; n.textContent = 'omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.'; document.body.append(n); };
+  $('gheim').onclick = async () => { await abwarten(); if (aus) return; aus = true; if (blick) blick.disconnect(); if (wache) wache.disconnect(); omdZu(); };
   $('gfoto').onclick = async () => {
     const p = gewaehlt().flatMap(dateien).map(x => x.f.webkitRelativePath); foto = 'Wird an die Fotos-App übergeben …'; zeigen(); let a = null;
     try { await ruf('/api/ordner-fotos', {pfade: p}); for (;;) { a = await ruf('/api/status'); if (!a.laeuft) break; foto = 'Fotos-App: ' + a.nr + ' von ' + a.anzahl; zeigen(); await new Promise(f => setTimeout(f, 400)); } } catch (e) {}
@@ -3255,7 +3254,6 @@ MAC_TEXTE = [
      "Keine Auswahl zu sehen? Sie liegt vielleicht hinter dem Browserfenster."),
     ("Bitte über das omdphoto-Symbol neu starten.", "Bitte auf der omdphoto-Startseite neu starten."),
     ("Beim ersten Mal fragt das Gerät um Erlaubnis.", "Beim ersten Mal fragt macOS, ob omdphoto die Fotos-App steuern darf. Bitte erlauben."),
-    ("Bleibt dieses Fenster stehen, kannst du es schließen.", "Du kannst dieses Fenster schließen."),
 ]
 
 
@@ -3303,7 +3301,15 @@ def aktualisieren(version, weiter):
 
 
 # Hinweis auf eine neue Version: Knopf in der Kopfzeile, nie ueber einem Bild. Ohne Internet passiert nichts.
-NEUHEIT = """<script>(async()=>{
+NEUHEIT = """<script>window.omdZu=async()=>{try{await fetch('/api/ende',{method:'POST',headers:{'X-Kamerabilder':'1'},body:'{"heim":true}'})}catch(e){}
+ window.close();setTimeout(()=>{document.body.innerHTML='<p style="padding:40px 24px">Geschlossen. Zurück geht es über das omdphoto-Symbol. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'},400)};
+// Einstellungen ueber der laufenden Seite; neu geladen wird nur, wenn sich etwas geaendert hat
+window.omdEinst=()=>{const r=document.createElement('iframe');r.src='/?einst';r.title='Einstellungen';r.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:80;background:transparent;color-scheme:normal';
+ const zu=e=>{if(e.source!==r.contentWindow||e.origin!==location.origin)return;removeEventListener('message',zu);r.remove();focus();if(e.data==='neu')location.reload()};addEventListener('message',zu);r.onload=()=>r.contentWindow.focus();document.body.append(r)};
+if(self===top)addEventListener('pagehide',()=>{fetch('/api/weg',{method:'POST',keepalive:true,headers:{'X-Kamerabilder':'1'},body:'{}'}).catch(()=>{})});
+if(__M__&&self===top)(async()=>{let id='';for(;;){try{const s=await(await fetch('/api/status',{cache:'no-store',headers:{'X-Kamerabilder':'1'}})).json();if(s.version!=='__V__')return;if(id&&s.id!==id){window.close();return}id=s.id}catch(e){}   // ein neuer Start hat uebernommen: dieses Fenster ist ueberholt
+ await new Promise(f=>setTimeout(f,2000))}})();
+(async()=>{if(self!==top)return;
 const kopf=document.querySelector('header h1'),vz=document.createElement('small');if(kopf&&location.pathname!=='/'){vz.textContent='Version __V__';vz.title='Version des Programms';vz.style.cssText='color:var(--ls);font-size:12px;white-space:nowrap';kopf.after(vz);const st=document.createElement('style');st.textContent='@media(max-width:900px){header h1+small{display:none}}';document.head.append(st)}
 const jetzt='__V__',mac=__M__,z=v=>v.split('.').reduce((a,x)=>a*1000+ +x,0);await new Promise(f=>setTimeout(f,1500));
 let v='';for(;;){
@@ -3343,8 +3349,19 @@ def ziel_kurz():
     return "~" + ZIEL[len(heim):] if ZIEL.startswith(heim + "/") else ZIEL
 
 
+def eigene_oeffnen():
+    if os.path.isdir(ZIEL):
+        ordner_oeffnen(ZIEL)
+        sicht["pfad"] = "/ordner"
+        lage.update(phase="bereit", text="")
+    else:
+        lage.update(phase="aus", text="Es sind noch keine Bilder von der Kamera geladen.")
+
+
 def waehlen(art):
     """Laeuft im Hauptfaden: Dateien-Auswahl von a-Shell zeigen oder zum gemerkten Ordner springen."""
+    if art == "eigene":
+        return eigene_oeffnen()
     if MAC:
         try:
             waehlen_mac(art)
@@ -3824,7 +3841,7 @@ UEBERSICHT = r"""<!DOCTYPE html>
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
 main{max-width:600px;margin:0 auto}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:26px;margin:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#ende{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl);color:var(--rt);box-shadow:inset 0 0 0 1px var(--rt)}
+#ende{min-height:44px;padding:0 14px;border-radius:10px;background:var(--fl)}html.nur,html.nur body{background:transparent}html.nur main{display:none}
 section{background:var(--fl);border-radius:18px;padding:18px;margin:16px 0}h2{font-size:20px;margin:0 0 4px}p{margin:0;color:var(--ls)}
 .g,.k{display:block;width:100%;border-radius:14px;font-weight:700;margin-top:12px}.g{min-height:62px;font-size:19px;background:var(--ak);color:#14161a}.k{min-height:50px;background:var(--li)}
 #meld{margin:16px 0 0;padding:14px;border-radius:12px;background:var(--fl);border-left:4px solid var(--rt);color:var(--tx)}#meld:empty,#lauf:empty{display:none}#lauf{margin-top:14px}
@@ -3833,7 +3850,7 @@ section{background:var(--fl);border-radius:18px;padding:18px;margin:16px 0}h2{fo
 dialog{border:0;border-radius:18px;background:var(--fl);color:var(--tx);padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:#000a}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px}dialog label:has(:checked){background:var(--li)}dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}dialog p{margin:6px 0 12px;font-size:15px}
 .nurmac{display:none}[hidden]{display:none!important}@media (hover:hover) and (pointer:fine){main,dialog,#warte>div{zoom:.84}}</style></head><body><main>
-<header><h1>omdphoto</h1><button id="ende">✕ Beenden</button></header><div id="meld" role="alert"></div><p id="lauf" role="status"></p>
+<header><h1>omdphoto</h1><button id="ende">✕ Schließen</button></header><div id="meld" role="alert"></div><p id="lauf" role="status"></p>
 <section><h2>Bilder von der Kamera laden</h2><p>An der Kamera das WLAN starten und dieses Gerät in den Einstellungen damit verbinden.</p><button class="g" id="kamera">Kamera öffnen</button></section>
 <section><h2>Bilder in einem Verzeichnis ansehen</h2><p>Ordner der Dateien-App und Netzlaufwerke.</p><button class="g" id="neu">Verzeichnis öffnen</button><button class="k" id="letzter">Zuletzt geöffnetes Verzeichnis</button><button class="k" id="eigene">Von der Kamera geladene Bilder</button></section>
 <button class="k" id="einst" style="background:var(--fl)">Einstellungen</button><p style="text-align:center;margin-top:14px;font-size:14px">Version __VERSION__</p></main>
@@ -3847,24 +3864,28 @@ const NAMEN={brennweite:'Brennweite',belichtung:'Belichtungszeit',blende:'Blende
 for(const f in NAMEN){const l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.value=f;c.checked=E.felder.split(',').includes(f);s.textContent=NAMEN[f];l.append(c,s);$('ef').append(l)}
 $('es').checked=E.sterne;$('eo').checked=E.schreiben;$('eo').disabled=!E.sterne;
 $('dlg').onchange=()=>{$('eo').disabled=!$('es').checked;ruf('/api/einstellungen',{felder:[...$('ef').querySelectorAll(':checked')].map(c=>c.value).join(','),sterne:$('es').checked,schreiben:$('es').checked&&$('eo').checked}).catch(()=>weg())};
-$('einst').onclick=()=>$('dlg').showModal();$('ez').onclick=()=>$('dlg').close();
+$('einst').onclick=()=>$('dlg').showModal();$('ez').onclick=()=>{$('dlg').close();if(NUR)parent.postMessage(neu?'neu':'zu',location.origin)};
+// Als Fenster ueber Kamera oder Verzeichnis (omdEinst): nur die Einstellungen
+const NUR=location.search==='?einst'&&self!==top;let neu=false;if(NUR){document.documentElement.classList.add('nur');$('dlg').addEventListener('change',()=>{neu=true});$('dlg').addEventListener('cancel',e=>{e.preventDefault();$('ez').click()});$('dlg').showModal()}
 const weg=()=>{$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol neu starten.';$('warte').hidden=true;wartet=0};
-$('kamera').onclick=()=>{location.href='/kamera'};
+$('kamera').onclick=()=>{location.replace('/kamera')};
 const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …',''],ziel:['Zielordner auswählen','Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen.']};
 $('zo').textContent=E.ziel;const bn=t=>{$('bn').textContent=t||'noch keines ausgewählt'};bn(E.bearbeiten);
 $('bw').onclick=async()=>{$('bw').disabled=true;try{bn((await ruf('/api/bearbeiten',{waehlen:true})).name)}catch(e){weg()}$('bw').disabled=false};
-for(const [i,t] of Object.entries({kamera:'Bilder auf der Kamera über WLAN ansehen und laden',neu:'Ein Verzeichnis auswählen und ansehen',letzter:'Das zuletzt gezeigte Verzeichnis wieder öffnen',eigene:'Die von der Kamera geladenen Bilder ansehen',ende:'omdphoto beenden',einst:'Zielordner, Bearbeitungsprogramm, Sterne und Aufnahmedaten einstellen'}))if($(i))$(i).title=t;
+for(const [i,t] of Object.entries({kamera:'Bilder auf der Kamera über WLAN ansehen und laden',neu:'Ein Verzeichnis auswählen und ansehen',letzter:'Das zuletzt gezeigte Verzeichnis wieder öffnen',eigene:'Die von der Kamera geladenen Bilder ansehen',ende:'Fenster schließen, zurück zur omdphoto-Startseite',einst:'Zielordner, Bearbeitungsprogramm, Sterne und Aufnahmedaten einstellen'}))if($(i))$(i).title=t;
 for(const a in T)$(a).onclick=async()=>{$('dlg').close();$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
 if(E.gleich){[$('wt').textContent,$('wp').textContent]=T[E.gleich];$('warte').hidden=false;wartet=Date.now();setTimeout(()=>schau(E.gleich))}
 async function schau(a){
  while(wartet&&!aus){let l;try{l=await ruf('/api/lage')}catch(e){weg();return}
-  if(l.phase==='bereit'){$('wt').textContent='Verzeichnis wird geöffnet …';$('wp').textContent='';location.href='/ordner';return}
-  if(l.phase==='neu'){location.reload();return}
+  if(l.phase==='bereit'){$('wt').textContent='Verzeichnis wird geöffnet …';$('wp').textContent='';location.replace('/ordner');return}
+  if(l.phase==='neu'){if(NUR){neu=true;$('zo').textContent=l.ziel;$('warte').hidden=true;wartet=0;$('dlg').showModal();return}location.reload();return}
+  if(l.phase==='aus'&&E.gleich===a&&!l.text){aus=true;omdZu();return}   // Auswahl abgebrochen: zurueck zur Startseite
+  if(l.phase==='aus'&&NUR)$('dlg').showModal();
   if(l.phase==='aus'){$('warte').hidden=true;wartet=0;$('meld').textContent=l.text;return}
   if(Date.now()-wartet>15000){$('wzu').hidden=false;$('wp').textContent=a!=='letzter'?'Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.':'Das Laufwerk antwortet nicht. Ist das Gerät im richtigen WLAN?'}
   await new Promise(f=>setTimeout(f,300))}}
 $('wzu').onclick=()=>{$('warte').hidden=true;wartet=0};
-$('ende').onclick=async()=>{aus=true;try{await ruf('/api/ende',{heim:true})}catch(e){}document.body.innerHTML='<p style="padding:40px 24px">omdphoto ist beendet. Bleibt dieses Fenster stehen, kannst du es schließen.</p>'};
+$('ende').onclick=()=>{aus=true;omdZu()};
 (async()=>{while(!aus){try{const j=await ruf('/api/status');if(aus)break;$('lauf').textContent=j.laeuft?'Es wird noch geladen: '+j.nr+' von '+j.anzahl+'. Die Anzeige findest du unter „Kamera öffnen“.':''}catch(e){if(!aus)weg()}await new Promise(f=>setTimeout(f,1500))}})();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 </script></body></html>"""
@@ -4011,7 +4032,7 @@ class Seite(BaseHTTPRequestHandler):
         if not self.erlaubt():
             return self.senden({}, code=403)
         u = urlsplit(self.path)
-        if u.path in ("/", "/kamera", "/ordner"):
+        if u.path in ("/", "/kamera", "/ordner") and not u.query:
             sicht.update(pfad=u.path, geholt=time.time())
         elif u.path in ("/api/status", "/api/lage", "/api/dateien", "/api/baum") and self.headers.get("X-Kamerabilder") != "1":
             sicht["lebt"] = time.time()
@@ -4072,11 +4093,7 @@ class Seite(BaseHTTPRequestHandler):
         if self.path == "/api/waehlen":
             art = daten.get("art")
             if art == "eigene":
-                if os.path.isdir(ZIEL):
-                    ordner_oeffnen(ZIEL)
-                    lage.update(phase="bereit", text="")
-                else:
-                    lage.update(phase="aus", text="Es sind noch keine Bilder von der Kamera geladen.")
+                eigene_oeffnen()
             elif art in ("neu", "letzter") or art == "ziel" and MAC:
                 if lage["phase"] != "waehlt":
                     lage.update(phase="waehlt", text="", seit=time.time())
@@ -4142,6 +4159,9 @@ class Seite(BaseHTTPRequestHandler):
         if self.path == "/api/sterne":
             sterne_start()
             return self.senden({"ok": True})
+        if self.path == "/api/weg":   # Seite verlassen; kommt nichts nach, wurde das Fenster geschlossen
+            weg[0] = time.time()
+            return self.senden({})
         if self.path == "/api/ende":
             job["abbruch"] = True
             heimweg[0] = daten.get("heim") is True   # nur beim Knopf "Beenden", nicht wenn ein neues Fenster uebernimmt
@@ -4183,6 +4203,7 @@ def eigener(pfad, daten=None):
 
 
 aktuell = [None]   # laufender Server
+weg = [0]   # Mac: seit wann ist das Fenster weg?
 
 
 def neuer_server():
@@ -4234,6 +4255,16 @@ def weiss():
 
 heimweg = [False]
 STARTSEITE = "webapp://app-laden.github.io/omdphoto/"
+
+
+def webapp_nach_vorn():
+    """Mac: die installierte Web-App (Startseite) nach vorn holen. Ohne sie bleibt einfach der Browser vorn."""
+    time.sleep(0.5)
+    for browser in ("Brave Browser", "Chrome", "Edge"):
+        app = os.path.expanduser("~/Applications/%s Apps.localized/omdphoto.app" % browser)
+        if os.path.isdir(app):
+            subprocess.run(["open", app])
+            return
 
 
 def zur_startseite():
@@ -4343,7 +4374,7 @@ def main():
         threading.Thread(target=ordner_suchen, args=(ordner,), daemon=True).start()
     kontakt[0] = time.time()
     sicht["pfad"] = "/ordner" if ordner["wurzel"] else "/kamera" if "seite=kamera" in args else "/"
-    gleich[0] = next((a for a in ("neu", "letzter") if "seite=" + a in args), None)
+    gleich[0] = next((a for a in ("neu", "letzter", "eigene") if "seite=" + a in args), None)
     beobachten()
     if "still" in args:   # nach dem Aktualisieren: das Fenster ist noch offen und laedt sich neu
         sicht["gezeigt"] = time.time()
@@ -4379,6 +4410,13 @@ def main():
                         jetzt = 0   # gleich noch einmal versuchen
             if "innen" in args and not ende.is_set() and weiss():
                 anzeigen()
+            if MAC and weg[0]:
+                if kontakt[0] > weg[0] + 0.3:
+                    weg[0] = 0
+                elif time.time() - weg[0] > 5 and not job["laeuft"] and lage["phase"] != "waehlt":
+                    print("Fenster geschlossen.")
+                    heimweg[0] = True
+                    break
             if ("innen" in args or MAC) and not job["laeuft"] and time.time() - kontakt[0] > RUHE:
                 print("Anzeige geschlossen.")
                 break
@@ -4395,6 +4433,8 @@ def main():
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + rest + ["still", "seite=" + neustart[0]])
     if heimweg[0] and "innen" in args:
         zur_startseite()
+    if heimweg[0] and MAC:
+        webapp_nach_vorn()
     print("Beendet.")
 
 
