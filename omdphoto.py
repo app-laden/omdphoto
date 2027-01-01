@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.28.0"
+VERSION = "0.28.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -653,9 +653,9 @@ return (count of r) as text
 end run"""
 
 
-def fotos_mac(auswahl, nochmal):
-    """Mac: geladene Dateien an die Fotos-App geben. Die Dateien bleiben im Zielordner, denn Fotos kann so
-    eingestellt sein, dass es nur auf sie verweist. RAW und JPEG gleichen Namens zusammen, damit Fotos ein Paar daraus macht."""
+def fotos_mac(auswahl, nochmal, weg):
+    """Mac: geladene Dateien an die Fotos-App geben. Sie bleiben im Zielordner, denn Fotos kann so eingestellt
+    sein, dass es nur auf sie verweist. Nur die in weg (Kamerapfade) kommen danach in den Papierkorb. RAW und JPEG gleichen Namens zusammen, damit Fotos ein Paar daraus macht."""
     paare = OrderedDict()
     for b in auswahl:
         da, p = vorhanden(b)
@@ -686,6 +686,22 @@ def fotos_mac(auswahl, nochmal):
             b["fotos"] = True
             job["fertig"].append(b["path"])
             fotos_merken(b)
+        alt = [(b, p) for b, p in dateien if b["path"] in weg]
+        if alt:
+            with schreib_sperre:
+                papierkorb([p for _, p in alt])
+            for b, p in alt:
+                if not os.path.exists(p):
+                    b["da"] = False
+                    if b["path"] in job["behalten"]:
+                        job["behalten"].remove(b["path"])
+            for d in {os.path.dirname(p) for _, p in alt}:
+                while d.startswith(ZIEL + os.sep):   # nur leere Unterordner
+                    try:
+                        os.rmdir(d)
+                    except OSError:
+                        break
+                    d = os.path.dirname(d)
 
 
 class FotosMacFehler(Exception):
@@ -1122,8 +1138,8 @@ def umbenennt():
     return any(b.get("um") for b in laufend[0])
 
 
-def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
-    vorher = 0
+def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder, behalten=True):
+    vorher, weg = 0, set()
     wach = None
     start = time.time()
     try:
@@ -1142,6 +1158,8 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
                 if app and (ersetzen or not b["fotos"]):
                     in_fotos(b, vorher, app)
                 elif not app:
+                    if mac_fotos and not behalten and not vorhanden(b)[0]:   # lag vorher nicht im Zielordner
+                        weg.add(b["path"])
                     lade_datei(b, vorher, ersetzen and not mac_fotos)
                     b["da"] = True
                 job["behalten" if mac_fotos else "fertig"].append(b["path"])
@@ -1151,7 +1169,7 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
             job["bytes"] = vorher
         if mac_fotos:
             job["warten"] = False
-            fotos_mac(auswahl, ersetzen)
+            fotos_mac(auswahl, ersetzen, weg)
     except FotosMacFehler as e:
         job["fehler"].append("%s Die Bilder liegen im Zielordner." % e)
     except Abbruch:
@@ -1182,14 +1200,14 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
         job.update(laeuft=False, warten=False)
 
 
-def starte(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
+def starte(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder, behalten=True):
     with job_sperre:
         if job["laeuft"] or not auswahl:
             return False
         job.update(laeuft=True, warten=False, abbruch=False, ziel=ziel, gesamt=sum(b["size"] for b in auswahl), bytes=0,
                    nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0, schon=0, pausen=[])
     laufend[0] = auswahl
-    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten, quelle), daemon=True).start()
+    threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten, quelle, behalten), daemon=True).start()
     return True
 
 
@@ -1295,7 +1313,7 @@ header #akt{flex:1 1 560px;margin-top:0}
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
-<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div><div class="nurmac" style="margin:0 12px"><button id="dzw" type="button">Anderen Zielordner wählen …</button> <span id="dzm" role="status"></span></div></fieldset>
+<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small id="dfo">Direkt in deine Mediathek</small></span></label><label id="dbl" hidden><input type="checkbox" id="dbe" checked><span>Dateien zusätzlich im Zielordner behalten<small>Ohne Haken kommen sie nach der Übergabe in den Papierkorb. Dafür muss in Fotos unter Einstellungen → Allgemein „Objekte in die Fotos-Mediathek kopieren“ eingeschaltet sein.</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div><div class="nurmac" style="margin:0 12px"><button id="dzw" type="button">Anderen Zielordner wählen …</button> <span id="dzm" role="status"></span></div></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
 <!--ND-ANFANG--><div id="nd" hidden role="dialog" aria-modal="true" aria-labelledby="ndt"><div><h1 id="ndt">Ordner und Dateinamen</h1>
@@ -1702,7 +1720,7 @@ $('nweg').onclick=()=>{delete nprofile[nprofil.slice(1)];nprofil='';$('nname').v
 const noeffnen=()=>{$('zwo').textContent=NG.ziel||'';$('zmeld').textContent='';$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
 $('nfertig').onclick=()=>{nsichern();$('nd').hidden=true;NHIER.fertig()};
 /*NDJS-ENDE*/
-let dopt=[],dwahl=0,ersetzen=false;
+let dopt=[],dwahl=0,ersetzen=false;try{$('dbe').checked=localStorage.getItem('kb-behalten')!=='0'}catch(e){}
 const NHIER={immer:false,modell:()=>$('titel').textContent.split(' · ')[1]||'',erstes:()=>dopt[dwahl]&&dopt[dwahl].d[0],fertig:()=>dialog(),zielneu:async()=>{ZIELTEXT='im Ordner „'+NG.ziel+'“';$('dzo').textContent=NG.ziel;while(liest)await new Promise(f=>setTimeout(f,100));await einlesen();if(!$('dlg').hidden)dialog()}};
 $('dzw').onclick=()=>nziel(t=>{$('dzm').textContent=t},$('dzw'));
 $('dna').onclick=()=>{$('dlg').hidden=true;noeffnen()};
@@ -1711,7 +1729,7 @@ function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt
   const s=document.createElement('span'),k=document.createElement('small'),e={};for(const b of o.d)e[b.ext]=(e[b.ext]||0)+1;
   s.textContent=o.t;k.textContent=o.g+(o.g===1?' Bild':' Bilder')+' · '+Object.entries(e).map(([a,b])=>b+' '+a).join(', ')+' · '+mb(o.d.reduce((a,b)=>a+b.size,0));s.append(k);l.append(r,s);q.append(l)});
  for(const r of document.getElementsByName('dz'))r.checked=r.value===ziel;
- $('dn').hidden=ziel==='fotos'&&!NG.mac;$('dnb').textContent=nbeispiel(dopt[dwahl].d[0]);
+ $('dn').hidden=ziel==='fotos'&&!NG.mac;$('dbl').hidden=!(NG.mac&&ziel==='fotos');$('dnb').textContent=nbeispiel(dopt[dwahl].d[0]);
  const o=dopt[dwahl],lad=ersetzen?o.d:o.neu,s=lad.reduce((a,b)=>a+b.size,0),alt=o.d.length-o.neu.length,n=[];
  $('da').hidden=!alt;$('dal').textContent=alt+(alt===1?' Datei wurde':' Dateien wurden')+' schon geladen. Was tun?';
  $('dat').textContent=ziel==='fotos'?'Erneut laden (liegt dann doppelt in der Fotos-App)':'Erneut laden und überschreiben';
@@ -1719,7 +1737,7 @@ function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt
  if(!st&&!wahl.size)n.push('Bilder mit Sternen sind erst dabei, wenn du einmal „Sterne“ geöffnet hast.');
  if(ziel==='fotos')n.push('Beim ersten Mal fragt das Gerät um Erlaubnis.');
  $('dnote').textContent=n.join(' ');$('dja').disabled=!lad.length;$('dja').textContent=lad.length?zahl(lad)+' laden, etwa '+Math.max(1,Math.round(s/5e6))+' s':'Alles schon geladen';$('dlg').hidden=false}
-$('dz').onchange=e=>{ziel=e.target.value;try{localStorage.setItem('kb-ziel',ziel)}catch(x){}dialog()};
+$('dz').onchange=e=>{if(e.target.id==='dbe'){try{localStorage.setItem('kb-behalten',e.target.checked?'1':'0')}catch(x){}return}ziel=e.target.value;try{localStorage.setItem('kb-ziel',ziel)}catch(x){}dialog()};
 $('da').onchange=e=>{ersetzen=e.target.value==='ja';dialog()};
 let nstopp=false;
 $('dnein').onclick=()=>{nstopp=true;$('dlg').hidden=true;leiste()};
@@ -1730,14 +1748,14 @@ $('dja').onclick=async()=>{const d=ersetzen?dopt[dwahl].d:dopt[dwahl].neu,p=d.ma
   if(nstopp)return}
  $('dlg').hidden=true;schluss='';$('meld').textContent='';$('los').disabled=true;
  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- try{await api('/api/laden',{pfade:p,ziel,ersetzen,einheiten});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
+ try{await api('/api/laden',{pfade:p,ziel,ersetzen,einheiten,behalten:$('dbe').checked});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
 const pausenText=p=>{if(!p||!p.length)return '';const l=p.reduce((a,b)=>b[0]>a[0]?b:a);return p.length===1?', dabei '+l[0]+' s Pause: '+l[1]:', dabei '+p.length+' Pausen, zusammen '+p.reduce((a,b)=>a+b[0],0)+' s, die längste: '+l[1]};
 async function status(){
  if(beendet)return;
  try{job=await api('/api/status');
   if(job.laeuft)lief=true;
   else if(lief){lief=false;const f=new Set(job.fertig),h=new Set(job.behalten);for(const g of gruppen){for(const b of g.d)if(h.has(b.path))b.da=true;for(const b of g.d)if(f.has(b.path))b[job.ziel==='fotos'?'fotos':'da']=true;if(dateienX(g).some(b=>f.has(b.path))&&dateienX(g).every(b=>b.da||b.fotos))wahl.delete(g.s)}
-   schluss=(job.abbruch?'Abgebrochen. ':'')+((job.ziel==='fotos'&&NG.mac?job.behalten:job.fertig).length-(job.schon||0))+' geladen in '+Math.round(job.sekunden)+' s'+(job.schon?', '+job.schon+' lagen schon im Zielordner':'')+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+pausenText(job.pausen)+(job.ziel==='fotos'&&!(NG.mac&&!job.fertig.length)?'. In der Fotos-App'+(NG.mac?' und '+ZIELTEXT:'')+'.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
+   schluss=(job.abbruch?'Abgebrochen. ':'')+((job.ziel==='fotos'&&NG.mac?[...new Set([...job.behalten,...job.fertig])]:job.fertig).length-(job.schon||0))+' geladen in '+Math.round(job.sekunden)+' s'+(job.schon?', '+job.schon+' lagen schon im Zielordner':'')+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+pausenText(job.pausen)+(job.ziel==='fotos'&&!(NG.mac&&!job.fertig.length)?'. In der Fotos-App'+(NG.mac&&job.behalten.length?' und '+ZIELTEXT:'')+'.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
    $('meld').textContent=job.fehler.join(' · ');zeigen()}
   leiste()}catch(e){}
  setTimeout(status,job&&job.laeuft?400:2500)}
@@ -3236,7 +3254,6 @@ MAC_TEXTE = [
     ("Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.",
      "Keine Auswahl zu sehen? Sie liegt vielleicht hinter dem Browserfenster."),
     ("Bitte über das omdphoto-Symbol neu starten.", "Bitte auf der omdphoto-Startseite neu starten."),
-    ("Direkt in deine Mediathek", "In deine Mediathek und zusätzlich in den Zielordner"),
     ("Beim ersten Mal fragt das Gerät um Erlaubnis.", "Beim ersten Mal fragt macOS, ob omdphoto die Fotos-App steuern darf. Bitte erlauben."),
     ("Bleibt dieses Fenster stehen, kannst du es schließen.", "Du kannst dieses Fenster schließen."),
 ]
@@ -4086,7 +4103,7 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden({"ok": True})
         if self.path == "/api/laden":
             return self.senden({"ok": starte([bilder[p] for p in daten.get("pfade", []) if p in bilder], "fotos" if daten.get("ziel") == "fotos" else "ordner",
-                                              daten.get("ersetzen") is True, daten.get("einheiten") or [])})
+                                              daten.get("ersetzen") is True, daten.get("einheiten") or [], behalten=daten.get("behalten") is not False)})
         if self.path == "/api/ordner-laden":
             quelle = {}
             original = original_namen()
