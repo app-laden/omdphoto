@@ -116,6 +116,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <li class="nurmac"><b>Fenster ohne Adresszeile:</b> Die Mac-App nimmt dafür Brave, Chrome oder Edge, je nachdem, was zuerst gefunden wird. Ist keiner davon installiert, öffnet sich dein Standardbrowser mit Adresszeile.</li>
 <li class="nurmac"><b>Wieder entfernen?</b> „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners in den Papierkorb legen.</li>
 <li class="nurios"><b>Wo sind die Bilder?</b> Dateien-App → Auf meinem iPad bzw. iPhone → a-Shell mini → Kamerabilder, ein Ordner je Tag. Oder in der Fotos-App, wenn du das beim Laden wählst.</li>
+<li class="nurmac"><b>Bilder in die Fotos-App?</b> In der Kamera-Ansicht „Laden …“ und dann „Fotos-App“ wählen. Die Dateien bleiben zusätzlich im Zielordner. Beim ersten Mal fragt macOS um Erlaubnis.</li>
 <li class="nurios"><b>Bilder in die Fotos-App oder zu Google Drive?</b> Das Verzeichnis öffnen, Bilder markieren und „Teilen …“ antippen.</li>
 <li><b>Sterne:</b> Im Vollbild rechts unten antippen, noch einmal antippen löscht sie. Für mehrere Bilder: markieren, dann „★ Sterne“. Normalerweise merkt sich die App die Sterne nur auf diesem Gerät und lässt die Originale unverändert. <span class="nurios">In a-Shell mini kannst du in den Einstellungen der Übersicht einschalten, dass sie in die Originale geschrieben werden. Bei RAW geht das nur, wenn die Kamera ein Feld dafür angelegt hat.</span> Beim Teilen stehen die Sterne in der geteilten Kopie. Unter „Einstellungen“ lassen sie sich ganz ausblenden.</li>
 <li><b>Keine Verbindung zur Kamera?</b> Prüfen, ob das Gerät noch im WLAN der Kamera ist, und die Olympus-App schließen.</li>
@@ -163,7 +164,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.27.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.28.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).

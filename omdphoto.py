@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.27.1"
+VERSION = "0.28.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -325,7 +325,7 @@ def vorschau_holen(art, pfad):
                 "/get_thumbnail.cgi?DIR=" + pfad]
     for weg in wege:
         try:
-            daten = holen(weg, 20 if art == "klein" else 8)
+            daten = holen(weg, 20) if art == "klein" else holen(weg, 8, 1)   # beim grossen Bild fragt die Oberflaeche selbst noch einmal
             if daten[:2] == b"\xff\xd8":
                 break
         except KameraFehler:
@@ -490,7 +490,7 @@ def sterne_start():
 
 # ---------- Fotos-App ----------
 # Direkter Aufruf von Apples Photos-Framework ueber ctypes (nur auf iPhone/iPad in a-Shell).
-FOTOS_LISTE = os.path.join(ZIEL, ".in_fotos.json")
+FOTOS_LISTE = os.path.join(EIGEN if MAC else ZIEL, ".in_fotos.json")
 FOTOS_VERSUCH = os.path.join(ZIEL, ".fotos_versuch")   # bleibt liegen, wenn der erste Versuch abstuerzt
 
 
@@ -641,9 +641,60 @@ def fotos_marke_weg():
         pass
 
 
+FOTOS_MAC = """on run argv
+set l to {}
+repeat with p in argv
+set end of l to (POSIX file (contents of p)) as alias
+end repeat
+with timeout of 1800 seconds
+tell application id "com.apple.Photos" to set r to import l skip check duplicates true
+end timeout
+return (count of r) as text
+end run"""
+
+
+def fotos_mac(auswahl, nochmal):
+    """Mac: geladene Dateien an die Fotos-App geben. Die Dateien bleiben im Zielordner, denn Fotos kann so
+    eingestellt sein, dass es nur auf sie verweist. RAW und JPEG gleichen Namens zusammen, damit Fotos ein Paar daraus macht."""
+    paare = OrderedDict()
+    for b in auswahl:
+        da, p = vorhanden(b)
+        if da and (nochmal or not b.get("fotos")):
+            paare.setdefault(os.path.splitext(p)[0], []).append((b, p))
+        elif b.get("fotos"):
+            job["fertig"].append(b["path"])
+    rest, n = list(paare.values()), 0
+    while rest:
+        if job["abbruch"]:
+            raise Abbruch()
+        teil = []
+        while rest and (not teil or sum(map(len, teil)) + len(rest[0]) <= 20):
+            teil.append(rest.pop(0))
+        dateien = [x for t in teil for x in t]
+        n += len(dateien)
+        job.update(nr=n, name="Übergabe an die Fotos-App")
+        a = subprocess.run(["osascript", "-e", FOTOS_MAC] + [p for _, p in dateien], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if a.returncode:
+            t = a.stderr.decode("utf-8", "replace")
+            raise FotosMacFehler("Die Fotos-App darf nicht gesteuert werden. Bitte in den Systemeinstellungen unter Datenschutz & Sicherheit → Automation bei „omdphoto Kamera“ die App „Fotos“ einschalten."
+                                 if "-1743" in t else "Die Fotos-App hat die Bilder nicht angenommen (%s)." % t.strip()[-160:])
+        zahl = a.stdout.decode().strip()
+        if not zahl.isdigit() or int(zahl) < len(teil):
+            job["fehler"].append("Die Fotos-App hat nur %s von %d Bildern übernommen" % (zahl or "0", len(teil)))
+            continue
+        for b, _ in dateien:
+            b["fotos"] = True
+            job["fertig"].append(b["path"])
+            fotos_merken(b)
+
+
+class FotosMacFehler(Exception):
+    pass
+
+
 # ---------- Herunterladen ----------
 job = {"laeuft": False, "warten": False, "gesamt": 0, "bytes": 0, "nr": 0, "anzahl": 0, "name": "",
-       "fertig": [], "behalten": [], "fehler": [], "abbruch": False, "sekunden": 0, "version": VERSION, "id": "%d" % time.time_ns()}
+       "fertig": [], "behalten": [], "fehler": [], "abbruch": False, "sekunden": 0, "pausen": [], "version": VERSION, "id": "%d" % time.time_ns()}
 job_sperre = threading.Lock()
 
 
@@ -905,12 +956,25 @@ def lade_datei(b, vorher, ersetzen=False):
     except OSError as e:
         raise PlatteFehler(str(e))
     abgelehnt = 0
+    zuletzt, grund = time.time(), "die Kamera schickte nichts"
+
+    def pause(warum):   # fuer die Meldung am Ende: wo hing es?
+        nonlocal zuletzt
+        if time.time() - zuletzt > 3:
+            job["pausen"].append([round(time.time() - zuletzt), warum])
+        zuletzt = time.time()
+
+    def platz_frei(seit):
+        if time.time() - seit > 3:
+            pause("andere Anfragen an die Kamera hatten Vorrang")
+
     try:
         with f:
             while True:
                 da = f.tell()
                 try:
-                    with leitung, oeffnen(b["path"], 15, {"Range": "bytes=%d-" % da} if da else None) as r:
+                    an = time.time()
+                    with leitung, oeffnen(platz_frei(an) or b["path"], 6, {"Range": "bytes=%d-" % da} if da else None) as r:
                         if da and r.status != 206:   # Kamera kann nicht fortsetzen: von vorn
                             f.seek(0)
                             f.truncate()
@@ -921,10 +985,13 @@ def lade_datei(b, vorher, ersetzen=False):
                             stueck = r.read(262144)
                             if not stueck:
                                 break
+                            pause(grund)
+                            grund = "die Kamera schickte nichts"
                             try:
                                 f.write(stueck)
                             except OSError as e:
                                 raise PlatteFehler(str(e))
+                            pause("das Speichern im Zielordner dauerte")
                             da += len(stueck)
                             job["bytes"] = vorher + min(da, b["size"])
                             job["warten"] = False
@@ -944,17 +1011,18 @@ def lade_datei(b, vorher, ersetzen=False):
                 if abgelehnt >= 3:
                     raise KameraFehler("Kamera liefert die Datei nicht")
                 job["warten"] = True
-                warte(1)
+                warte(0.5)
                 while True:
                     try:
                         kamera_modell()
                         try:
-                            holen("/switch_cammode.cgi?mode=play")
+                            holen("/switch_cammode.cgi?mode=play", 5, 1)
                         except KameraFehler:
                             pass
                         break
                     except KeineKamera:
-                        warte(2)
+                        grund = "die Kamera war nicht erreichbar"
+                        warte(1)
         try:
             os.replace(teil, ziel)
             if plan:
@@ -1056,9 +1124,16 @@ def umbenennt():
 
 def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
     vorher = 0
+    wach = None
     start = time.time()
     try:
-        app = fotos_start() if ziel == "fotos" else None
+        mac_fotos = MAC and ziel == "fotos"
+        if MAC:   # waehrend des Ladens nicht in den Ruhezustand
+            try:
+                wach = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+            except OSError:
+                pass
+        app = fotos_start() if ziel == "fotos" and not MAC else None
         if not app and einheiten:
             planen(einheiten, quelle)
         for i, b in enumerate(auswahl):
@@ -1067,13 +1142,18 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
                 if app and (ersetzen or not b["fotos"]):
                     in_fotos(b, vorher, app)
                 elif not app:
-                    lade_datei(b, vorher, ersetzen)
+                    lade_datei(b, vorher, ersetzen and not mac_fotos)
                     b["da"] = True
-                job["fertig"].append(b["path"])
+                job["behalten" if mac_fotos else "fertig"].append(b["path"])
             except KameraFehler as e:
                 job["fehler"].append("%s: %s" % (b["name"], e))
             vorher += b["size"]
             job["bytes"] = vorher
+        if mac_fotos:
+            job["warten"] = False
+            fotos_mac(auswahl, ersetzen)
+    except FotosMacFehler as e:
+        job["fehler"].append("%s Die Bilder liegen im Zielordner." % e)
     except Abbruch:
         pass
     except FotosFehler as e:
@@ -1095,6 +1175,9 @@ def arbeiter(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
         if any(b.get("um") for b in auswahl) and ordner["wurzel"]:
             w = ordner["wurzel"] if os.path.isdir(ordner["wurzel"]) else ZIEL
             ordner_oeffnen(w, ordner["basis"] if unter(w, ordner["basis"]) else None)   # Pfade haben sich geaendert
+        if wach:
+            wach.terminate()
+            wach.wait()
         job["sekunden"] = round(time.time() - start, 1)
         job.update(laeuft=False, warten=False)
 
@@ -1104,7 +1187,7 @@ def starte(auswahl, ziel, ersetzen, einheiten=(), quelle=bilder):
         if job["laeuft"] or not auswahl:
             return False
         job.update(laeuft=True, warten=False, abbruch=False, ziel=ziel, gesamt=sum(b["size"] for b in auswahl), bytes=0,
-                   nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0, schon=0)
+                   nr=0, anzahl=len(auswahl), name="", fertig=[], behalten=[], fehler=[], sekunden=0, schon=0, pausen=[])
     laufend[0] = auswahl
     threading.Thread(target=arbeiter, args=(auswahl, ziel, ersetzen, einheiten, quelle), daemon=True).start()
     return True
@@ -1628,7 +1711,7 @@ function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt
   const s=document.createElement('span'),k=document.createElement('small'),e={};for(const b of o.d)e[b.ext]=(e[b.ext]||0)+1;
   s.textContent=o.t;k.textContent=o.g+(o.g===1?' Bild':' Bilder')+' · '+Object.entries(e).map(([a,b])=>b+' '+a).join(', ')+' · '+mb(o.d.reduce((a,b)=>a+b.size,0));s.append(k);l.append(r,s);q.append(l)});
  for(const r of document.getElementsByName('dz'))r.checked=r.value===ziel;
- $('dn').hidden=ziel==='fotos';$('dnb').textContent=nbeispiel(dopt[dwahl].d[0]);
+ $('dn').hidden=ziel==='fotos'&&!NG.mac;$('dnb').textContent=nbeispiel(dopt[dwahl].d[0]);
  const o=dopt[dwahl],lad=ersetzen?o.d:o.neu,s=lad.reduce((a,b)=>a+b.size,0),alt=o.d.length-o.neu.length,n=[];
  $('da').hidden=!alt;$('dal').textContent=alt+(alt===1?' Datei wurde':' Dateien wurden')+' schon geladen. Was tun?';
  $('dat').textContent=ziel==='fotos'?'Erneut laden (liegt dann doppelt in der Fotos-App)':'Erneut laden und überschreiben';
@@ -1642,18 +1725,19 @@ let nstopp=false;
 $('dnein').onclick=()=>{nstopp=true;$('dlg').hidden=true;leiste()};
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dnein').click()};
 $('dja').onclick=async()=>{const d=ersetzen?dopt[dwahl].d:dopt[dwahl].neu,p=d.map(b=>b.path);let einheiten=[];
- if(ziel!=='fotos'){nstopp=false;$('dja').disabled=true;$('dja').textContent='Namen werden vorbereitet …';
+ if(ziel!=='fotos'||NG.mac){nstopp=false;$('dja').disabled=true;$('dja').textContent='Namen werden vorbereitet …';
   try{einheiten=await nplan(d.filter(b=>!b.da),(a,n)=>{if(!nstopp)$('dja').textContent='Aufnahmedaten: '+a+' von '+n},()=>nstopp)}catch(e){if(!nstopp){$('dlg').hidden=true;$('meld').textContent='Die Aufnahmedaten ließen sich nicht lesen. Ist die Kamera noch verbunden?';leiste()}return}
   if(nstopp)return}
  $('dlg').hidden=true;schluss='';$('meld').textContent='';$('los').disabled=true;
  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
  try{await api('/api/laden',{pfade:p,ziel,ersetzen,einheiten});lief=true;job=await api('/api/status')}catch(e){$('meld').textContent='Das Programm antwortet nicht.'}leiste()};
+const pausenText=p=>{if(!p||!p.length)return '';const l=p.reduce((a,b)=>b[0]>a[0]?b:a);return p.length===1?', dabei '+l[0]+' s Pause: '+l[1]:', dabei '+p.length+' Pausen, zusammen '+p.reduce((a,b)=>a+b[0],0)+' s, die längste: '+l[1]};
 async function status(){
  if(beendet)return;
  try{job=await api('/api/status');
   if(job.laeuft)lief=true;
   else if(lief){lief=false;const f=new Set(job.fertig),h=new Set(job.behalten);for(const g of gruppen){for(const b of g.d)if(h.has(b.path))b.da=true;for(const b of g.d)if(f.has(b.path))b[job.ziel==='fotos'?'fotos':'da']=true;if(dateienX(g).some(b=>f.has(b.path))&&dateienX(g).every(b=>b.da||b.fotos))wahl.delete(g.s)}
-   schluss=(job.abbruch?'Abgebrochen. ':'')+(job.fertig.length-(job.schon||0))+' geladen in '+Math.round(job.sekunden)+' s'+(job.schon?', '+job.schon+' lagen schon im Zielordner':'')+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+(job.ziel==='fotos'?'. In der Fotos-App.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
+   schluss=(job.abbruch?'Abgebrochen. ':'')+((job.ziel==='fotos'&&NG.mac?job.behalten:job.fertig).length-(job.schon||0))+' geladen in '+Math.round(job.sekunden)+' s'+(job.schon?', '+job.schon+' lagen schon im Zielordner':'')+(job.fehler.length?', '+job.fehler.length+' Fehler':'')+pausenText(job.pausen)+(job.ziel==='fotos'&&!(NG.mac&&!job.fertig.length)?'. In der Fotos-App'+(NG.mac?' und '+ZIELTEXT:'')+'.':'. '+ZIELTEXT[0].toUpperCase()+ZIELTEXT.slice(1)+'.');
    $('meld').textContent=job.fehler.join(' · ');zeigen()}
   leiste()}catch(e){}
  setTimeout(status,job&&job.laeuft?400:2500)}
@@ -3152,6 +3236,8 @@ MAC_TEXTE = [
     ("Keine Auswahl zu sehen? Dann omdphoto beenden und auf der Startseite unter „Hilfe“ den Ersatzweg nehmen.",
      "Keine Auswahl zu sehen? Sie liegt vielleicht hinter dem Browserfenster."),
     ("Bitte über das omdphoto-Symbol neu starten.", "Bitte auf der omdphoto-Startseite neu starten."),
+    ("Direkt in deine Mediathek", "In deine Mediathek und zusätzlich in den Zielordner"),
+    ("Beim ersten Mal fragt das Gerät um Erlaubnis.", "Beim ersten Mal fragt macOS, ob omdphoto die Fotos-App steuern darf. Bitte erlauben."),
     ("Bleibt dieses Fenster stehen, kannst du es schließen.", "Du kannst dieses Fenster schließen."),
 ]
 
@@ -3231,7 +3317,7 @@ def geraetetext(seite):
     if MAC:
         for a, b in MAC_TEXTE:
             seite = seite.replace(a, b)
-        seite = seite.replace("</head>", "<style>.nurmac{display:block!important}label:has(>[value=fotos]),#gfoto{display:none!important}</style></head>", 1)
+        seite = seite.replace("</head>", "<style>.nurmac{display:block!important}#gfoto{display:none!important}</style></head>", 1)
     return seite
 
 
@@ -3770,7 +3856,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 def kamera_seite():
     wo = "im Ordner „%s“" % ziel_kurz() if MAC else "Ordner „Kamerabilder“ in der Dateien-App"
     return geraetetext(SEITE.replace("__EXIF__", EXIF)).replace("__ZIEL__", json.dumps(wo).replace("<", "\\u003c"), 1).replace(
-        "__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz())).replace("<", "\\u003c"), 1)
+        "__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz(), mac=MAC)).replace("<", "\\u003c"), 1)
 
 
 def uebersicht_seite():
@@ -3796,7 +3882,7 @@ def galerie_seite():
     seite = geraetetext(GALERIE.replace("__EXIFJS__", exif, 1).replace("__NDCSS__", teil("/*NDCSS-" + "ANFANG*/", "/*NDCSS-" + "ENDE*/"), 1)
                         .replace("__NDHTML__", teil("<!--ND-" + "ANFANG-->", "<!--ND-" + "ENDE-->"), 1)
                         .replace("__NDJS__", teil("/*NAMEN-" + "ANFANG*/", "/*NAMEN-" + "ENDE*/") + "\n" + teil("/*NDJS-" + "ANFANG*/", "/*NDJS-" + "ENDE*/"), 1))
-    return seite.replace("__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz())).replace("<", "\\u003c"), 1).replace("__DATEN__", daten, 1)
+    return seite.replace("__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz(), mac=MAC)).replace("<", "\\u003c"), 1).replace("__DATEN__", daten, 1)
 
 
 def sterne_merken(daten):
