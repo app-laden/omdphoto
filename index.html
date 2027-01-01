@@ -30,7 +30,6 @@ dialog::backdrop{background:#000a}dialog h2{font-size:21px;margin:0 0 4px}
 dialog label{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;border-radius:10px;cursor:pointer}dialog label:has(:checked){background:var(--li)}
 dialog input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%}dialog button{min-height:50px;border-radius:12px;background:var(--ak);color:#14161a;font-weight:700;margin-top:14px}
-.wahl2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.wahl2 .k{margin:0;font-size:16px;font-weight:600}
 .wahl{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:12px;margin:22px 0 12px}
 .kachel{font:inherit;border:0;cursor:pointer;text-decoration:none;text-align:center;color:var(--tx);background:var(--fl);border-radius:18px;padding:24px 8px 20px;display:flex;flex-direction:column;align-items:center;min-height:170px;justify-content:center}
 .kachel svg{width:60px;height:60px;fill:none;stroke:var(--ak);stroke-width:2.6;stroke-linejoin:round;margin-bottom:10px}.kachel b{font-size:20px}.kachel span{color:var(--ls);font-size:15px}
@@ -44,7 +43,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <div class="wahl"><a class="kachel" id="start" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="8"/></svg><b>Kamera</b><span>WLAN-Verbindung</span></a>
 <button class="kachel" id="verz"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/></svg><b>Ansehen</b><span>Verzeichnis, schnell</span></button>
 <a class="kachel nichtsonst" id="vneu" href="#"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 11h14l4 6h20v22H5z"/><path d="M16 28l6 6 11-11"/></svg><b>Verwalten</b><span>Verzeichnis, alle Funktionen</span></a></div>
-<div class="wahl2 nichtsonst"><a class="k" id="vletzt" href="#">Zuletzt verwaltet</a><a class="k" id="veigen" href="#">Geladene Bilder</a></div>
+<a class="k nichtsonst" id="vletzt" href="#" style="margin:0 0 14px">Zuletzt geöffneter Ordner</a>
 <input type="file" id="ordner" tabindex="-1" aria-hidden="true" webkitdirectory multiple><input type="file" id="einzeln" tabindex="-1" aria-hidden="true" multiple>
 <p class="l klein" id="khin">Für „Kamera“ dieses Gerät zuerst mit dem WLAN der Kamera verbinden.</p>
 <button class="k kn2 nurios" id="erst" hidden>Zum ersten Mal hier? Einrichten</button>
@@ -77,7 +76,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <details class="innen nurios"><summary>„Ansehen“ oder „Verwalten“?</summary>
 <p><b>Kurz:</b> „Ansehen“ reicht für kleine Ordner oder ohne a-Shell mini. Für Netzlaufwerke, große Ordner und zum Löschen nimm „Verwalten“.</p>
 <p><b>„Verwalten“ (mit a-Shell mini)</b></p>
-<ol><li>„Verwalten“ antippen. Fragt das Gerät nach: „Öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt verwaltet“.</li></ol>
+<ol><li>„Verwalten“ antippen. Fragt das Gerät nach: „Öffnen“.</li><li>In der Dateien-Auswahl zum Ordner gehen und „Öffnen“ antippen.</li><li>Beim nächsten Mal genügt „Zuletzt geöffneter Ordner“.</li></ol>
 <ul><li>Die ersten Bilder erscheinen, während der Rest noch gesucht wird.</li><li>Sterne lassen sich auf Wunsch in die Originaldateien schreiben (⚙︎ oben im Fenster).</li><li>Bilder gehen mit einem Knopf in die Fotos-App.</li><li>Nur hier kannst du Bilder löschen und umbenannt in den Ordner „Kamerabilder“ laden. Markierungen bleiben gespeichert.</li></ul>
 <p><b>„Ansehen“ (ohne a-Shell mini)</b></p>
 <ol><li>„Ansehen“ antippen, zum Ordner gehen und „Öffnen“ antippen.</li><li>Warten, bis das Gerät die ganze Dateiliste fertig hat. Erst dann erscheinen Bilder.</li></ol>
@@ -104,7 +103,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p><b>Löschen</b> („Löschen …“ oder die Löschtaste): Gelöscht werden alle zum Löschen markierten Bilder, im großen Bild ohne solche Markierung das gezeigte. RAW und JPEG gehen immer zusammen. Vorher fragt omdphoto nach und nennt die Zahl der Dateien.</p>
 <p>Am Mac kommen die Dateien in den Papierkorb, wenn das Laufwerk einen hat. Auf iPhone und iPad wird <b>endgültig</b> gelöscht. Löschen geht nur mit „Verwalten“, nie auf der Kamera.</p>
 <p><b>Laden</b> („Laden …“) kopiert die markierten Bilder umbenannt in den Zielordner, zum Beispiel von der Speicherkarte.</p>
-<p><b>Umbenennen</b> („Umbenennen …“): steht statt „Laden …“ da, wenn du den Zielordner selbst geöffnet hast, zum Beispiel über „Geladene Bilder“ auf der Startseite. Die markierten Bilder bekommen dort die eingestellten Namen und Ordner, ohne Kopien.</p></details>
+<p><b>Umbenennen</b> („Umbenennen …“): steht statt „Laden …“ da, wenn du den Zielordner selbst geöffnet hast. Die markierten Bilder bekommen dort die eingestellten Namen und Ordner, ohne Kopien.</p></details>
 <details class="innen"><summary>Mit einem Bildbearbeitungsprogramm öffnen</summary>
 <p>Ein Bild groß ansehen und „Bearbeiten“ antippen (Taste B). Oder genau ein Bild markieren, dann steht „Bearbeiten“ unter den Bildern (auf dem iPhone nur dort). Übergeben wird das RAW. Gibt es keines, das JPEG.</p>
 <p><b>Mac (mit Mac-App):</b> Beim ersten Mal wählst du das Programm aus, zum Beispiel DxO PhotoLab. Danach öffnet es sich direkt mit der Originaldatei. Ändern kannst du es in den Einstellungen (⚙︎ oben im Fenster).</p>
@@ -112,6 +111,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <ul><li class="nurmac"><b>Wo sind die Bilder?</b> Im Ordner „Bilder“ unter „omdphoto“, ein Ordner je Tag. Einen anderen Zielordner wählst du in den Einstellungen (⚙︎ oben im Fenster) oder beim Herunterladen.</li>
 <li class="nurmac"><b>„Kamera“ öffnet sich nicht?</b> Dann fehlt die Einrichtung, siehe „Mac-App einrichten und aktualisieren“. Oder der Zugriff ist gesperrt: Systemeinstellungen → Datenschutz &amp; Sicherheit → Lokales Netzwerk → „omdphoto Kamera“ einschalten.</li>
 <li><b>Neue Version:</b> Die grüne Leiste hier aktualisiert nur diese Startseite. Das Programm dahinter meldet sich selbst: Mit Internet erscheint oben „Neue Version … laden“. <span class="nurmac">Am Mac startet es danach von selbst neu.</span><span class="nurios">Danach omdphoto beenden und neu öffnen.</span></li>
+<li class="nurmac"><b>Bilder teilen?</b> In „Verwalten“ mit „Teilen …“. In „Ansehen“ steht bei der installierten App stattdessen „In Ordner kopieren …“, weil Brave und verwandte Browser dort eine leere Liste zeigen.</li>
 <li class="nurmac"><b>Fenster:</b> „Kamera“ und „Verwalten“ öffnen sich in einem eigenen Fenster. „✕ Schließen“ oder der rote Knopf schließt es und holt diese Startseite nach vorn, wenn omdphoto als Web-App installiert ist. Beenden kannst du omdphoto nur hier. Läuft beim Schließen mit dem roten Knopf noch ein Download, lädt das Programm ihn zu Ende.</li>
 <li class="nurmac"><b>Fenster ohne Adresszeile:</b> Die Mac-App nimmt dafür Brave, Chrome oder Edge, je nachdem, was zuerst gefunden wird. Ist keiner davon installiert, öffnet sich dein Standardbrowser mit Adresszeile.</li>
 <li class="nurmac"><b>Wieder entfernen?</b> „omdphoto Kamera“ im Ordner „Programme“ deines Benutzerordners in den Papierkorb legen.</li>
@@ -168,7 +168,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.30.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.30.1',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
@@ -182,13 +182,13 @@ if(GERAET==='mac'){   // Kamera laeuft ueber die kleine App aus mac.sh; ob sie d
  const start=el('start'),box=el('mac'),da=()=>{let n=0;try{n=+localStorage.getItem('omdphoto-mac')||0}catch(e){}return n},merke=()=>{try{localStorage.setItem('omdphoto-mac','2')}catch(e){}};
  const zeig=()=>{el('hilfe').open=box.open=true;box.classList.add('an');el('macwarum').hidden=false;box.scrollIntoView({block:'start',behavior:'smooth'})};
  let weg=false;const w=()=>{weg=true};addEventListener('blur',w);document.addEventListener('visibilitychange',w);
- for(const [a,u,ab] of [[start,'kamera',1],[el('vneu'),'neu',2],[el('vletzt'),'letzter',2],[el('veigen'),'eigene',2]]){a.href='omdphoto://'+u;a.addEventListener('click',e=>{if(da()<ab){e.preventDefault();zeig();return}weg=false;setTimeout(()=>{if(!weg)zeig()},4000)})}   // 2 = mit Adressen fuer Verzeichnisse
+ for(const [a,u,ab] of [[start,'kamera',1],[el('vneu'),'neu',2],[el('vletzt'),'letzter',2]]){a.href='omdphoto://'+u;a.addEventListener('click',e=>{if(da()<ab){e.preventDefault();zeig();return}weg=false;setTimeout(()=>{if(!weg)zeig()},4000)})}   // 2 = mit Adressen fuer Verzeichnisse
  el('machilfe').onclick=zeig;
  el('macda').addEventListener('click',merke);
  el('macc').onclick=async()=>{const b=el('macc');try{await navigator.clipboard.writeText(el('macz').textContent);b.textContent='Kopiert'}catch(e){getSelection().selectAllChildren(el('macz'));b.textContent='Markiert, jetzt ⌘ + C drücken'}};
 }
 if(GERAET==='sonst')el('start').addEventListener('click',e=>{e.preventDefault();el('khin').textContent='Die Kamera-Verbindung gibt es nur für iPhone, iPad und Mac. „Ansehen“ geht auch hier.'});
-if(GERAET==='ios'){programm('vneu','neu');programm('vletzt','letzter');programm('veigen','eigene')}
+if(GERAET==='ios'){programm('vneu','neu');programm('vletzt','letzter')}
 el('verz').onclick=()=>el('ordner').click();el('vdatei').onclick=()=>el('einzeln').click();
 // Beenden gibt es nur hier. iPhone und iPad erlauben einer Web-App nicht, sich selbst zu schliessen
 el('zu').hidden=GERAET==='ios'||!matchMedia('(display-mode: standalone)').matches;el('zu').onclick=()=>window.close();
@@ -208,7 +208,7 @@ if(GERAET==='ios'){
  const da=()=>{try{return localStorage.getItem('omdphoto-ashell')==='1'}catch(e){return false}},merke=()=>{try{localStorage.setItem('omdphoto-ashell','1')}catch(e){}el('erst').hidden=true};
  if(da())el('erst').hidden=true;let klick=0;
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&klick&&Date.now()-klick<60000){klick=0;merke()}});
- for(const i of ['start','vneu','vletzt','veigen'])el(i).addEventListener('click',()=>{if(da())return;const t=klick=Date.now();setTimeout(()=>{if(klick===t)el('einwarum').hidden=false,zeig()},6000)});
+ for(const i of ['start','vneu','vletzt'])el(i).addEventListener('click',()=>{if(da())return;const t=klick=Date.now();setTimeout(()=>{if(klick===t)el('einwarum').hidden=false,zeig()},6000)});
  el('laden').addEventListener('click',()=>{klick=Date.now()});
 }
 if('serviceWorker'in navigator){

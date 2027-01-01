@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.30.0"
+VERSION = "0.30.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2029,7 +2029,7 @@ h.innerHTML = `<style>
 @media(max-width:619px){#gal.baum #gtrenn{display:none}#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
 @media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
 .sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true],#voll .sicon[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
-#gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
+#gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal:not(.lok) .b.stapel .u{display:block}#gal .b.stapel .u span{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
 ${SERIE_CSS}
 @media(max-width:619px){#voll.ganz #vser2{display:none}}
 #gal .b{scroll-margin:calc(var(--bo,60px) + 46px) 0 calc(var(--bu,60px) + 12px)}#gal .b.hier{outline:3px solid #fff;outline-offset:1px}
@@ -2040,7 +2040,7 @@ ${SERIE_CSS}
 @media (hover:hover) and (pointer:fine){/* Maus und Trackpad: Groessen wie in FotoDownload */
 #gal{font-size:14px}#gal h1{font-size:15px}#gal .kopf{padding:8px 14px}#gal .kn{min-height:34px;padding:0 12px}#gal .seg button{min-height:28px;padding:0 11px}#gal select{font-size:13px;min-height:34px;padding:0 8px}
 #gal h2{font-size:14.5px}#gal .tag{margin:14px 0 6px}#gal .tag button{min-height:28px;font-size:13px}#gal .w{width:40px;height:40px}#gal .w i{width:22px;height:22px;font-size:13px;line-height:18px}
-#gal .u{font-size:12px;padding:5px 8px}#gal.lok .u{height:42px;grid-template-columns:minmax(0,1fr) 38px}#gal .u .korb{width:38px;height:34px}#gal .korb svg{width:17px;height:17px}#gal .st{font-size:12px;bottom:32px}#gal.lok .st{bottom:48px}
+#gal .u{font-size:12px;padding:5px 8px}#gal:not(.lok) .u,#gal:not(.lok) .b.stapel .u{display:block;line-height:1.3}#gal:not(.lok) .u span{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gal:not(.lok) .st{bottom:48px!important}#gal.lok .u{height:42px;grid-template-columns:minmax(0,1fr) 38px}#gal .u .korb{width:38px;height:34px}#gal .korb svg{width:17px;height:17px}#gal .st{font-size:12px;bottom:32px}#gal.lok .st{bottom:48px}
 #gbk svg{width:16px;height:16px}#gbaum{font-size:13px}#gbaum .p,#gbaum .n,#gbaum .hoch{min-height:28px}#gbaum .p{width:24px}#gbaum .n{padding:3px 8px}#gbaum p{font-size:12px}
 #gal .fuss{padding:9px 14px;gap:9px}#gal .fuss span,#gbar{font-size:12.5px}#gal .fuss button{min-height:36px!important}#gal .haupt{padding:0 16px;border-radius:10px}#gsterne{font-size:12.5px;bottom:64px}#gal .zeile button{width:36px;height:36px;font-size:21px;line-height:36px}
 #voll .l{padding:8px 14px}#vn,#vx,#vt{font-size:12.5px}#gal .knr .kn{min-width:36px}#vgross svg,#vaus svg{width:17px;height:17px}#vx{top:58px;padding:8px 12px}#vt{bottom:96px}
@@ -2407,7 +2407,7 @@ function zeigen() {
   for (const o of $('gfilter').options) if (o.value === 'm' || o.value === 'l') o.textContent = (o.value === 'm' ? 'Markierte (' : 'Zum Löschen (') + (o.value === 'm' ? wahl : tonne).size.toLocaleString('de-DE') + ')';
   $('gweg').textContent = tonne.size ? tonne.size.toLocaleString('de-DE') + ' löschen …' : 'Löschen …'; $('gweg').style.opacity = tonne.size ? 1 : .45; $('gladen').disabled = !v.length;
   $('gbearb').hidden = w.length !== 1 || !haupt(w[0]);
-  const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : 'Teilen …';
+  const warten = !w.every(bereit); $('gteil').disabled = !d.length || warten; $('gteil').textContent = d.length && warten ? 'Moment …' : KOPIE ? 'In Ordner kopieren …' : 'Teilen …';
   $('gfoto').disabled = !d.length || !!foto; $('gfoto').style.opacity = d.length && !foto ? 1 : .45; if (foto) meldung = foto;
   $('gstern').disabled = !w.length; $('gstern').style.opacity = w.length ? 1 : .45; if (!w.length) $('gsterne').hidden = true;
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
@@ -2417,9 +2417,28 @@ function zeigen() {
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
+// Brave, Chrome und Edge zeigen am Mac in einer installierten Web-App eine leere Teilen-Liste (Brave, 01.01.2027). Dort wird stattdessen in einen Ordner kopiert.
+const KOPIE = !LOKAL && 'showDirectoryPicker' in window && /Macintosh/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches;
+let kopiert = false;
+async function inOrdner(d, sagen) {
+  if (kopiert) return; let o; try { o = await showDirectoryPicker({id: 'omdphoto-kopie', mode: 'readwrite'}); } catch (e) { if (e.name !== 'AbortError') sagen('In diesen Ordner darf der Browser nicht schreiben. Bitte einen Unterordner wählen.'); return; }
+  kopiert = true; let n = 0, schon = 0;
+  try {
+    for (const x of d) {
+      const f = sterneAn() && x.neu || x.f, i = f.name.lastIndexOf('.'), stamm = i > 0 ? f.name.slice(0, i) : f.name, endung = i > 0 ? f.name.slice(i) : ''; let name = f.name, k = 1, da = false;
+      for (;;) { let alt = null; try { alt = await (await o.getFileHandle(name)).getFile(); } catch (e) { if (e.name !== 'NotFoundError') throw e; } if (!alt) break; if (alt.size === f.size && alt.size) { const [p, q] = (await Promise.all([alt.arrayBuffer(), f.arrayBuffer()])).map(y => new Uint8Array(y)); if (p.every((y, j) => y === q[j])) { da = true; break; } } name = stamm + '_' + ++k + endung; }   // nichts wird ueberschrieben
+      if (da) { schon++; continue; }
+      sagen('Wird kopiert: ' + (n + schon + 1) + ' von ' + d.length); const z = await o.getFileHandle(name, {create: true});
+      try { const w = await z.createWritable(); await w.write(f); await w.close(); } catch (e) { try { await o.removeEntry(name); } catch (x) {} throw e; }
+      n++;
+    }
+    sagen(zahl(n, 'Datei', 'Dateien') + ' nach „' + o.name + '“ kopiert' + (schon ? ', ' + schon + ' lagen schon dort' : '') + '.');
+  } catch (e) { sagen('Kopieren nach ' + (n + schon) + ' von ' + d.length + ' Dateien abgebrochen. Ist noch Platz, und ist das Laufwerk noch verbunden?'); } finally { kopiert = false; }
+}
 // Direkt aus dem Tipp aufrufen: iOS erlaubt den Teilen-Dialog nur als Antwort darauf.
 function teilen(d, sagen) {
   if (LOKAL) return teilenLokal(d, sagen);
+  if (KOPIE) return inOrdner(d, sagen);
   const files = d.map(x => sterneAn() && x.neu || x.f), ohne = sterneAn() && d.some(x => x.ohne);
   if (!navigator.share || !navigator.canShare || !navigator.canShare({files})) { sagen('Teilen geht hier nicht. Bitte die Seite in Safari oder über das Symbol auf dem Home-Bildschirm öffnen.'); return; }
   sagen(ohne ? 'Hinweis: Im RAW lassen sich die Sterne nicht speichern, nur im JPEG.' : '');
@@ -2461,6 +2480,7 @@ if (!LOKAL && 'showDirectoryPicker' in window) {
   };
 }
 $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
+if (KOPIE) $('vs').textContent = 'Kopieren …';
 $('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
 $('galle').onclick = () => umschalten(sichtbar());
 $('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
@@ -2762,7 +2782,7 @@ const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.ste
 hilfen({'#gheim': 'Fenster schließen, zurück zur omdphoto-Startseite', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
   '#gart [data-v=jpg]': 'Nur JPEG-Bilder zeigen', '#gart [data-v=raw]': 'Nur RAW-Bilder zeigen', '#gart [data-v=alles]': 'JPEG, RAW und Filme zeigen', '#gsort': 'Reihenfolge der Bilder', '#gfilter': 'Welche Bilder gezeigt werden: alle, markierte, zum Löschen markierte oder mit Sternen',
   '#galle': 'Alle gezeigten Bilder markieren oder die Markierung aufheben', '#gstern': 'Den markierten Bildern Sterne geben (einzelnes Bild: Tasten 1 bis 5)', '#gfoto': 'Markierte Bilder in die Fotos-App übernehmen', '#gfdl': 'Bilder an FotoDownload übergeben: umbenennen, einsortieren, kopieren',
-  '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': 'An andere Programme oder Geräte weitergeben',
+  '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': KOPIE ? 'Kopien in einen Ordner legen, von dort im Finder teilen. Direkt teilen geht in „Verwalten“' : 'An andere Programme oder Geräte weitergeben',
   '#svor': 'Vorige Serie (Taste Bild auf)', '#snach': 'Nächste Serie (Taste Bild ab)', '#srest': 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren',
   '#vzu': 'Großes Bild schließen (Enter oder Esc)', '#vd,#vd2': 'Zum Löschen markieren, gelöscht wird noch nichts (Taste D)', '#vw,#vw2': 'Bild markieren oder Markierung aufheben (Leertaste)', '#vz': 'Voriges Bild (Taste ←)', '#vm': 'Nächstes Bild (Taste →)',
   '#vaus': 'Vollbild beenden (Taste F)', '#vgross': 'Vollbild: nur das Bild und eine dünne Leiste (Taste F)', '#ve': 'Aufnahmedaten ein- und ausblenden (Taste I)', '#vart button': 'JPEG oder RAW zeigen (Taste R)', '#vsterne': 'Sterne geben (Tasten 1 bis 5, 0 entfernt sie)'});
