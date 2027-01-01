@@ -85,14 +85,10 @@ h.innerHTML = `<style>
 #gbaum .n{flex:1;min-width:0;min-height:42px;padding:4px 10px;border-radius:8px;text-align:left;overflow-wrap:anywhere}#gbaum .n small{color:var(--ls);margin-left:6px}#gbaum .n[aria-current]{background:var(--ak);color:#14161a;font-weight:700}#gbaum .n[aria-current] small{color:inherit}#gbaum .hoch{min-height:42px;padding:4px 10px;color:var(--ls)}#gbaum p{margin:4px 10px;color:var(--ls);font-size:14px}
 @media(max-width:619px){#gal.baum #gtrenn{display:none}#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
 @media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
-.sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
+.sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true],#voll .sicon[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
 #gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
-#serie{position:fixed;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#serie .sob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--li)}#sname{flex:1 1 120px;min-width:0;text-align:center;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#sname b{color:var(--tx)}
-#sm{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:6px;align-content:start;-webkit-overflow-scrolling:touch}#sm .sb{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fl);border-radius:8px;border:2px solid transparent;overflow:hidden}#sm .sb.an{border-color:var(--ak)}#sm .sb.weg{border-color:#ff6b5e}#sm .sb.weg .su{background:#5a231f}#sm .sb.hier{outline:2px solid #fff;outline-offset:1px}
-#sm .so{flex:1;min-height:0;min-width:0;display:block;position:relative;width:100%}#sm .so img,#sm .so canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#sm .su{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:13px;color:var(--ls);white-space:nowrap;overflow:hidden}#sm .su b{color:var(--tx)}#sm .sn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#sm .ss{color:#ffd34d;letter-spacing:-1px;flex:none}
-#sm .su button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--ls)}#sm .su button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#sm .sb.an .sh{color:var(--ak)}#sm .sb.weg .sk{color:#fff}#sm.eng .sn{display:none}#sm.eng .su{justify-content:space-between;padding-left:5px;gap:0}#sm.eng .su button{width:28px}
-@media (hover:hover) and (pointer:fine){.sicon svg{width:18px;height:18px}#serie .sob{padding:6px 10px}#sname{font-size:12.5px}#sm .su{height:28px;font-size:12px}#sm .su button{width:28px;height:28px}#sm .su button svg{width:15px;height:15px}}
-@media(max-width:619px){#voll.ganz #vser2{display:none}#sname{order:9;flex-basis:100%;font-size:13px}#gal #szahl{flex:1 1 90px;min-width:0}#sname .sd{display:none}#serie .sob{gap:6px;padding:6px}}
+${SERIE_CSS}
+@media(max-width:619px){#voll.ganz #vser2{display:none}}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
@@ -210,7 +206,7 @@ const kopf = g => g.gelesen || (g.gelesen = (async () => {
   const x = haupt(g); if (!x) { g.sterne = gemerkt(g) || 0; return {}; }
   const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
   if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
-  g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.kam = r.kamera;   // fuer die Serienerkennung
+  g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.verrechnet = r.verrechnet; g.kam = r.kamera;   // fuer die Serienerkennung
   g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
   if (!g.mini) {
     const v = r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
@@ -472,7 +468,7 @@ function zeigen() {
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
   $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
-  const g = v[offen]; if (g) { for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie; $(i).title = g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
+  const g = v[offen]; if (g) { $('vzu').textContent = reihe ? '‹ Zur Serie' : 'Schließen'; for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie && !reihe; $(i).setAttribute('aria-pressed', !!reihe); $(i).title = reihe ? 'Serienbildansicht beenden (Taste S)' : g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -721,24 +717,10 @@ const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
 let serien = [], serieUhr = 0, hierS = null, herkunft = '', spalten = 1, sblick = null, sbild = 1.33; var stapelAn = true;
 try { stapelAn = localStorage.getItem('omdphoto-stapel') !== '0'; } catch (e) {}
 function serienSpaeter() { if (!serieUhr) serieUhr = setTimeout(() => { serieUhr = 0; if (!h.hidden) serienFinden(); }, 1500); }
-// Liegen laut Dateinummer mehr Aufnahmen zwischen zwei Bildern als laut Seriennummer, sind es Reste zweier Serien
-const nummern = g => g.name.match(/(?:^|[_\- ])([A-Z_][A-Z0-9]{3})(\d{4})$/i);
-function dazwischen(a, b) { const x = nummern(a), y = nummern(b); return !!x && !!y && x[1] === y[1] && y[2] - x[2] > b.reihe[1] - a.reihe[1]; }
 function serienFinden() {
-  const ordnung = new Intl.Collator('de', {numeric: true}), l = gruppen.filter(g => g.ms && g.d.length).map(g => [weg0(g), Math.floor(g.ms / 1000), g]);
-  l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1] || ordnung.compare(a[2].name, b[2].name));
-  for (const g of gruppen) g.serie = null; serien = []; let s = [];
-  const fertig = () => { if (s.length >= (s[0] && s[0].reihe ? 2 : 3)) { const r = {l: s, reihe: s[0].reihe ? s[0].reihe[0] > 1 : false}; for (const g of s) g.serie = r; serien.push(r); } s = []; };
-  for (let i = 0; i < l.length; i++) {
-    const b = l[i][2], a = s[s.length - 1]; let dazu = false;
-    if (a && l[i - 1][0] === l[i][0] && a.kam === b.kam) {
-      if (a.reihe && b.reihe) dazu = a.reihe[0] === b.reihe[0] && b.reihe[1] > a.reihe[1] && b.ms - a.ms <= 10000 && !dazwischen(a, b);   // faengt die Nummer neu an, ist es die naechste Serie
-      else if (!a.reihe && !b.reihe) dazu = a.fein && b.fein && Math.abs(b.ms - a.ms) <= 500;
-    }
-    if (!dazu) fertig();
-    if (!b.reihe || (b.reihe[0] > 0 && b.reihe[1] > 0)) s.push(b);
-  }
-  fertig();
+  for (const g of gruppen) g.serie = null;
+  serien = serienTeilen(gruppen.filter(g => g.ms && g.d.length).map(g => ({g, ordner: weg0(g), name: g.name, ms: g.ms, fein: g.fein, kam: g.kam, reihe: g.reihe, fertig: g.verrechnet})));
+  for (const s of serien) for (const g of s.l) g.serie = s;
   if (reihe) { const g = reihe.l.find(q => q.d.length && q.serie); if (g) reihe = g.serie; }
   serienKnopf(); if (offen >= 0 || reihe) zeigen();
 }
@@ -758,15 +740,20 @@ function serieZu() {
   const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
   const e = [...$('gin').querySelectorAll('.b')].find(q => q.viele ? q.viele[0].serie === s : q.dataset.s === (g && g.s)); if (e) e.scrollIntoView({block: 'nearest'});
 }
-const FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
+// Im grossen Bild: Serienansicht aus, das Bild bleibt stehen und geblaettert wird wieder durch alle
+function serieAus() {
+  const g = liste[offen]; reihe = null; $('serie').hidden = true; $('sm').replaceChildren(); if (sblick) sblick.disconnect(); veraltet = true; ordnen();
+  const i = liste.indexOf(g); if (i < 0) { zu(); return; }
+  offen = i; $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + liste.length; $('vz').disabled = !i; $('vm').disabled = i === liste.length - 1; zeigen();
+}
+const FELD = SERIE_FELD;
 $('szahl').append(...Object.keys(FELD).map(n => new Option(n + ' Bilder', n))); $('szahl').value = '9';
 try { const n = localStorage.getItem('omdphoto-serie-zahl'); if (FELD[n]) $('szahl').value = n; } catch (e) {}
 // Genau so viele Bilder wie gewaehlt passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixLegen() {
   const m = $('sm'), W = m.clientWidth - 12, H = m.clientHeight - 12; if (!reihe || W < 50 || H < 50) return;
-  const [a, b] = FELD[$('szahl').value], u = matchMedia('(hover:hover) and (pointer:fine)').matches ? 32 : 40; let gut = null;
-  for (const [s, z] of [[a, b], [b, a]]) { const w = (W - 6 * (s - 1)) / s, y = (H - 6 * (z - 1)) / z, g = Math.min((w - 4) / sbild, y - u); if (!gut || g > gut[0]) gut = [g, s, y, w]; }
-  spalten = gut[1]; m.style.gridTemplateColumns = 'repeat(' + spalten + ',minmax(0,1fr))'; m.style.gridAutoRows = Math.floor(gut[2]) + 'px'; m.classList.toggle('eng', gut[3] < 170);
+  const gut = matrixForm(W, H, $('szahl').value, sbild, matchMedia('(hover:hover) and (pointer:fine)').matches ? 32 : 40);
+  spalten = gut.spalten; m.style.gridTemplateColumns = 'repeat(' + spalten + ',minmax(0,1fr))'; m.style.gridAutoRows = gut.hoehe + 'px'; m.classList.toggle('eng', gut.breite < 170);
 }
 new ResizeObserver(() => { matrixLegen(); for (const e of $('sm').children) e.scharf = false; matrixSchaerfen(); }).observe($('sm'));
 function matrixMalen() {
@@ -784,7 +771,7 @@ function matrixMalen() {
   }));
   m.reihe = liste[0]; matrixLegen(); m.scrollTop = alt ? y : 0;
   const f = serienFolge(), nr = f.indexOf(reihe); $('svor').disabled = nr < 1; $('snach').disabled = nr < 0 || nr === f.length - 1; $('svor').style.opacity = $('svor').disabled ? .35 : 1; $('snach').style.opacity = $('snach').disabled ? .35 : 1;
-  m.titel = (reihe.reihe ? 'Aufnahmereihe' : 'Serie') + (nr >= 0 && f.length > 1 ? ' ' + (nr + 1) + ' von ' + f.length : ''); zeigen(); zeigeHier();
+  m.titel = reihe.name + (nr >= 0 && f.length > 1 ? ' ' + (nr + 1) + ' von ' + f.length : ''); zeigen(); zeigeHier();
 }
 function zeigeHier() { const e = [...$('sm').children].find(q => q.g === hierS); if (e) e.scrollIntoView({block: 'nearest'}); }
 function matrixZeigen() {
@@ -848,7 +835,7 @@ $('gser').onclick = () => {
   if (!g) for (const e of $('gin').querySelectorAll('.b')) { const r = e.getBoundingClientRect(); if (r.bottom < oben + 20) continue; if (r.top > innerHeight) break; if ((g = von(e))) break; }
   if (!g) { const s = serienFolge()[0] || serien[0]; g = s && s.l[0]; } if (g) serieAuf(g.serie, g);
 };
-$('vser').onclick = $('vser2').onclick = () => { if (reihe) { zu(); return; } const g = sichtbar()[offen]; if (g && g.serie) serieAuf(g.serie, g, 'gross'); };
+$('vser').onclick = $('vser2').onclick = () => { if (reihe) { serieAus(); return; } const g = sichtbar()[offen]; if (g && g.serie) serieAuf(g.serie, g, 'gross'); };
 serienKnopf();
 
 // Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
@@ -885,6 +872,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'enter' && reihe) { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) zu(); return; }
   if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }

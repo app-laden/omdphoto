@@ -40,7 +40,8 @@ function exifLesen(puffer) {
     const kopf = txt(mk.o, 10), weit = kopf === 'OM SYSTEM' ? 16 : kopf === 'OLYMPUS' ? 12 : 0;
     if (weit && mk.o + weit < n) {
       const ml = v.getUint16(mk.o + weit - 4) === 0x4949, m = ifd(mk.o + weit, mk.o, ml), q = m.get(0x2010), c = m.get(0x2020), unter = e => ifd(e.typ === 7 ? e.o : mk.o + zahl(e), mk.o, ml);
-      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 4 <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml)]; }   // [0 = Einzelbild, sonst Serie oder Bracketing; Nummer in der Serie]
+      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 2 * d.l <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml), d.l > 2 ? v.getUint16(d.o + 4, ml) : 0];
+        const s = unter(c).get(0x804); if (s && s.typ === 4 && s.l === 2 && s.o + 8 <= n) r.verrechnet = [5, 6, 8, 9, 11].includes(v.getUint32(s.o, ml)); }   // HDR, High Res, Focus Stacking: fertiges Bild aus mehreren   // reihe: [0 = Einzelbild, 1 = Serie, mehr = Bracketing; Nummer in der Serie; Art des Bracketings]
       if (q && !r.objektiv) r.objektiv = wort(unter(q).get(0x203));
     }
   }
@@ -68,3 +69,42 @@ function exifZeigen(kasten, felder, r, arten) {
     a.textContent = EXIF_NAMEN[f]; b.textContent = exifWert(f, r, arten); z.append(a, b); kasten.append(z);
   }
 }
+
+// ---- Serienbilder: gemeinsam fuer Verzeichnis und Kamera ----
+// Liegen laut Dateinummer mehr Aufnahmen zwischen zwei Bildern als laut Seriennummer, sind es Reste zweier Serien
+function serieDazwischen(a, b) { const q = n => n.match(/(?:^|[_\- ])([A-Z_][A-Z0-9]{3})(\d{4})$/i), x = q(a.name), y = q(b.name); return !!x && !!y && x[1] === y[1] && y[2] - x[2] > b.reihe[1] - a.reihe[1]; }
+function serieName(r) {
+  if (!r || r[0] < 2) return 'Serie';
+  if (r[0] === 5) return r[2] & 64 ? 'Fokus-Reihe' : r[2] & 33 ? 'Belichtungsreihe' : r[2] & 2 ? 'Weißabgleich-Reihe' : r[2] & 4 ? 'Blitz-Reihe' : r[2] & 16 ? 'ISO-Reihe' : 'Aufnahmereihe';
+  return r[0] === 2 ? 'Belichtungsreihe' : 'Aufnahmereihe';
+}
+// l: [{g, ordner, name, ms, fein, kam, reihe, fertig}] -> [{l: [g ...], name}]. Ohne Angaben der Kamera: ab 3 Bildern mit hoechstens 0,5 s Abstand.
+function serienTeilen(l) {
+  const ordnung = new Intl.Collator('de', {numeric: true}), sek = x => Math.floor(x.ms / 1000), aus = []; let s = [];
+  l = l.filter(x => !x.fertig).sort((a, b) => a.ordner < b.ordner ? -1 : a.ordner > b.ordner ? 1 : sek(a) - sek(b) || ordnung.compare(a.name, b.name));
+  const fertig = () => { if (s.length >= (s[0] && s[0].reihe ? 2 : 3)) aus.push({l: s.map(x => x.g), name: serieName(s[0].reihe)}); s = []; };
+  for (const b of l) {
+    const a = s[s.length - 1]; let dazu = false;
+    if (a && a.ordner === b.ordner && a.kam === b.kam) {
+      if (a.reihe && b.reihe) dazu = a.reihe[0] === b.reihe[0] && a.reihe[2] === b.reihe[2] && b.reihe[1] > a.reihe[1] && b.ms - a.ms <= (b.reihe[0] > 1 ? 30000 : 10000) && !serieDazwischen(a, b);   // faengt die Nummer neu an, ist es die naechste Serie
+      else if (!a.reihe && !b.reihe) dazu = a.fein && b.fein && Math.abs(b.ms - a.ms) <= 500;
+    }
+    if (!dazu) fertig();
+    if (!b.reihe || (b.reihe[0] > 0 && b.reihe[1] > 0)) s.push(b);
+  }
+  fertig(); return aus;
+}
+const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
+// Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
+function matrixForm(W, H, anzahl, verhaeltnis, leiste) {
+  const [a, b] = SERIE_FELD[anzahl]; let gut = null;
+  for (const [s, z] of [[a, b], [b, a]]) { const w = (W - 6 * (s - 1)) / s, y = (H - 6 * (z - 1)) / z, g = Math.min((w - 4) / verhaeltnis, y - leiste); if (!gut || g > gut.g) gut = {g, spalten: s, hoehe: Math.floor(y), breite: w}; }
+  return gut;
+}
+const SERIE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg>', SERIE_HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>';
+const SERIE_CSS = `#serie{position:fixed;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#serie .sob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--li)}#sname{flex:1 1 120px;min-width:0;text-align:center;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#sname b{color:var(--tx)}
+#sm{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:6px;align-content:start;-webkit-overflow-scrolling:touch}#sm .sb{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fl);border-radius:8px;border:2px solid transparent;overflow:hidden}#sm .sb.an{border-color:var(--ak)}#sm .sb.weg{border-color:#ff6b5e}#sm .sb.weg .su{background:#5a231f}#sm .sb.hier{outline:2px solid #fff;outline-offset:1px}
+#sm .so{flex:1;min-height:0;min-width:0;display:block;position:relative;width:100%}#sm .so img,#sm .so canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#sm .su{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:13px;color:var(--ls);white-space:nowrap;overflow:hidden}#sm .su b{color:var(--tx)}#sm .sn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#sm .ss{color:#ffd34d;letter-spacing:-1px;flex:none}
+#sm .su button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--ls)}#sm .su button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#sm .sb.an .sh{color:var(--ak)}#sm .sb.weg .sk{color:#fff}#sm.eng .sn{display:none}#sm.eng .su{justify-content:space-between;padding-left:5px;gap:0}#sm.eng .su button{width:28px}
+@media (hover:hover) and (pointer:fine){.sicon svg{width:18px;height:18px}#serie .sob{padding:6px 10px}#sname{font-size:12.5px}#sm .su{height:28px;font-size:12px}#sm .su button{width:28px;height:28px}#sm .su button svg{width:15px;height:15px}}
+@media(max-width:619px){#sname{order:9;flex-basis:100%;font-size:13px}#serie #szahl{flex:1 1 90px;min-width:0}#sname .sd{display:none}#serie .sob{gap:6px;padding:6px}}`;

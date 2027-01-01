@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.24.0"
+VERSION = "0.25.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1129,11 +1129,13 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #gtext:empty{display:none}
 #gart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gart button{min-height:36px;padding:0 12px;font-size:14px}#gross.pur #gart{opacity:0;pointer-events:none}
 #gexif{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#gexif div{display:flex;justify-content:space-between;gap:18px}#gexif span{color:#b9c1cd}#gexif b{font-weight:600;text-align:right}#gx[aria-pressed=true]{background:var(--ak);color:#14161a;font-weight:700}
+.sicon{display:grid;place-items:center;flex:none}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}.sicon:disabled{opacity:.35;cursor:default}#szu,#gstap[aria-pressed=true],#gser2[aria-pressed=true]{background:var(--ak);color:#14161a;font-weight:700}.gk{display:flex;gap:8px}#szahl{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 8px}#svor:disabled,#snach:disabled{opacity:.35}#serie .kn{white-space:nowrap}
+.k.stapel{margin:7px 7px 0 0;overflow:visible;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}.k.stapel>.b{border-radius:8px 8px 0 0}.k.stapel .u span:first-child{color:var(--tx);font-weight:600}
 #gw.an{background:var(--ak);color:#14161a;font-weight:700}
 .t{position:absolute;bottom:38px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px}
 #akt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;min-height:44px;color:var(--ls);font-size:14px}
 #akti{flex:1;min-width:0}#sort{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 10px}#sort:focus-visible{outline:2px solid var(--ak);outline-offset:2px}
-@media(max-width:480px){#akt{flex-wrap:wrap}#akti{flex:1 0 100%}#sort{flex:1;min-width:0}}
+@media(max-width:480px){#akt{flex-wrap:wrap}#akti{flex:1 0 100%}#sort{flex:1 1 200px;min-width:0}#gross .kn{white-space:nowrap}}
 #frage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}
 #frage>div{width:100%;max-width:420px}#frage h2{font-size:24px;margin:0 0 8px}#frage p{color:var(--ls);margin:0 0 20px}
 #frage button{display:block;width:100%;min-height:60px;margin-top:12px;border-radius:14px;background:var(--fl);font-size:18px;font-weight:600}
@@ -1165,10 +1167,11 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
 <div class="seg" id="fart"><button data-v="markiert">Wie markiert</button><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div></header>
-<div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><select id="sort" aria-label="Sortieren"><option value="zeit-ab">Aufnahme: neueste zuerst</option><option value="zeit-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
+<div id="meld" role="status"></div><main><div id="akt" hidden><span id="akti"></span><select id="sort" aria-label="Sortieren"><option value="zeit-ab">Aufnahme: neueste zuerst</option><option value="zeit-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select><button class="kn sicon" id="gser" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gstap" hidden title="Serien in der Übersicht als Stapel zeigen">Stapel</button><button class="kn" id="alle">Alle auswählen</button></div><div id="raster"></div></main>
 <footer><div id="info"></div><button id="los" disabled>Laden</button></footer>
+<div id="serie" role="region" aria-label="Serienbildansicht" hidden><div class="sob"><button class="kn sicon" id="szu" aria-label="Serienbildansicht beenden" title="Zurück zur normalen Ansicht (Taste S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><select id="szahl" aria-label="Bilder auf dem Bildschirm" title="So viele Bilder passen ohne Scrollen auf den Bildschirm"></select><button class="kn" id="svor" aria-label="Vorige Serie">‹</button><div id="sname" role="status"></div><button class="kn" id="snach" aria-label="Nächste Serie">›</button><button class="kn" id="salle">Alle auswählen</button></div><div id="sm"></div></div>
 <div id="gross" hidden><div id="gbild"><img id="gimg" alt=""></div><div id="gtext" role="status"></div><div id="gexif" hidden></div><div id="gart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
-<div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><button class="kn" id="gw">Auswählen</button></div>
+<div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><span class="gk"><button class="kn sicon" id="gser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gw">Auswählen</button></span></div>
 <div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1">1:1</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
@@ -1341,7 +1344,8 @@ function exifLesen(puffer) {
     const kopf = txt(mk.o, 10), weit = kopf === 'OM SYSTEM' ? 16 : kopf === 'OLYMPUS' ? 12 : 0;
     if (weit && mk.o + weit < n) {
       const ml = v.getUint16(mk.o + weit - 4) === 0x4949, m = ifd(mk.o + weit, mk.o, ml), q = m.get(0x2010), c = m.get(0x2020), unter = e => ifd(e.typ === 7 ? e.o : mk.o + zahl(e), mk.o, ml);
-      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 4 <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml)]; }   // [0 = Einzelbild, sonst Serie oder Bracketing; Nummer in der Serie]
+      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 2 * d.l <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml), d.l > 2 ? v.getUint16(d.o + 4, ml) : 0];
+        const s = unter(c).get(0x804); if (s && s.typ === 4 && s.l === 2 && s.o + 8 <= n) r.verrechnet = [5, 6, 8, 9, 11].includes(v.getUint32(s.o, ml)); }   // HDR, High Res, Focus Stacking: fertiges Bild aus mehreren   // reihe: [0 = Einzelbild, 1 = Serie, mehr = Bracketing; Nummer in der Serie; Art des Bracketings]
       if (q && !r.objektiv) r.objektiv = wort(unter(q).get(0x203));
     }
   }
@@ -1369,6 +1373,45 @@ function exifZeigen(kasten, felder, r, arten) {
     a.textContent = EXIF_NAMEN[f]; b.textContent = exifWert(f, r, arten); z.append(a, b); kasten.append(z);
   }
 }
+
+// ---- Serienbilder: gemeinsam fuer Verzeichnis und Kamera ----
+// Liegen laut Dateinummer mehr Aufnahmen zwischen zwei Bildern als laut Seriennummer, sind es Reste zweier Serien
+function serieDazwischen(a, b) { const q = n => n.match(/(?:^|[_\- ])([A-Z_][A-Z0-9]{3})(\d{4})$/i), x = q(a.name), y = q(b.name); return !!x && !!y && x[1] === y[1] && y[2] - x[2] > b.reihe[1] - a.reihe[1]; }
+function serieName(r) {
+  if (!r || r[0] < 2) return 'Serie';
+  if (r[0] === 5) return r[2] & 64 ? 'Fokus-Reihe' : r[2] & 33 ? 'Belichtungsreihe' : r[2] & 2 ? 'Weißabgleich-Reihe' : r[2] & 4 ? 'Blitz-Reihe' : r[2] & 16 ? 'ISO-Reihe' : 'Aufnahmereihe';
+  return r[0] === 2 ? 'Belichtungsreihe' : 'Aufnahmereihe';
+}
+// l: [{g, ordner, name, ms, fein, kam, reihe, fertig}] -> [{l: [g ...], name}]. Ohne Angaben der Kamera: ab 3 Bildern mit hoechstens 0,5 s Abstand.
+function serienTeilen(l) {
+  const ordnung = new Intl.Collator('de', {numeric: true}), sek = x => Math.floor(x.ms / 1000), aus = []; let s = [];
+  l = l.filter(x => !x.fertig).sort((a, b) => a.ordner < b.ordner ? -1 : a.ordner > b.ordner ? 1 : sek(a) - sek(b) || ordnung.compare(a.name, b.name));
+  const fertig = () => { if (s.length >= (s[0] && s[0].reihe ? 2 : 3)) aus.push({l: s.map(x => x.g), name: serieName(s[0].reihe)}); s = []; };
+  for (const b of l) {
+    const a = s[s.length - 1]; let dazu = false;
+    if (a && a.ordner === b.ordner && a.kam === b.kam) {
+      if (a.reihe && b.reihe) dazu = a.reihe[0] === b.reihe[0] && a.reihe[2] === b.reihe[2] && b.reihe[1] > a.reihe[1] && b.ms - a.ms <= (b.reihe[0] > 1 ? 30000 : 10000) && !serieDazwischen(a, b);   // faengt die Nummer neu an, ist es die naechste Serie
+      else if (!a.reihe && !b.reihe) dazu = a.fein && b.fein && Math.abs(b.ms - a.ms) <= 500;
+    }
+    if (!dazu) fertig();
+    if (!b.reihe || (b.reihe[0] > 0 && b.reihe[1] > 0)) s.push(b);
+  }
+  fertig(); return aus;
+}
+const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
+// Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
+function matrixForm(W, H, anzahl, verhaeltnis, leiste) {
+  const [a, b] = SERIE_FELD[anzahl]; let gut = null;
+  for (const [s, z] of [[a, b], [b, a]]) { const w = (W - 6 * (s - 1)) / s, y = (H - 6 * (z - 1)) / z, g = Math.min((w - 4) / verhaeltnis, y - leiste); if (!gut || g > gut.g) gut = {g, spalten: s, hoehe: Math.floor(y), breite: w}; }
+  return gut;
+}
+const SERIE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg>', SERIE_HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>';
+const SERIE_CSS = `#serie{position:fixed;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#serie .sob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--li)}#sname{flex:1 1 120px;min-width:0;text-align:center;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#sname b{color:var(--tx)}
+#sm{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:6px;align-content:start;-webkit-overflow-scrolling:touch}#sm .sb{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fl);border-radius:8px;border:2px solid transparent;overflow:hidden}#sm .sb.an{border-color:var(--ak)}#sm .sb.weg{border-color:#ff6b5e}#sm .sb.weg .su{background:#5a231f}#sm .sb.hier{outline:2px solid #fff;outline-offset:1px}
+#sm .so{flex:1;min-height:0;min-width:0;display:block;position:relative;width:100%}#sm .so img,#sm .so canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#sm .su{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:13px;color:var(--ls);white-space:nowrap;overflow:hidden}#sm .su b{color:var(--tx)}#sm .sn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#sm .ss{color:#ffd34d;letter-spacing:-1px;flex:none}
+#sm .su button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--ls)}#sm .su button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#sm .sb.an .sh{color:var(--ak)}#sm .sb.weg .sk{color:#fff}#sm.eng .sn{display:none}#sm.eng .su{justify-content:space-between;padding-left:5px;gap:0}#sm.eng .su button{width:28px}
+@media (hover:hover) and (pointer:fine){.sicon svg{width:18px;height:18px}#serie .sob{padding:6px 10px}#sname{font-size:12.5px}#sm .su{height:28px;font-size:12px}#sm .su button{width:28px;height:28px}#sm .su button svg{width:15px;height:15px}}
+@media(max-width:619px){#sname{order:9;flex-basis:100%;font-size:13px}#serie #szahl{flex:1 1 90px;min-width:0}#sname .sd{display:none}#serie .sob{gap:6px;padding:6px}}`;
 /*EXIF-ENDE*/
 const EXIF_FELDER='__EXIF__'.split(',').filter(f=>EXIF_NAMEN[f]);
 const $=i=>document.getElementById(i);
@@ -1382,7 +1425,8 @@ const dateien=g=>{const a=A();return g.d.filter(b=>a==='alles'||(a==='markiert'?
 // Dateien fuer Bilder aus anderen Ansichten: "Wie markiert" gilt nur fuer markierte, sonst JPEG/RAW/Alles
 const dateienX=g=>{const a=A()==='markiert'&&!g.markiert?art:A();return g.d.filter(b=>a==='alles'||(a==='markiert'?b.markiert:b.art===a))};
 const fertig=b=>ziel==='fotos'?b.fotos:b.da;
-const sichtbar=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht==='stern'?g.sterne>0:g.markiert)));
+let reihe=null;   // gezeigte Serie: dann gehoert auch das Blaettern nur zu ihr
+const sichtbar=()=>reihe?reihe.l:normal(),normal=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht==='stern'?g.sterne>0:g.markiert)));
 const bildvon=g=>(g.d.find(b=>b.art==='jpg')||g.d[0]);
 const url=(a,g)=>{const b=bildvon(g);return '/'+a+'?p='+encodeURIComponent(b.path)+'&v='+b.size+'-2'};
 function datum(t){const[j,m,d]=t.split('-');const x=new Date(j,m-1,d);return x.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
@@ -1396,7 +1440,7 @@ async function einlesen(){
   if(a.fehler){verbunden=false;$('meld').textContent='Keine Verbindung zur Kamera. WLAN an der Kamera starten und das Gerät in den Einstellungen damit verbinden. Es geht dann von selbst weiter.'}
   else{verbunden=true;$('meld').textContent='';$('titel').textContent='omdphoto · '+a.modell;
    const m=new Map();for(const b of a.bilder){const s=b.path.replace(/\.[^.]+$/,'');if(!m.has(s))m.set(s,{s,d:[],markiert:false,sterne:0,tag:b.tag,zeit:b.zeit});const g=m.get(s);g.d.push(b);g.markiert=g.markiert||b.markiert}
-   gruppen=[...m.values()];ordnen();
+   gruppen=[...m.values()];ordnen();if(reihe)serieWeg();serienFinden();serienLesen();
    for(const s of wahl)if(!m.has(s))wahl.delete(s);if(!gefragt)fragen();else{if(sicht==='stern')sterneholen();malen()}}
  }catch(e){verbunden=false;$('meld').textContent='Das Programm antwortet nicht. Bitte über das omdphoto-Symbol auf dem Home-Bildschirm neu starten.'}
  if(!verbunden&&!gefragt){$('fh').textContent='Keine Kamera gefunden';$('fp').textContent=$('meld').textContent;$('fk').hidden=true}
@@ -1415,16 +1459,17 @@ async function sterneholen(){
    st=a;if(neu&&offen<0)malen();else aktion();if(!a.laeuft||beendet)break;await new Promise(f=>setTimeout(f,600))}
   if(offen<0)malen()}catch(e){st=null}}
 function aktion(){const v=sichtbar(),n=v.filter(g=>wahl.has(g.s)).length;$('akt').hidden=!gruppen.length;
- $('akti').textContent=sicht==='stern'&&st&&st.laeuft?'Sterne werden gelesen: '+st.nr+' von '+st.anzahl:n||wahl.size?n+' von '+v.length+' ausgewählt'+(wahl.size>n?' · '+wahl.size+' in allen Ansichten':''):v.length+(v.length===1?' Bild':' Bilder');
+ $('akti').textContent=sicht==='stern'&&st&&st.laeuft?'Sterne werden gelesen: '+st.nr+' von '+st.anzahl:n||wahl.size?n+' von '+v.length+' ausgewählt'+(wahl.size>n?' · '+wahl.size+' in allen Ansichten':''):v.length+(v.length===1?' Bild':' Bilder')+(reihenText?' · '+reihenText:'');
  $('alle').hidden=!v.length;$('alle').textContent=v.length&&n===v.length?'Auswahl aufheben':'Alle auswählen'}
 $('alle').onclick=()=>{const v=sichtbar(),an=v.every(g=>wahl.has(g.s));v.forEach(g=>an?wahl.delete(g.s):wahl.add(g.s));zeigen()};
-function malen(){
+function malen(){if(reihe){malNoetig=true;return}malNoetig=false;
  for(const[i,w]of[['fsicht',sicht],['fart',A()]])for(const b of $(i).children)b.setAttribute('aria-pressed',b.dataset.v===w);
  $('fsicht').children[1].textContent='Markiert ('+gruppen.filter(g=>g.markiert).length+')';$('fart').children[0].hidden=sicht!=='markiert';
  const r=$('raster');r.textContent='';let tag='',gr;const v=sichtbar(),nachName=sort.startsWith('name');
  if(nachName){gr=document.createElement('div');gr.className='gr';gr.style.marginTop='12px';r.append(gr)}
  if(!v.length&&verbunden&&!(sicht==='stern'&&(!st||st.laeuft))){const p=document.createElement('p');p.textContent=sicht==='markiert'?'In der Kamera sind keine passenden Bilder markiert.':sicht==='stern'?'Keine passenden Bilder mit Sternen gefunden. Geprüft: '+st.anzahl+', davon mit Sterne-Feld: '+st.feld+(st.fehler?', nicht lesbar: '+st.fehler:'')+'.':'Keine passenden Bilder auf der Karte.';r.append(p)}
- v.forEach((g,i)=>{
+ const stapel=new Map();if(stapelAn&&sicht==='alle')for(const g of v)if(g.serie){const l=stapel.get(g.serie);if(l)l.push(g);else stapel.set(g.serie,[g])}
+ v.forEach((g,i)=>{const viele=stapel.get(g.serie);if(viele&&viele.length>1){if(viele[0]!==g)return}
   if(!nachName&&g.tag!==tag){tag=g.tag;const t=tag,k=document.createElement('div');k.className='tag';const h=document.createElement('h2');h.textContent=datum(t);
    const b=document.createElement('button');b.textContent='Tag auswählen';b.onclick=()=>{const x=sichtbar().filter(q=>q.tag===t),an=x.every(q=>wahl.has(q.s));x.forEach(q=>an?wahl.delete(q.s):wahl.add(q.s));zeigen()};
    k.append(h,b);gr=document.createElement('div');gr.className='gr';r.append(k,gr)}
@@ -1436,14 +1481,17 @@ function malen(){
   const w=document.createElement('button');w.className='w';w.setAttribute('aria-label',bildvon(g).name+' auswählen');w.innerHTML='<i>✓</i>';w.onclick=()=>um(g);e.append(w);
   const u=document.createElement('div');u.className='u';const n=document.createElement('span');n.textContent=g.s.split('/').pop();
   const x=document.createElement('span');for(const d of g.d){const y=document.createElement('b');y.dataset.p=d.path;y.textContent=' '+d.ext;x.append(y)}
-  u.append(n,x);e.append(u);gr.append(e)});
+  u.append(n,x);e.append(u);gr.append(e);
+  if(viele&&viele.length>1){e.classList.add('stapel');e.viele=viele;b.setAttribute('aria-label','Serie mit '+viele.length+' Bildern ansehen');b.onclick=()=>serieAuf(g.serie);w.setAttribute('aria-label','Ganze Serie auswählen');w.onclick=()=>{const an=viele.every(q=>wahl.has(q.s));viele.forEach(q=>an?wahl.delete(q.s):wahl.add(q.s));zeigen()};n.textContent=g.serie.name+' · '+viele.length;x.replaceChildren()}});
  zeigen()}
 function um(g){wahl.has(g.s)?wahl.delete(g.s):wahl.add(g.s);zeigen()}
 function zeigen(){
  const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da||b.fotos])));
- for(const e of document.querySelectorAll('.k')){const an=wahl.has(e.dataset.s);e.classList.toggle('an',an);e.querySelector('.w').setAttribute('aria-pressed',an);
+ for(const e of document.querySelectorAll('.stapel')){const m=e.viele.filter(g=>wahl.has(g.s)).length;e.querySelector('.u span:last-child').textContent=m?m+' ausgewählt':'';e.classList.toggle('an',m===e.viele.length);e.querySelector('.w').setAttribute('aria-pressed',m===e.viele.length)}
+ if(reihe)matrixZeigen();
+ for(const e of document.querySelectorAll('.k:not(.stapel)')){const an=wahl.has(e.dataset.s);e.classList.toggle('an',an);e.querySelector('.w').setAttribute('aria-pressed',an);
   for(const y of e.querySelectorAll('[data-p]')){y.className=da.get(y.dataset.p)?'da':'';y.title=y.className?'schon geladen':''}}
- const g=sichtbar()[offen];if(g){$('gw').classList.toggle('an',wahl.has(g.s));$('gw').textContent=wahl.has(g.s)?'✓ Ausgewählt':'Auswählen'}
+ const g=sichtbar()[offen];if(g){$('gw').classList.toggle('an',wahl.has(g.s));$('gw').textContent=wahl.has(g.s)?(innerWidth<=480?'✓':'✓ Ausgewählt'):'Auswählen';$('gzu').textContent=reihe?'‹ Serie':'Schließen';$('gser2').disabled=!g.serie&&!reihe;$('gser2').setAttribute('aria-pressed',!!reihe);$('gser2').title=reihe?'Serienbildansicht beenden (Taste S)':g.serie?'Serienbildansicht (Taste S): '+g.serie.l.length+' Bilder':'Dieses Bild gehört zu keiner erkannten Serie'}
  aktion();leiste()}
 const NAME={alle:'Alle',markiert:'Markiert',stern:'Sterne'};
 // Moegliche Umfaenge fuers Laden: nur diese Ansicht oder mehrere zusammen
@@ -1581,8 +1629,8 @@ async function original(){const g=sichtbar()[offen],b=g&&bildvon(g);if(!g||orig|
 async function einszu(x,y){if(k>1.01){k=1;setzen();return}const i=offen;await original();if(i===offen)zoom(eins(),x,y)}
 function auf(i){const v=sichtbar();if(i<0||i>=v.length)return;offen=i;const g=v[i];if($('gross').hidden)rawAn=A()==='raw';$('gross').hidden=false;document.body.style.overflow='hidden';
  rawLauf++;k=1;cx=cy=.5;orig=0;lade=0;$('gtext').textContent='';I.style.visibility='hidden';I.onload=()=>{I.style.visibility='';setzen()};I.src=url('gross',g);
- $('gname').textContent=g.s.split('/').pop()+(g.sterne?' '+'★'.repeat(g.sterne):'')+' · '+g.zeit.slice(0,5)+' · '+(i+1)+' von '+v.length;
- $('gv').disabled=i===0;$('gn').disabled=i===v.length-1;zeigen();artKnoepfe(g);if(alsRaw(g))rawZeigen(g,true);else if(v[i+1])new Image().src=url('gross',v[i+1]);exif()}
+ name();zeigen();artKnoepfe(g);if(alsRaw(g))rawZeigen(g,true);else if(v[i+1])new Image().src=url('gross',v[i+1]);exif()}
+function name(){const v=sichtbar(),g=v[offen];$('gname').textContent=g.s.split('/').pop()+(g.sterne?' '+'★'.repeat(g.sterne):'')+' · '+g.zeit.slice(0,5)+' · '+(offen+1)+' von '+v.length;$('gv').disabled=!offen;$('gn').disabled=offen===v.length-1}
 let exifAn=false;const exifDaten=new Map();try{exifAn=localStorage.getItem('kb-exif')==='1'}catch(e){}
 async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribute('aria-pressed',exifAn);K.hidden=!exifAn;if(!g||!exifAn)return;
  const b=bildvon(g),arten=g.d.map(x=>x.art);let r=exifDaten.get(b.path);
@@ -1590,7 +1638,7 @@ async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribut
   catch(e){if(sichtbar()[offen]===g)K.textContent='Aufnahmedaten nicht lesbar.';return}}
  if(sichtbar()[offen]===g&&exifAn)exifZeigen(K,EXIF_FELDER,r||{},arten)}
 $('gx').onclick=()=>{exifAn=!exifAn;try{localStorage.setItem('kb-exif',exifAn?'1':'0')}catch(e){}exif()};
-function zu(){rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(sicht==='stern')malen()}
+function zu(){const zuletzt=reihe&&reihe.l[offen];rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(reihe){if(zuletzt)hierS=zuletzt;matrixMalen();return}if(malNoetig||sicht==='stern')malen()}
 $('gzu').onclick=zu;$('gv').onclick=()=>auf(offen-1);$('gn').onclick=()=>auf(offen+1);$('gw').onclick=()=>um(sichtbar()[offen]);
 $('g1').onclick=()=>einszu(G.clientWidth/2,G.offsetTop+G.clientHeight/2);
 const merk=()=>{const p=[...finger.values()];start={p,k,cx,cy,x:p.reduce((a,b)=>a+b.x,0)/p.length,y:p.reduce((a,b)=>a+b.y,0)/p.length,d:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,weit:start&&start.weit}};
@@ -1606,7 +1654,71 @@ const hoch=e=>{if(!finger.has(e.pointerId))return;finger.delete(e.pointerId);if(
  const j=Date.now();if(j-tippzeit<320){clearTimeout(tipp);tippzeit=0;einszu(e.clientX,e.clientY)}else{tippzeit=j;tipp=setTimeout(()=>{$('gross').classList.toggle('pur');setzen()},330)}};
 G.onpointerup=hoch;G.onpointercancel=hoch;
 addEventListener('resize',()=>{if(offen>=0)setzen()});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
+// ---- Serienbilder ----
+// Die Dateiliste nennt nur Name und Zeit. Fortlaufende Nummern mit kurzem Abstand sind verdaechtig: nur deren Anfang wird gelesen, einer nach dem anderen.
+let serien=[],hierS=null,herkunft='',spalten=1,sbild=1.33,reihenLauf=0,malNoetig=false,reihenText='';var stapelAn=true;
+const REIHEN=(()=>{try{return new Map(JSON.parse(localStorage.getItem('kb-reihen'))||[])}catch(e){return new Map()}})();
+try{stapelAn=localStorage.getItem('omdphoto-stapel')!=='0'}catch(e){}
+document.head.append(Object.assign(document.createElement('style'),{textContent:SERIE_CSS+'#serie{z-index:9}'}));
+$('szahl').append(...Object.keys(SERIE_FELD).map(n=>new Option(n+' Bilder',n)));$('szahl').value='9';try{const n=localStorage.getItem('omdphoto-serie-zahl');if(SERIE_FELD[n])$('szahl').value=n}catch(e){}
+const reiheKey=b=>b.path+'|'+b.size+'|'+b.tag+b.zeit,msVon=g=>Date.parse(g.tag+'T'+g.zeit)||0;
+function serienFinden(){const l=[];for(const g of gruppen){g.serie=null;const r=REIHEN.get(reiheKey(bildvon(g)));if(r&&r.length)l.push({g,ordner:g.s.slice(0,g.s.lastIndexOf('/')),name:kurz(g),ms:msVon(g),kam:'',reihe:r.slice(0,3),fertig:!!r[3]})}
+ serien=serienTeilen(l);for(const s of serien)for(const g of s.l)g.serie=s;
+ if(reihe){const g=reihe.l.find(q=>q.serie);if(g)reihe=g.serie}
+ const n=serien.length;$('gser').disabled=!n;$('gser').title=n?'Serienbildansicht (Taste S): '+n+(n===1?' Serie':' Serien')+' gefunden':'Keine Serienbilder gefunden';$('gstap').hidden=!n;$('gstap').setAttribute('aria-pressed',stapelAn)}
+async function serienLesen(){const lauf=++reihenLauf,l=gruppen.filter(g=>g.d.some(b=>b.art!=='film')).sort((a,b)=>N.compare(a.s,b.s)),nr=g=>+(g.s.match(/(\d{4})$/)||[0,-9])[1],nah=(a,b)=>a&&b&&a.s.slice(0,a.s.lastIndexOf('/'))===b.s.slice(0,b.s.lastIndexOf('/'))&&nr(b)-nr(a)===1&&Math.abs(msVon(b)-msVon(a))<=6000;
+ const offenL=l.filter((g,i)=>(nah(l[i-1],g)||nah(g,l[i+1]))&&!REIHEN.has(reiheKey(bildvon(g))));offenL.sort((a,b)=>gruppen.indexOf(a)-gruppen.indexOf(b));
+ const vorher=serien.map(s=>s.l.length).join();let n=0,fehler=0,uhr=Date.now();
+ for(const g of offenL){while(!beendet&&lauf===reihenLauf&&(job&&job.laeuft||st&&st.laeuft||!$('frage').hidden||offen>=0))await new Promise(f=>setTimeout(f,400));   // Laden, Sterne und das grosse Bild gehen vor
+  if(beendet||lauf!==reihenLauf)return;const b=bildvon(g);
+  try{const a=await fetch('/kopf?n=70000&p='+encodeURIComponent(b.path));if(!a.ok)throw 0;const r=exifLesen(await a.arrayBuffer());REIHEN.set(reiheKey(b),r.reihe?[...r.reihe,r.verrechnet?1:0]:[]);fehler=0}catch(e){if(++fehler>3)break;await new Promise(f=>setTimeout(f,1000))}
+  n++;if(Date.now()-uhr>1200){uhr=Date.now();serienFinden();reihenText='Serien werden gesucht: '+n+' von '+offenL.length;zeigen()}}
+ reihenText='';serienFinden();try{localStorage.setItem('kb-reihen',JSON.stringify([...REIHEN].slice(-6000)))}catch(e){}
+ if(serien.map(s=>s.l.length).join()!==vorher||offenL.length){if(offen>=0||reihe||!$('dlg').hidden||!$('nd').hidden){malNoetig=true;zeigen()}else malen()}}
+const serienFolge=()=>[...new Set(normal().map(g=>g.serie).filter(Boolean))];
+function serieAuf(s,g,her='raster'){if(!s)return;reihe=s;hierS=g||s.l[0];herkunft=her;sbild=1.33;if(offen>=0){offen=s.l.indexOf(hierS);zu()}else matrixMalen()}
+function serieWeg(){reihe=null;$('serie').hidden=true;$('sm').replaceChildren();document.body.style.overflow=offen>=0?'hidden':''}
+function serieZu(){const g=hierS,s=reihe,her=herkunft;serieWeg();if(malNoetig)malen();else zeigen();const i=normal().indexOf(g);if(her==='gross'&&i>=0){auf(i);return}
+ const e=[...document.querySelectorAll('.k')].find(q=>q.viele?q.viele[0].serie===s:q.dataset.s===g.s);if(e)e.scrollIntoView({block:'nearest'})}
+function serieAus(){const g=reihe.l[offen];serieWeg();const i=normal().indexOf(g);if(i<0){zu();return}offen=i;document.body.style.overflow='hidden';malNoetig=true;name();zeigen()}
+function matrixLegen(){const m=$('sm'),W=m.clientWidth-12,H=m.clientHeight-12;if(!reihe||W<50||H<50)return;const f=matrixForm(W,H,$('szahl').value,sbild,matchMedia('(hover:hover) and (pointer:fine)').matches?32:40);
+ spalten=f.spalten;m.style.gridTemplateColumns='repeat('+spalten+',minmax(0,1fr))';m.style.gridAutoRows=f.hoehe+'px';m.classList.toggle('eng',f.breite<170)}
+new ResizeObserver(matrixLegen).observe($('sm'));
+let smBlick=null,smLaedt=0;
+function matrixMalen(){const m=$('sm'),alt=m.erste===reihe.l[0],y=m.scrollTop;$('serie').hidden=false;document.body.style.overflow='hidden';if(!reihe.l.includes(hierS))hierS=reihe.l[0];
+ if(smBlick)smBlick.disconnect();smBlick=new IntersectionObserver(es=>{for(const e of es)e.target.nah=e.isIntersecting;matrixLaden()},{root:m,rootMargin:'40%'});
+ m.replaceChildren(...reihe.l.map((g,i)=>{const e=document.createElement('div'),o=document.createElement('button'),u=document.createElement('div'),z=document.createElement('b'),n=document.createElement('span'),s=document.createElement('span'),w=document.createElement('button'),im=new Image();
+  e.className='sb';e.g=g;o.className='so';o.setAttribute('aria-label','Bild '+(i+1)+', '+kurz(g)+', groß ansehen');o.onclick=()=>{hierS=g;auf(reihe.l.indexOf(g))};im.alt='';im.src=url('klein',g);o.append(im);
+  u.className='su';z.textContent=i+1;n.className='sn';n.textContent=kurz(g);s.className='ss';w.className='sh';w.innerHTML=SERIE_HAKEN;w.setAttribute('aria-label',kurz(g)+' auswählen');w.onclick=()=>{hierS=g;um(g)};u.append(z,n,s,w);e.append(o,u);smBlick.observe(e);return e}));
+ m.erste=reihe.l[0];matrixLegen();m.scrollTop=alt?y:0;const f=serienFolge(),nr=f.indexOf(reihe);$('svor').disabled=nr<1;$('snach').disabled=nr<0||nr===f.length-1;m.titel=reihe.name+(nr>=0&&f.length>1?' '+(nr+1)+' von '+f.length:'');zeigen();zeigeHier()}
+// Erst die kleine Vorschau, dann die groessere von der Kamera, hoechstens zwei gleichzeitig
+async function matrixLaden(){while(smLaedt<2&&reihe&&offen<0){const e=[...$('sm').children].find(q=>q.nah&&!q.da);if(!e)return;e.da=true;smLaedt++;try{const i=new Image();i.src=url('gross',e.g);await i.decode();if(e.isConnected){i.alt='';e.firstChild.replaceChildren(i);const v=i.naturalWidth/i.naturalHeight;if(e.g===reihe?.l[0]&&Math.abs(v-sbild)>.1){sbild=v;matrixLegen()}}}catch(x){}finally{smLaedt--}}}
+function zeigeHier(){const e=[...$('sm').children].find(q=>q.g===hierS);if(e)e.scrollIntoView({block:'nearest'})}
+function matrixZeigen(){let m=0;for(const e of $('sm').children){const a=wahl.has(e.g.s);m+=a;e.classList.toggle('an',a);e.classList.toggle('hier',e.g===hierS);e.querySelector('.ss').textContent='★'.repeat(e.g.sterne||0);e.querySelector('.sh').setAttribute('aria-pressed',a)}
+ const b=document.createElement('b'),d=document.createElement('span'),g=reihe.l[0];b.textContent=$('sm').titel||reihe.name;d.className='sd';d.textContent=' · '+g.tag.split('-').reverse().join('.')+' '+g.zeit;$('sname').replaceChildren(b,' · '+reihe.l.length+' Bilder',d,m?' · '+m+' ausgewählt':'');$('salle').textContent=m===reihe.l.length?'Auswahl aufheben':'Alle auswählen'}
+$('salle').onclick=()=>{const an=reihe.l.every(g=>wahl.has(g.s));reihe.l.forEach(g=>an?wahl.delete(g.s):wahl.add(g.s));zeigen()};
+const andere=d=>{const f=serienFolge(),s=f[f.indexOf(reihe)+d];if(s)serieAuf(s)};
+$('svor').onclick=()=>andere(-1);$('snach').onclick=()=>andere(1);$('szu').onclick=serieZu;
+$('szahl').onchange=e=>{try{localStorage.setItem('omdphoto-serie-zahl',e.target.value)}catch(x){}matrixLegen();e.target.blur();zeigeHier()};
+$('gstap').onclick=()=>{stapelAn=!stapelAn;try{localStorage.setItem('omdphoto-stapel',stapelAn?'1':'0')}catch(e){}$('gstap').setAttribute('aria-pressed',stapelAn);malen()};
+let zeigtAuf=null;$('raster').addEventListener('pointerover',e=>{const b=e.target.closest('.k');zeigtAuf=b&&e.pointerType==='mouse'?b:null});$('raster').addEventListener('pointerleave',()=>{zeigtAuf=null});
+$('gser').onclick=()=>{const von=e=>{if(e.viele)return e.viele[0].serie.l[0];const g=gruppen.find(q=>q.s===e.dataset.s);return g&&g.serie?g:null},oben=document.querySelector('header').offsetHeight;let g=zeigtAuf&&zeigtAuf.isConnected?von(zeigtAuf):null;
+ if(!g)for(const e of document.querySelectorAll('.k')){const r=e.getBoundingClientRect();if(r.bottom<oben+20)continue;if(r.top>innerHeight)break;if(g=von(e))break}
+ if(!g){const s=serienFolge()[0]||serien[0];g=s&&s.l[0]}if(g)serieAuf(g.serie,g)};
+$('gser2').onclick=()=>{if(reihe){serieAus();return}const g=sichtbar()[offen];if(g&&g.serie)serieAuf(g.serie,g,'gross')};
+function serieTaste(e){const t=e.key.toLowerCase(),l=reihe.l,i=l.indexOf(hierS),geh={arrowleft:-1,arrowright:1,arrowup:-spalten,arrowdown:spalten}[t],a=document.activeElement;
+ if(a&&a.tagName==='SELECT'){if(t==='s'||t==='escape')a.blur();else if(geh||t===' '||t==='enter')return}
+ if(geh){e.preventDefault();let n=i+geh;if(n>=l.length&&t==='arrowdown'&&Math.floor(i/spalten)<Math.floor((l.length-1)/spalten))n=l.length-1;if(n>=0&&n<l.length){hierS=l[n];if(a&&a!==document.body)a.blur();zeigen();zeigeHier()}return}
+ if(t==='pageup'||t==='pagedown'){e.preventDefault();$(t==='pageup'?'svor':'snach').click();return}
+ if(t===' '){e.preventDefault();if(!e.repeat){if(a)a.blur();um(hierS)}return}if(e.repeat)return;
+ if(t==='s'||t==='escape'){e.preventDefault();serieZu()}else if(t==='enter'&&!(a&&a.tagName==='BUTTON')){e.preventDefault();auf(i)}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}
+ if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&$('dlg').hidden&&$('nd').hidden&&$('frage').hidden){const t=e.key.toLowerCase(),a=document.activeElement;
+  if(reihe&&offen<0){serieTaste(e);return}
+  if(offen<0&&t==='s'&&!e.repeat){e.preventDefault();$('gser').click();return}
+  if(offen>=0&&t==='s'&&!e.repeat){if($('gser2').disabled){const x=$('gtext').textContent='Dieses Bild gehört zu keiner erkannten Serie.';setTimeout(()=>{if($('gtext').textContent===x)$('gtext').textContent=''},1800)}else $('gser2').click();return}
+  if(offen>=0&&reihe&&t==='enter'&&!(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))){e.preventDefault();if(!e.repeat)zu();return}}
+ if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
  if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}
  if(e.key.toLowerCase()==='i'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)$('gx').click();
  if(e.key.toLowerCase()==='r'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!$('gart').hidden)$('gart').querySelector('[aria-pressed=false]').click()});
@@ -1721,14 +1833,10 @@ h.innerHTML = `<style>
 #gbaum .n{flex:1;min-width:0;min-height:42px;padding:4px 10px;border-radius:8px;text-align:left;overflow-wrap:anywhere}#gbaum .n small{color:var(--ls);margin-left:6px}#gbaum .n[aria-current]{background:var(--ak);color:#14161a;font-weight:700}#gbaum .n[aria-current] small{color:inherit}#gbaum .hoch{min-height:42px;padding:4px 10px;color:var(--ls)}#gbaum p{margin:4px 10px;color:var(--ls);font-size:14px}
 @media(max-width:619px){#gal.baum #gtrenn{display:none}#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
 @media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
-.sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
+.sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true],#voll .sicon[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
 #gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
-#serie{position:fixed;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#serie .sob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--li)}#sname{flex:1 1 120px;min-width:0;text-align:center;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#sname b{color:var(--tx)}
-#sm{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:6px;align-content:start;-webkit-overflow-scrolling:touch}#sm .sb{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fl);border-radius:8px;border:2px solid transparent;overflow:hidden}#sm .sb.an{border-color:var(--ak)}#sm .sb.weg{border-color:#ff6b5e}#sm .sb.weg .su{background:#5a231f}#sm .sb.hier{outline:2px solid #fff;outline-offset:1px}
-#sm .so{flex:1;min-height:0;min-width:0;display:block;position:relative;width:100%}#sm .so img,#sm .so canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#sm .su{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:13px;color:var(--ls);white-space:nowrap;overflow:hidden}#sm .su b{color:var(--tx)}#sm .sn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#sm .ss{color:#ffd34d;letter-spacing:-1px;flex:none}
-#sm .su button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--ls)}#sm .su button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#sm .sb.an .sh{color:var(--ak)}#sm .sb.weg .sk{color:#fff}#sm.eng .sn{display:none}#sm.eng .su{justify-content:space-between;padding-left:5px;gap:0}#sm.eng .su button{width:28px}
-@media (hover:hover) and (pointer:fine){.sicon svg{width:18px;height:18px}#serie .sob{padding:6px 10px}#sname{font-size:12.5px}#sm .su{height:28px;font-size:12px}#sm .su button{width:28px;height:28px}#sm .su button svg{width:15px;height:15px}}
-@media(max-width:619px){#voll.ganz #vser2{display:none}#sname{order:9;flex-basis:100%;font-size:13px}#gal #szahl{flex:1 1 90px;min-width:0}#sname .sd{display:none}#serie .sob{gap:6px;padding:6px}}
+${SERIE_CSS}
+@media(max-width:619px){#voll.ganz #vser2{display:none}}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
@@ -1846,7 +1954,7 @@ const kopf = g => g.gelesen || (g.gelesen = (async () => {
   const x = haupt(g); if (!x) { g.sterne = gemerkt(g) || 0; return {}; }
   const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
   if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
-  g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.kam = r.kamera;   // fuer die Serienerkennung
+  g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.verrechnet = r.verrechnet; g.kam = r.kamera;   // fuer die Serienerkennung
   g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
   if (!g.mini) {
     const v = r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
@@ -2108,7 +2216,7 @@ function zeigen() {
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
   $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
-  const g = v[offen]; if (g) { for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie; $(i).title = g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
+  const g = v[offen]; if (g) { $('vzu').textContent = reihe ? '‹ Zur Serie' : 'Schließen'; for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie && !reihe; $(i).setAttribute('aria-pressed', !!reihe); $(i).title = reihe ? 'Serienbildansicht beenden (Taste S)' : g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -2357,24 +2465,10 @@ const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
 let serien = [], serieUhr = 0, hierS = null, herkunft = '', spalten = 1, sblick = null, sbild = 1.33; var stapelAn = true;
 try { stapelAn = localStorage.getItem('omdphoto-stapel') !== '0'; } catch (e) {}
 function serienSpaeter() { if (!serieUhr) serieUhr = setTimeout(() => { serieUhr = 0; if (!h.hidden) serienFinden(); }, 1500); }
-// Liegen laut Dateinummer mehr Aufnahmen zwischen zwei Bildern als laut Seriennummer, sind es Reste zweier Serien
-const nummern = g => g.name.match(/(?:^|[_\- ])([A-Z_][A-Z0-9]{3})(\d{4})$/i);
-function dazwischen(a, b) { const x = nummern(a), y = nummern(b); return !!x && !!y && x[1] === y[1] && y[2] - x[2] > b.reihe[1] - a.reihe[1]; }
 function serienFinden() {
-  const ordnung = new Intl.Collator('de', {numeric: true}), l = gruppen.filter(g => g.ms && g.d.length).map(g => [weg0(g), Math.floor(g.ms / 1000), g]);
-  l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1] || ordnung.compare(a[2].name, b[2].name));
-  for (const g of gruppen) g.serie = null; serien = []; let s = [];
-  const fertig = () => { if (s.length >= (s[0] && s[0].reihe ? 2 : 3)) { const r = {l: s, reihe: s[0].reihe ? s[0].reihe[0] > 1 : false}; for (const g of s) g.serie = r; serien.push(r); } s = []; };
-  for (let i = 0; i < l.length; i++) {
-    const b = l[i][2], a = s[s.length - 1]; let dazu = false;
-    if (a && l[i - 1][0] === l[i][0] && a.kam === b.kam) {
-      if (a.reihe && b.reihe) dazu = a.reihe[0] === b.reihe[0] && b.reihe[1] > a.reihe[1] && b.ms - a.ms <= 10000 && !dazwischen(a, b);   // faengt die Nummer neu an, ist es die naechste Serie
-      else if (!a.reihe && !b.reihe) dazu = a.fein && b.fein && Math.abs(b.ms - a.ms) <= 500;
-    }
-    if (!dazu) fertig();
-    if (!b.reihe || (b.reihe[0] > 0 && b.reihe[1] > 0)) s.push(b);
-  }
-  fertig();
+  for (const g of gruppen) g.serie = null;
+  serien = serienTeilen(gruppen.filter(g => g.ms && g.d.length).map(g => ({g, ordner: weg0(g), name: g.name, ms: g.ms, fein: g.fein, kam: g.kam, reihe: g.reihe, fertig: g.verrechnet})));
+  for (const s of serien) for (const g of s.l) g.serie = s;
   if (reihe) { const g = reihe.l.find(q => q.d.length && q.serie); if (g) reihe = g.serie; }
   serienKnopf(); if (offen >= 0 || reihe) zeigen();
 }
@@ -2394,15 +2488,20 @@ function serieZu() {
   const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
   const e = [...$('gin').querySelectorAll('.b')].find(q => q.viele ? q.viele[0].serie === s : q.dataset.s === (g && g.s)); if (e) e.scrollIntoView({block: 'nearest'});
 }
-const FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
+// Im grossen Bild: Serienansicht aus, das Bild bleibt stehen und geblaettert wird wieder durch alle
+function serieAus() {
+  const g = liste[offen]; reihe = null; $('serie').hidden = true; $('sm').replaceChildren(); if (sblick) sblick.disconnect(); veraltet = true; ordnen();
+  const i = liste.indexOf(g); if (i < 0) { zu(); return; }
+  offen = i; $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + liste.length; $('vz').disabled = !i; $('vm').disabled = i === liste.length - 1; zeigen();
+}
+const FELD = SERIE_FELD;
 $('szahl').append(...Object.keys(FELD).map(n => new Option(n + ' Bilder', n))); $('szahl').value = '9';
 try { const n = localStorage.getItem('omdphoto-serie-zahl'); if (FELD[n]) $('szahl').value = n; } catch (e) {}
 // Genau so viele Bilder wie gewaehlt passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixLegen() {
   const m = $('sm'), W = m.clientWidth - 12, H = m.clientHeight - 12; if (!reihe || W < 50 || H < 50) return;
-  const [a, b] = FELD[$('szahl').value], u = matchMedia('(hover:hover) and (pointer:fine)').matches ? 32 : 40; let gut = null;
-  for (const [s, z] of [[a, b], [b, a]]) { const w = (W - 6 * (s - 1)) / s, y = (H - 6 * (z - 1)) / z, g = Math.min((w - 4) / sbild, y - u); if (!gut || g > gut[0]) gut = [g, s, y, w]; }
-  spalten = gut[1]; m.style.gridTemplateColumns = 'repeat(' + spalten + ',minmax(0,1fr))'; m.style.gridAutoRows = Math.floor(gut[2]) + 'px'; m.classList.toggle('eng', gut[3] < 170);
+  const gut = matrixForm(W, H, $('szahl').value, sbild, matchMedia('(hover:hover) and (pointer:fine)').matches ? 32 : 40);
+  spalten = gut.spalten; m.style.gridTemplateColumns = 'repeat(' + spalten + ',minmax(0,1fr))'; m.style.gridAutoRows = gut.hoehe + 'px'; m.classList.toggle('eng', gut.breite < 170);
 }
 new ResizeObserver(() => { matrixLegen(); for (const e of $('sm').children) e.scharf = false; matrixSchaerfen(); }).observe($('sm'));
 function matrixMalen() {
@@ -2420,7 +2519,7 @@ function matrixMalen() {
   }));
   m.reihe = liste[0]; matrixLegen(); m.scrollTop = alt ? y : 0;
   const f = serienFolge(), nr = f.indexOf(reihe); $('svor').disabled = nr < 1; $('snach').disabled = nr < 0 || nr === f.length - 1; $('svor').style.opacity = $('svor').disabled ? .35 : 1; $('snach').style.opacity = $('snach').disabled ? .35 : 1;
-  m.titel = (reihe.reihe ? 'Aufnahmereihe' : 'Serie') + (nr >= 0 && f.length > 1 ? ' ' + (nr + 1) + ' von ' + f.length : ''); zeigen(); zeigeHier();
+  m.titel = reihe.name + (nr >= 0 && f.length > 1 ? ' ' + (nr + 1) + ' von ' + f.length : ''); zeigen(); zeigeHier();
 }
 function zeigeHier() { const e = [...$('sm').children].find(q => q.g === hierS); if (e) e.scrollIntoView({block: 'nearest'}); }
 function matrixZeigen() {
@@ -2484,7 +2583,7 @@ $('gser').onclick = () => {
   if (!g) for (const e of $('gin').querySelectorAll('.b')) { const r = e.getBoundingClientRect(); if (r.bottom < oben + 20) continue; if (r.top > innerHeight) break; if ((g = von(e))) break; }
   if (!g) { const s = serienFolge()[0] || serien[0]; g = s && s.l[0]; } if (g) serieAuf(g.serie, g);
 };
-$('vser').onclick = $('vser2').onclick = () => { if (reihe) { zu(); return; } const g = sichtbar()[offen]; if (g && g.serie) serieAuf(g.serie, g, 'gross'); };
+$('vser').onclick = $('vser2').onclick = () => { if (reihe) { serieAus(); return; } const g = sichtbar()[offen]; if (g && g.serie) serieAuf(g.serie, g, 'gross'); };
 serienKnopf();
 
 // Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
@@ -2521,6 +2620,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 'enter' && reihe) { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) zu(); return; }
   if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }
@@ -3702,7 +3802,8 @@ class Seite(BaseHTTPRequestHandler):
                     if da:
                         with open(datei, "rb") as f:
                             return self.senden(f.read(262144), "application/octet-stream")
-                    return self.senden(hol_kopf(b, 262144), "application/octet-stream")
+                    n = parse_qs(u.query).get("n", ["262144"])[0]   # fuer die Serienerkennung reicht weniger
+                    return self.senden(hol_kopf(b, min(262144, int(n)) if n.isdigit() else 262144), "application/octet-stream")
                 except (KeineKamera, KameraFehler, OSError):
                     return self.senden({}, code=502)
         if u.path in ("/klein", "/gross", "/original", "/raw"):
