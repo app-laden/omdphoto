@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.31.0"
+VERSION = "0.32.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1649,7 +1649,7 @@ function malen(){if(reihe){malNoetig=true;return}malNoetig=false;
   const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=url('klein',g);b.append(im);e.append(b);
   if(g.markiert){const m=document.createElement('span');m.className='m';m.textContent='Markiert '+g.d.filter(b=>b.markiert).map(b=>b.ext).join('+');e.append(m)}
   if(g.sterne){const t=document.createElement('span');t.className='t';t.textContent='★'.repeat(g.sterne);e.append(t)}
-  const w=document.createElement('button');w.className='w';w.setAttribute('aria-label',bildvon(g).name+' auswählen');w.innerHTML='<i>✓</i>';w.title='Auswählen (Leertaste). Mit gedrückter Umschalttaste ⇧: alle bis hierher';w.onclick=()=>um(g);e.append(w);
+  const w=document.createElement('button');w.className='w';w.setAttribute('aria-label',bildvon(g).name+' auswählen');w.innerHTML='<i>✓</i>';w.title='Auswählen (Leertaste). Mit gedrückter Umschalttaste ⇧: für alle bis hierher';w.onclick=()=>um(g);e.append(w);
   const u=document.createElement('div');u.className='u';const n=document.createElement('span');n.textContent=g.s.split('/').pop();
   const x=document.createElement('span');for(const d of g.d){const y=document.createElement('b');y.dataset.p=d.path;y.textContent=' '+d.ext;x.append(y)}
   u.append(n,x);e.append(u);gr.append(e);
@@ -1662,10 +1662,10 @@ hilfen({'#geinst':'Einstellungen','#neu':'Liste der Bilder neu von der Kamera ho
 // Sortierung, Serien und „Alle auswaehlen“ stehen in der festen Kopfzeile; auf dem iPhone wuerde sie zu hoch, dort scrollen sie mit
 {const schmal=matchMedia('(max-width:600px)'),setz=()=>{if(schmal.matches)$('raster').before($('akt'));else document.querySelector('header').append($('akt'))};schmal.addEventListener('change',setz);setz()}
 // Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher auswaehlen
-let anker=[];
+let anker=[],ankerAn=true;   // ankerAn = false: beim letzten Bild wurde die Auswahl weggenommen, dann auch im Bereich
 for(const [i,was] of [['raster','.k'],['sm','.sb']]){$(i).addEventListener('mousedown',e=>{if(e.shiftKey)e.preventDefault()});
- $(i).addEventListener('click',e=>{const k=e.target.closest(was);if(!k)return;const m=k.viele?k.viele.map(g=>g.s):[k.g?k.g.s:k.dataset.s];if(!e.shiftKey){anker=m;return}
-  e.preventDefault();e.stopPropagation();const l=sichtbar().map(g=>g.s);if(!anker.some(s=>l.includes(s)))anker=m;for(const s of bereichVon(l,anker,m))wahl.add(s);if(k.g)hierS=k.g;zeigen()},true)}
+ $(i).addEventListener('click',e=>{const k=e.target.closest(was);if(!k)return;const m=k.viele?k.viele.map(g=>g.s):[k.g?k.g.s:k.dataset.s];if(!e.shiftKey){anker=m;ankerAn=!e.target.closest('.w,.sh')||!m.every(s=>wahl.has(s));return}
+  e.preventDefault();e.stopPropagation();const l=sichtbar().map(g=>g.s);if(!anker.some(s=>l.includes(s))){anker=m;ankerAn=true}for(const s of bereichVon(l,anker,m))ankerAn?wahl.add(s):wahl.delete(s);if(k.g)hierS=k.g;zeigen()},true)}
 function um(g){wahl.has(g.s)?wahl.delete(g.s):wahl.add(g.s);zeigen()}
 function zeigen(){
  const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da||b.fotos])));
@@ -1911,7 +1911,7 @@ function rasterTaste(e){const t=e.key.toLowerCase(),a=document.activeElement;if(
  if(/^arrow/.test(t)){e.preventDefault();if(a&&a!==document.body)a.blur();const l=[...document.querySelectorAll('.k')];if(!l.length)return true;
   if(!k||!rahmenAn){const oben=document.querySelector('header').offsetHeight,sieht=q=>{const r=q.getBoundingClientRect();return r.bottom>oben+30&&r.top<innerHeight-90};if(!k||!sieht(k))k=l.find(sieht)||l[0]}
   else{const n=rasterNachbar(l,k,t);if(!n)return true;k=n}
-  hierR=k.dataset.s;anker=k.viele?k.viele.map(g=>g.s):[hierR];rahmenAn=true;zeigen();rahmenZeigen();return true}
+  hierR=k.dataset.s;anker=k.viele?k.viele.map(g=>g.s):[hierR];ankerAn=true;rahmenAn=true;zeigen();rahmenZeigen();return true}
  if(!rahmenAn||!k)return false;
  if(t==='enter'||t===' '){if(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))return false;e.preventDefault();if(e.repeat)return true;if(a)a.blur();k.querySelector(t===' '?'.w':'.b').click();return true}
  if(t==='escape'){rahmenAn=false;zeigen();return true}return false}
@@ -2444,9 +2444,9 @@ function malen(anzahl = 0) {
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
-    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.title = 'Markieren (Leertaste). Mit gedrückter Umschalttaste ⇧: alle bis hierher'; w.onclick = () => umschalten([g]);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.title = 'Markieren (Leertaste). Mit gedrückter Umschalttaste ⇧: für alle bis hierher'; w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
-    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => tonneUm(g); u.append(k); }
+    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D). Mit gedrückter Umschalttaste ⇧: für alle bis hierher'; k.onclick = () => tonneUm(g); u.append(k); }
     if (viele) {
       e.classList.add('stapel'); e.viele = viele; o.setAttribute('aria-label', 'Serie mit ' + viele.length + ' Bildern ansehen'); o.onclick = () => serieAuf(g.serie); w.setAttribute('aria-label', 'Ganze Serie markieren'); w.onclick = () => umschalten(viele);
       const k = u.querySelector('.korb'); if (k) k.remove(); e.append(o, w, u); gr.append(e); blick.observe(o); return;
@@ -2797,7 +2797,7 @@ function rasterTaste(e) {   // true = erledigt
       const oben = h.querySelector('.kopf').offsetHeight, sieht = q => { const r = q.getBoundingClientRect(); return r.bottom > oben + 30 && r.top < innerHeight - 90; };
       if (!k || !sieht(k)) k = l.find(sieht) || l[0];
     } else { let n = rasterNachbar(l, k, t); if (!n && (t === 'arrowright' || t === 'arrowdown') && gezeichnet < liste.length) { weiter(gezeichnet + STUFE); l = alle(); n = rasterNachbar(l, k, t); } if (!n) return true; k = n; }
-    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); anker = k.viele ? k.viele.map(g => g.s) : [hierR.s]; rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
+    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); ankern(k.viele ? k.viele.map(g => g.s) : [hierR.s], ''); rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
   }
   if (LOKAL && (t === 'delete' || t === 'backspace') && !e.repeat) { e.preventDefault(); loeschFragen(); return true; }
   if (!rahmenAn || !k) return false;
@@ -2806,7 +2806,7 @@ function rasterTaste(e) {   // true = erledigt
   if (t === 'escape') { rahmenAn = false; zeigen(); return true; }
   const stern = sterneAn() && /^[0-5]$/.test(e.key); if (t !== 'd' && t !== 'b' && !stern) return false;
   if (k.viele) { meldung = 'Das ist eine ganze Serie. Mit Enter öffnen und dort die Bilder einzeln bearbeiten.'; zeigen(); return true; }
-  meldung = ''; if (t === 'd') { if (LOKAL) tonneUm(hierR); else { meldung = 'Löschen geht nur mit a-Shell oder der Mac-App.'; zeigen(); } } else if (stern) bewerten([hierR], +e.key); else bearbeiten(hierR, x => { meldung = x; zeigen(); });
+  meldung = ''; if (t === 'd') { if (LOKAL) { ankern([hierR.s], 'l'); tonneUm(hierR); } else { meldung = 'Löschen geht nur mit a-Shell oder der Mac-App.'; zeigen(); } } else if (stern) bewerten([hierR], +e.key); else bearbeiten(hierR, x => { meldung = x; zeigen(); });
   return true;
 }
 $('gin').addEventListener('pointerdown', () => { if (rahmenAn) { rahmenAn = false; zeigen(); } });
@@ -2830,7 +2830,7 @@ function matrixMalen() {
     const e = document.createElement('div'), o = document.createElement('button'), u = document.createElement('div'), n = document.createElement('span'), s = document.createElement('span'), w = document.createElement('button'), b = document.createElement('b');
     e.className = 'sb'; e.g = g; o.className = 'so'; o.setAttribute('aria-label', 'Bild ' + (i + 1) + ', ' + g.name + ', groß ansehen'); o.onclick = () => { hierS = g; auf(liste.indexOf(g)); };
     u.className = 'su'; b.textContent = i + 1; n.className = 'sn'; n.textContent = g.name; s.className = 'ss'; w.className = 'sh'; w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => { hierS = g; umschalten([g]); };
-    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
+    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D). Mit gedrückter Umschalttaste ⇧: für alle bis hierher'; k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
     if (g.klein || g.mini) { const q = new Image(); q.alt = ''; q.onload = () => { const v = q.naturalWidth / q.naturalHeight; if (!i && Math.abs(v - sbild) > .1) { sbild = v; matrixLegen(); } }; q.src = g.klein || g.mini; o.append(q); }
     e.append(o, u); sblick.observe(e); return e;
   }));
@@ -2894,15 +2894,20 @@ function serieTaste(e) {
   if (t === 'b') { bearbeiten(hierS, x => { meldung = x; zeigen(); }); return; }
   if (sterneAn() && /^[0-5]$/.test(e.key)) { meldung = ''; bewerten([hierS], +e.key); }
 }
-// Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher markieren
-let anker = [];
+// Umschalttaste + Klick: der Bereich vom zuletzt angeklickten Bild bis hierher bekommt dasselbe wie dieses:
+// markieren oder Markierung weg (Kreis), zum Loeschen markieren oder das zuruecknehmen (Papierkorb).
+let anker = [], ankerArt = '', ankerAn = true;   // ankerArt: 'm' = Kreis, 'l' = Papierkorb, '' = nur angeklickt
+function ankern(m, wie) { anker = m; ankerArt = wie; ankerAn = !wie || !m.every(s => (wie === 'm' ? wahl : tonne).has(s)); }   // vor dem Umschalten aufrufen
 for (const [i, was] of [['gin', '.b'], ['sm', '.sb']]) {
   $(i).addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); });
   $(i).addEventListener('click', e => {
-    const k = e.target.closest(was); if (!k) return; const m = k.viele ? k.viele.map(g => g.s) : [k.g ? k.g.s : k.dataset.s]; if (!e.shiftKey) { anker = m; return; }
-    e.preventDefault(); e.stopPropagation(); const l = liste.map(g => g.s); if (!anker.some(s => l.includes(s))) anker = m;
-    const b = new Set(bereichVon(l, anker, m)), neu = liste.filter(g => b.has(g.s) && !tonne.has(g.s) && !wahl.has(g.s)), weg = liste.filter(g => b.has(g.s) && tonne.has(g.s)).length; if (k.g) hierS = k.g;
-    if (neu.length) { markieren(neu, 'm'); vorsorgen(neu); } if (weg) { meldung = zahl(weg, 'Bild bleibt', 'Bilder bleiben') + ' zum Löschen markiert.'; } zeigen();
+    const k = e.target.closest(was); if (!k) return; const m = k.viele ? k.viele.map(g => g.s) : [k.g ? k.g.s : k.dataset.s], knopf = e.target.closest('.w,.sh') ? 'm' : e.target.closest('.korb,.sk') ? 'l' : '';
+    if (!e.shiftKey) { ankern(m, knopf); return; }
+    e.preventDefault(); e.stopPropagation(); const l = liste.map(g => g.s); if (!anker.some(s => l.includes(s))) { anker = m; ankerArt = ''; }
+    const wie = LOKAL ? knopf || ankerArt || 'm' : 'm', an = wie === ankerArt ? ankerAn : true, ziel = wie === 'm' ? wahl : tonne, andre = wie === 'm' ? tonne : wahl;
+    const b = new Set(bereichVon(l, anker, m)), d = liste.filter(g => b.has(g.s)), um = d.filter(g => an ? !ziel.has(g.s) && !andre.has(g.s) : ziel.has(g.s)), bleibt = an ? d.filter(g => andre.has(g.s)).length : 0; if (k.g) hierS = k.g;
+    if (um.length) { markieren(um, an ? wie : ''); if (an && wie === 'm') vorsorgen(um); }
+    if (bleibt) meldung = zahl(bleibt, 'Bild bleibt', 'Bilder bleiben') + (wie === 'm' ? ' zum Löschen markiert.' : ' markiert, nicht zum Löschen.'); zeigen();
   }, true);
 }
 const andere = d => { const f = serienFolge(), s = f[f.indexOf(reihe) + d]; if (s) serieAuf(s, s.l[0], 'raster'); };
