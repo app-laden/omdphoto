@@ -47,6 +47,12 @@ on run
 	starte("omdphoto://start")
 end run
 
+-- Klick im Dock, wenn das Programm noch laeuft
+on reopen
+	set nr to 0
+	starte("omdphoto://start")
+end reopen
+
 on open location u
 	starte(u)
 end open location

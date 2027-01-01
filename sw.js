@@ -1,4 +1,4 @@
-const VERSION = '0.28.1';
+const VERSION = '0.29.0';
 const CACHE = 'omdphoto-cache-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'galerie.js', 'exif.js', 'manifest.webmanifest', 'symbol-180.png', 'symbol-192.png', 'symbol-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c =>
