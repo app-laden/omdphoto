@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.25.1"
+VERSION = "0.26.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1130,6 +1130,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #gart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gart button{min-height:36px;padding:0 12px;font-size:14px}#gross.pur #gart{opacity:0;pointer-events:none}
 #gexif{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#gexif div{display:flex;justify-content:space-between;gap:18px}#gexif span{color:#b9c1cd}#gexif b{font-weight:600;text-align:right}#gx[aria-pressed=true]{background:var(--ak);color:#14161a;font-weight:700}
 .sicon{display:grid;place-items:center;flex:none}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}.sicon:disabled{opacity:.35;cursor:default}#szu,#gstap[aria-pressed=true],#gser2[aria-pressed=true]{background:var(--ak);color:#14161a;font-weight:700}.gk{display:flex;gap:8px}#szahl{font:inherit;font-size:15px;color:var(--tx);background:var(--fl);border:0;border-radius:10px;min-height:44px;padding:0 8px}#svor:disabled,#snach:disabled{opacity:.35}#serie .kn{white-space:nowrap}
+.k{scroll-margin:var(--ko,110px) 0 110px}.k.hier{outline:3px solid #fff;outline-offset:1px}
 .k.stapel{margin:7px 7px 0 0;overflow:visible;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}.k.stapel>.b{border-radius:8px 8px 0 0}.k.stapel .u span:first-child{color:var(--tx);font-weight:600}
 #gw.an{background:var(--ak);color:#14161a;font-weight:700}
 .t{position:absolute;bottom:38px;left:8px;background:#000b;color:#ffd34d;font-size:13px;border-radius:6px;padding:1px 7px}
@@ -1398,6 +1399,17 @@ function serienTeilen(l) {
   }
   fertig(); return aus;
 }
+// Pfeiltasten in der Uebersicht: Nachbar einer Kachel. Zeilen erkennt man an der Unterkante, Tagesueberschriften zaehlen nicht mit.
+function rasterNachbar(l, e, taste) {
+  const i = l.indexOf(e), d = taste === 'arrowup' || taste === 'arrowleft' ? -1 : 1; if (taste === 'arrowleft' || taste === 'arrowright') return l[i + d] || null;
+  const r = e.getBoundingClientRect(), m = r.left + r.width / 2; let zeile = null, gut = null, weit = 1e9;
+  for (let j = i + d; l[j]; j += d) {
+    const q = l[j].getBoundingClientRect(); if (Math.abs(q.bottom - r.bottom) < 10) continue;
+    if (zeile === null) zeile = q.bottom; else if (Math.abs(q.bottom - zeile) > 10) break;
+    const w = Math.abs(q.left + q.width / 2 - m); if (w < weit) { weit = w; gut = l[j]; }
+  }
+  return gut;
+}
 const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
 // Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixForm(W, H, anzahl, verhaeltnis, leiste) {
@@ -1425,6 +1437,7 @@ const dateien=g=>{const a=A();return g.d.filter(b=>a==='alles'||(a==='markiert'?
 // Dateien fuer Bilder aus anderen Ansichten: "Wie markiert" gilt nur fuer markierte, sonst JPEG/RAW/Alles
 const dateienX=g=>{const a=A()==='markiert'&&!g.markiert?art:A();return g.d.filter(b=>a==='alles'||(a==='markiert'?b.markiert:b.art===a))};
 const fertig=b=>ziel==='fotos'?b.fotos:b.da;
+let hierR='',rahmenAn=false;   // Bild mit dem Rahmen in der Uebersicht (Tastatur)
 let reihe=null;   // gezeigte Serie: dann gehoert auch das Blaettern nur zu ihr
 const sichtbar=()=>reihe?reihe.l:normal(),normal=()=>gruppen.filter(g=>dateien(g).length&&(sicht==='alle'||(sicht==='stern'?g.sterne>0:g.markiert)));
 const bildvon=g=>(g.d.find(b=>b.art==='jpg')||g.d[0]);
@@ -1488,7 +1501,7 @@ function um(g){wahl.has(g.s)?wahl.delete(g.s):wahl.add(g.s);zeigen()}
 function zeigen(){
  const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da||b.fotos])));
  for(const e of document.querySelectorAll('.stapel')){const m=e.viele.filter(g=>wahl.has(g.s)).length;e.querySelector('.u span:last-child').textContent=m?m+' ausgewählt':'';e.classList.toggle('an',m===e.viele.length);e.querySelector('.w').setAttribute('aria-pressed',m===e.viele.length)}
- if(reihe)matrixZeigen();
+ if(reihe)matrixZeigen();else for(const e of document.querySelectorAll('.k'))e.classList.toggle('hier',rahmenAn&&!!hierR&&(e.viele?e.viele.some(g=>g.s===hierR):e.dataset.s===hierR));
  for(const e of document.querySelectorAll('.k:not(.stapel)')){const an=wahl.has(e.dataset.s);e.classList.toggle('an',an);e.querySelector('.w').setAttribute('aria-pressed',an);
   for(const y of e.querySelectorAll('[data-p]')){y.className=da.get(y.dataset.p)?'da':'';y.title=y.className?'schon geladen':''}}
  const g=sichtbar()[offen];if(g){$('gw').classList.toggle('an',wahl.has(g.s));$('gw').textContent=wahl.has(g.s)?(innerWidth<=480?'✓':'✓ Ausgewählt'):'Auswählen';$('gzu').textContent=reihe?'‹ Serie':'Schließen';$('gser2').disabled=!g.serie&&!reihe;$('gser2').setAttribute('aria-pressed',!!reihe);$('gser2').title=reihe?'Serienbildansicht beenden (Taste S)':g.serie?'Serienbildansicht (Taste S): '+g.serie.l.length+' Bilder':'Dieses Bild gehört zu keiner erkannten Serie'}
@@ -1638,7 +1651,7 @@ async function exif(){const g=sichtbar()[offen],K=$('gexif');$('gx').setAttribut
   catch(e){if(sichtbar()[offen]===g)K.textContent='Aufnahmedaten nicht lesbar.';return}}
  if(sichtbar()[offen]===g&&exifAn)exifZeigen(K,EXIF_FELDER,r||{},arten)}
 $('gx').onclick=()=>{exifAn=!exifAn;try{localStorage.setItem('kb-exif',exifAn?'1':'0')}catch(e){}exif()};
-function zu(){const zuletzt=reihe&&reihe.l[offen];rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(reihe){if(zuletzt)hierS=zuletzt;matrixMalen();return}if(malNoetig||sicht==='stern')malen()}
+function zu(){const zuletzt=reihe&&reihe.l[offen];if(!reihe&&sichtbar()[offen])hierR=sichtbar()[offen].s;rawLauf++;$('gross').hidden=true;$('gross').classList.remove('pur');I.onload=null;I.removeAttribute('src');document.body.style.overflow='';offen=-1;lade=0;finger.clear();if(reihe){if(zuletzt)hierS=zuletzt;matrixMalen();return}if(malNoetig||sicht==='stern')malen();else zeigen();if(rahmenAn)rahmenZeigen()}
 $('gzu').onclick=zu;$('gv').onclick=()=>auf(offen-1);$('gn').onclick=()=>auf(offen+1);$('gw').onclick=()=>um(sichtbar()[offen]);
 $('g1').onclick=()=>einszu(G.clientWidth/2,G.offsetTop+G.clientHeight/2);
 const merk=()=>{const p=[...finger.values()];start={p,k,cx,cy,x:p.reduce((a,b)=>a+b.x,0)/p.length,y:p.reduce((a,b)=>a+b.y,0)/p.length,d:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0,weit:start&&start.weit}};
@@ -1678,7 +1691,7 @@ async function serienLesen(){const lauf=++reihenLauf,l=gruppen.filter(g=>g.d.som
 const serienFolge=()=>[...new Set(normal().map(g=>g.serie).filter(Boolean))];
 function serieAuf(s,g,her='raster'){if(!s)return;reihe=s;hierS=g||s.l[0];herkunft=her;sbild=1.33;if(offen>=0){offen=s.l.indexOf(hierS);zu()}else matrixMalen()}
 function serieWeg(){reihe=null;$('serie').hidden=true;$('sm').replaceChildren();document.body.style.overflow=offen>=0?'hidden':''}
-function serieZu(){const g=hierS,s=reihe,her=herkunft;serieWeg();if(malNoetig)malen();else zeigen();const i=normal().indexOf(g);if(her==='gross'&&i>=0){auf(i);return}
+function serieZu(){const g=hierS,s=reihe,her=herkunft;serieWeg();hierR=g.s;if(malNoetig)malen();else zeigen();const i=normal().indexOf(g);if(her==='gross'&&i>=0){auf(i);return}if(rahmenAn){rahmenZeigen();return}
  const e=[...document.querySelectorAll('.k')].find(q=>q.viele?q.viele[0].serie===s:q.dataset.s===g.s);if(e)e.scrollIntoView({block:'nearest'})}
 function serieAus(){const g=reihe.l[offen];serieWeg();const i=normal().indexOf(g);if(i<0){zu();return}offen=i;document.body.style.overflow='hidden';malNoetig=true;name();zeigen()}
 function matrixLegen(){const m=$('sm'),W=m.clientWidth-12,H=m.clientHeight-12;if(!reihe||W<50||H<50)return;const f=matrixForm(W,H,$('szahl').value,sbild,matchMedia('(hover:hover) and (pointer:fine)').matches?32:40);
@@ -1702,10 +1715,21 @@ $('svor').onclick=()=>andere(-1);$('snach').onclick=()=>andere(1);$('szu').oncli
 $('szahl').onchange=e=>{try{localStorage.setItem('omdphoto-serie-zahl',e.target.value)}catch(x){}matrixLegen();e.target.blur();zeigeHier()};
 $('gstap').onclick=()=>{stapelAn=!stapelAn;try{localStorage.setItem('omdphoto-stapel',stapelAn?'1':'0')}catch(e){}$('gstap').setAttribute('aria-pressed',stapelAn);malen()};
 let zeigtAuf=null;$('raster').addEventListener('pointerover',e=>{const b=e.target.closest('.k');zeigtAuf=b&&e.pointerType==='mouse'?b:null});$('raster').addEventListener('pointerleave',()=>{zeigtAuf=null});
-$('gser').onclick=()=>{const von=e=>{if(e.viele)return e.viele[0].serie.l[0];const g=gruppen.find(q=>q.s===e.dataset.s);return g&&g.serie?g:null},oben=document.querySelector('header').offsetHeight;let g=zeigtAuf&&zeigtAuf.isConnected?von(zeigtAuf):null;
+$('gser').onclick=()=>{const von=e=>{if(e.viele)return e.viele[0].serie.l[0];const g=gruppen.find(q=>q.s===e.dataset.s);return g&&g.serie?g:null},oben=document.querySelector('header').offsetHeight;const kk=rahmenAn?rahmenKachel():zeigtAuf&&zeigtAuf.isConnected?zeigtAuf:null;let g=kk&&von(kk);
  if(!g)for(const e of document.querySelectorAll('.k')){const r=e.getBoundingClientRect();if(r.bottom<oben+20)continue;if(r.top>innerHeight)break;if(g=von(e))break}
  if(!g){const s=serienFolge()[0]||serien[0];g=s&&s.l[0]}if(g)serieAuf(g.serie,g)};
 $('gser2').onclick=()=>{if(reihe){serieAus();return}const g=sichtbar()[offen];if(g&&g.serie)serieAuf(g.serie,g,'gross')};
+const rahmenKachel=()=>hierR?[...document.querySelectorAll('.k')].find(e=>e.viele?e.viele.some(g=>g.s===hierR):e.dataset.s===hierR)||null:null;
+function rahmenZeigen(){const e=rahmenKachel();if(!e)return;document.documentElement.style.setProperty('--ko',document.querySelector('header').offsetHeight+46+'px');e.scrollIntoView({block:'nearest'})}
+function rasterTaste(e){const t=e.key.toLowerCase(),a=document.activeElement;if(a&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return false;let k=rahmenKachel();
+ if(/^arrow/.test(t)){e.preventDefault();if(a&&a!==document.body)a.blur();const l=[...document.querySelectorAll('.k')];if(!l.length)return true;
+  if(!k||!rahmenAn){const oben=document.querySelector('header').offsetHeight,sieht=q=>{const r=q.getBoundingClientRect();return r.bottom>oben+30&&r.top<innerHeight-90};if(!k||!sieht(k))k=l.find(sieht)||l[0]}
+  else{const n=rasterNachbar(l,k,t);if(!n)return true;k=n}
+  hierR=k.dataset.s;rahmenAn=true;zeigen();rahmenZeigen();return true}
+ if(!rahmenAn||!k)return false;
+ if(t==='enter'||t===' '){if(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))return false;e.preventDefault();if(e.repeat)return true;if(a)a.blur();k.querySelector(t===' '?'.w':'.b').click();return true}
+ if(t==='escape'){rahmenAn=false;zeigen();return true}return false}
+$('raster').addEventListener('pointerdown',()=>{if(rahmenAn){rahmenAn=false;zeigen()}});$('sort').addEventListener('change',e=>e.target.blur());
 function serieTaste(e){const t=e.key.toLowerCase(),l=reihe.l,i=l.indexOf(hierS),geh={arrowleft:-1,arrowright:1,arrowup:-spalten,arrowdown:spalten}[t],a=document.activeElement;
  if(a&&a.tagName==='SELECT'){if(t==='s'||t==='escape')a.blur();else if(geh||t===' '||t==='enter')return}
  if(geh){e.preventDefault();let n=i+geh;if(n>=l.length&&t==='arrowdown'&&Math.floor(i/spalten)<Math.floor((l.length-1)/spalten))n=l.length-1;if(n>=0&&n<l.length){hierS=l[n];if(a&&a!==document.body)a.blur();zeigen();zeigeHier()}return}
@@ -1715,9 +1739,10 @@ function serieTaste(e){const t=e.key.toLowerCase(),l=reihe.l,i=l.indexOf(hierS),
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein').click();return}
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&$('dlg').hidden&&$('nd').hidden&&$('frage').hidden){const t=e.key.toLowerCase(),a=document.activeElement;
   if(reihe&&offen<0){serieTaste(e);return}
+  if(offen<0&&rasterTaste(e))return;
   if(offen<0&&t==='s'&&!e.repeat){e.preventDefault();$('gser').click();return}
   if(offen>=0&&t==='s'&&!e.repeat){if($('gser2').disabled){const x=$('gtext').textContent='Dieses Bild gehört zu keiner erkannten Serie.';setTimeout(()=>{if($('gtext').textContent===x)$('gtext').textContent=''},1800)}else $('gser2').click();return}
-  if(offen>=0&&reihe&&t==='enter'&&!(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))){e.preventDefault();if(!e.repeat)zu();return}}
+  if(offen>=0&&t==='enter'&&!(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))){e.preventDefault();if(!e.repeat){rahmenAn=true;zu()}return}}
  if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
  if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}
  if(e.key.toLowerCase()==='z'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)$('g1').click();
@@ -1838,6 +1863,7 @@ h.innerHTML = `<style>
 #gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
 ${SERIE_CSS}
 @media(max-width:619px){#voll.ganz #vser2{display:none}}
+#gal .b{scroll-margin:calc(var(--bo,60px) + 46px) 0 calc(var(--bu,60px) + 12px)}#gal .b.hier{outline:3px solid #fff;outline-offset:1px}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
@@ -1878,6 +1904,7 @@ let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', vera
 try { const w = localStorage.getItem('omdphoto-sort'); if (/^(datum|name)-(auf|ab)$/.test(w)) sort = w; } catch (e) {}
 const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wird
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
+let hierR = null, rahmenAn = false;   // Bild mit dem Rahmen in der Uebersicht; sichtbar nur beim Arbeiten mit der Tastatur
 let reihe = null;   // gezeigte Serie
 let zweig = '';   // nur beim direkten Oeffnen: gewaehlter Ordner aus dem Baum
 const weg0 = g => g.s.slice(g.s.indexOf(':') + 1, g.s.lastIndexOf('/'));
@@ -2203,7 +2230,7 @@ function zeigen() {
     const m = e.viele.filter(g => wahl.has(g.s)).length, t = e.viele.filter(g => tonne.has(g.s)).length, x = e.querySelectorAll('.u span'), alle = e.viele.length;
     x[0].textContent = 'Serie · ' + alle + ' Bilder'; x[1].textContent = [m && m + ' markiert', t && t + ' zum Löschen'].filter(Boolean).join(' · ') || e.viele[0].name + ' …'; e.classList.toggle('an', m === alle); e.classList.toggle('weg', t === alle); e.querySelector('.w').setAttribute('aria-pressed', m === alle);
   }
-  if (reihe) matrixZeigen();
+  if (reihe) matrixZeigen(); else for (const e of $('gin').querySelectorAll('.b')) e.classList.toggle('hier', rahmenAn && !!hierR && (e.viele ? e.viele.includes(hierR) : e.dataset.s === hierR.s));
   for (const e of $('gin').querySelectorAll('.b:not(.stapel)')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.classList.toggle('weg', tonne.has(e.dataset.s)); e.querySelector('.w').setAttribute('aria-pressed', an); }
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
   const frei = v.filter(g => !tonne.has(g.s)).length;
@@ -2371,7 +2398,7 @@ for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.
 // Hat iPadOS es trotzdem beendet: beim naechsten Loslassen (braucht eine Beruehrung) wieder einschalten
 G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
-function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else if (veraltet) neuOrdnen(); else schaerfen(); }
+function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; if (!reihe && liste[offen]) hierR = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else { if (veraltet) neuOrdnen(); else { schaerfen(); zeigen(); } if (rahmenAn) rahmenZeigen(); } }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([sichtbar()[offen]]); $('vd').onclick = $('vd2').onclick = () => tonneUm(sichtbar()[offen]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
@@ -2486,7 +2513,8 @@ function serieAuf(s, g, her = 'raster') {
 }
 function serieZu() {
   const g = hierS, s = reihe, her = herkunft; reihe = null; $('serie').hidden = true; $('sm').replaceChildren(); if (sblick) sblick.disconnect(); meldung = ''; neuOrdnen();
-  const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
+  hierR = g; const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
+  if (rahmenAn) { zeigen(); rahmenZeigen(); return; }
   const e = [...$('gin').querySelectorAll('.b')].find(q => q.viele ? q.viele[0].serie === s : q.dataset.s === (g && g.s)); if (e) e.scrollIntoView({block: 'nearest'});
 }
 // Im grossen Bild: Serienansicht aus, das Bild bleibt stehen und geblaettert wird wieder durch alle
@@ -2495,6 +2523,36 @@ function serieAus() {
   const i = liste.indexOf(g); if (i < 0) { zu(); return; }
   offen = i; $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + liste.length; $('vz').disabled = !i; $('vm').disabled = i === liste.length - 1; zeigen();
 }
+// ---- Tastatur in der Uebersicht ----
+function rahmenKachel() {
+  if (!hierR) return null; const i = liste.indexOf(hierR); if (i < 0) return null; if (i >= gezeichnet) weiter(i + 1);
+  return [...$('gin').querySelectorAll('.b')].find(e => e.viele ? e.viele.includes(hierR) : e.dataset.s === hierR.s) || null;
+}
+function rahmenZeigen() { const e = rahmenKachel(); if (e) e.scrollIntoView({block: 'nearest'}); }
+function rasterTaste(e) {   // true = erledigt
+  const t = e.key.toLowerCase(), a = document.activeElement, geh = /^arrow/.test(t), alle = () => [...$('gin').querySelectorAll('.b')];
+  if (e.defaultPrevented || a && /^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName)) return false;
+  let k = rahmenKachel();
+  if (geh) {
+    e.preventDefault(); if (a && a !== document.body) a.blur(); let l = alle(); if (!l.length) return true;
+    if (!k || !rahmenAn) {   // erster Druck: der Rahmen erscheint dort, wo man gerade ist
+      const oben = h.querySelector('.kopf').offsetHeight, sieht = q => { const r = q.getBoundingClientRect(); return r.bottom > oben + 30 && r.top < innerHeight - 90; };
+      if (!k || !sieht(k)) k = l.find(sieht) || l[0];
+    } else { let n = rasterNachbar(l, k, t); if (!n && (t === 'arrowright' || t === 'arrowdown') && gezeichnet < liste.length) { weiter(gezeichnet + STUFE); l = alle(); n = rasterNachbar(l, k, t); } if (!n) return true; k = n; }
+    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
+  }
+  if (LOKAL && (t === 'delete' || t === 'backspace') && !e.repeat) { e.preventDefault(); loeschFragen(); return true; }
+  if (!rahmenAn || !k) return false;
+  if (t === 'enter' || t === ' ') { if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return false; e.preventDefault(); if (e.repeat) return true; if (a) a.blur(); k.querySelector(t === ' ' ? '.w' : '.o').click(); return true; }
+  if (e.repeat) return false;
+  if (t === 'escape') { rahmenAn = false; zeigen(); return true; }
+  const stern = sterneAn() && /^[0-5]$/.test(e.key); if (t !== 'd' && t !== 'b' && !stern) return false;
+  if (k.viele) { meldung = 'Das ist eine ganze Serie. Mit Enter öffnen und dort die Bilder einzeln bearbeiten.'; zeigen(); return true; }
+  meldung = ''; if (t === 'd') { if (LOKAL) tonneUm(hierR); else { meldung = 'Löschen geht nur mit a-Shell oder der Mac-App.'; zeigen(); } } else if (stern) bewerten([hierR], +e.key); else bearbeiten(hierR, x => { meldung = x; zeigen(); });
+  return true;
+}
+$('gin').addEventListener('pointerdown', () => { if (rahmenAn) { rahmenAn = false; zeigen(); } });
+for (const i of ['gsort', 'gfilter']) $(i).addEventListener('change', e => e.target.blur());   // sonst verstellen die Pfeiltasten die Auswahl
 const FELD = SERIE_FELD;
 $('szahl').append(...Object.keys(FELD).map(n => new Option(n + ' Bilder', n))); $('szahl').value = '9';
 try { const n = localStorage.getItem('omdphoto-serie-zahl'); if (FELD[n]) $('szahl').value = n; } catch (e) {}
@@ -2580,7 +2638,7 @@ $('gstap').onclick = () => { stapelAn = !stapelAn; try { localStorage.setItem('o
 let zeigtAuf = null; $('gin').addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.b'); zeigtAuf = b && e.pointerType === 'mouse' ? b : null; }); $('gin').addEventListener('pointerleave', () => { zeigtAuf = null; });
 $('gser').onclick = () => {
   const von = e => { if (!e) return null; if (e.viele) return e.viele[0].serie.l[0]; const g = gruppen.find(q => q.s === e.dataset.s); return g && g.serie ? g : null; }, oben = h.querySelector('.kopf').offsetHeight;
-  let g = zeigtAuf && zeigtAuf.isConnected ? von(zeigtAuf) : null;
+  let g = von(rahmenAn ? rahmenKachel() : zeigtAuf && zeigtAuf.isConnected ? zeigtAuf : null);
   if (!g) for (const e of $('gin').querySelectorAll('.b')) { const r = e.getBoundingClientRect(); if (r.bottom < oben + 20) continue; if (r.top > innerHeight) break; if ((g = von(e))) break; }
   if (!g) { const s = serienFolge()[0] || serien[0]; g = s && s.l[0]; } if (g) serieAuf(g.serie, g);
 };
@@ -2608,6 +2666,7 @@ addEventListener('keydown', e => {
   if (fragt) { if (e.key === 'Escape' && !$('frage').dataset.fest) fragt(''); return; }
   if (reihe && offen < 0) { serieTaste(e); return; }
   if (offen < 0) {
+    if (!(document.getElementById('nd') && !document.getElementById('nd').hidden) && rasterTaste(e)) return;
     const nd = document.getElementById('nd'), a = document.activeElement;
     if (e.key.toLowerCase() === 't' && !e.repeat && !$('gbk').hidden && !(nd && !nd.hidden) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { e.preventDefault(); baumZeigen($('gbaum').hidden); }
     if (e.key.toLowerCase() === 's' && !e.repeat && !(nd && !nd.hidden) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { e.preventDefault(); $('gser').click(); }
@@ -2621,7 +2680,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
-  if (taste === 'enter' && reihe) { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) zu(); return; }
+  if (taste === 'enter') { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) { rahmenAn = true; zu(); } return; }
   if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
   if (taste === 'z') { if (!e.repeat && !$('v1').hidden) $('v1').click(); return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }

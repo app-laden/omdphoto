@@ -94,6 +94,17 @@ function serienTeilen(l) {
   }
   fertig(); return aus;
 }
+// Pfeiltasten in der Uebersicht: Nachbar einer Kachel. Zeilen erkennt man an der Unterkante, Tagesueberschriften zaehlen nicht mit.
+function rasterNachbar(l, e, taste) {
+  const i = l.indexOf(e), d = taste === 'arrowup' || taste === 'arrowleft' ? -1 : 1; if (taste === 'arrowleft' || taste === 'arrowright') return l[i + d] || null;
+  const r = e.getBoundingClientRect(), m = r.left + r.width / 2; let zeile = null, gut = null, weit = 1e9;
+  for (let j = i + d; l[j]; j += d) {
+    const q = l[j].getBoundingClientRect(); if (Math.abs(q.bottom - r.bottom) < 10) continue;
+    if (zeile === null) zeile = q.bottom; else if (Math.abs(q.bottom - zeile) > 10) break;
+    const w = Math.abs(q.left + q.width / 2 - m); if (w < weit) { weit = w; gut = l[j]; }
+  }
+  return gut;
+}
 const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
 // Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixForm(W, H, anzahl, verhaeltnis, leiste) {
