@@ -122,7 +122,7 @@ ${SERIE_CSS}
 <div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
-const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
+const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', NEF: 'raw', NRW: 'raw', CR2: 'raw', CR3: 'raw', ARW: 'raw', SR2: 'raw', RAF: 'raw', RW2: 'raw', RWL: 'raw', PEF: 'raw', SRW: 'raw', DNG: 'raw', MOV: 'film', MP4: 'film'};
 let gruppen = [], art = 'jpg', wahl = new Set(), tonne = new Set(), nur = '', offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
@@ -206,12 +206,12 @@ const haupt = g => g.d.find(q => q.art === 'jpg') || g.d.find(q => q.art === 'ra
 // Kopf lesen: Aufnahmezeit und Sterne. Ergebnis bleibt an der Gruppe.
 const kopf = g => g.gelesen || (g.gelesen = (async () => {
   const x = haupt(g); if (!x) { g.sterne = gemerkt(g) || 0; return {}; }
-  const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
+  const fremd = x.art === 'raw' && !OM_RAW.test(x.f.name), i = fremd ? await rawInfo(x.f) : null, b = fremd ? null : await lesen(x.f), r = fremd ? i.r : exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
   if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
   g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.verrechnet = r.verrechnet; g.kam = r.kamera;   // fuer die Serienerkennung
-  g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
+  g.eigen = fremd ? Math.min(5, r.sterne || 0) : sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
   if (!g.mini) {
-    const v = r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
+    const v = fremd ? i.klein && new Uint8Array(await x.f.slice(i.klein[0], i.klein[0] + i.klein[1]).arrayBuffer()) : r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
     if (v) g.mini = URL.createObjectURL(new Blob(mitDrehung(v, r.dreh), {type: 'image/jpeg'}));
   }
   return r;
@@ -221,6 +221,7 @@ async function vorbereiten(g) {
   const n = g.sterne || 0; if (g.kopieFuer === n) return;
   for (const x of g.d) {
     if (x.art === 'film') continue;
+    if (x.art === 'raw' && !OM_RAW.test(x.f.name)) { x.neu = null; x.ohne = n !== (g.eigen || 0); continue; }   // RAW anderer Hersteller bleibt immer unveraendert
     const b = await lesen(x.f), r = exifLesen(b.buffer);
     x.neu = null; x.ohne = false; if (sterneAus(b, r) === n) continue;
     const k = kopfMit(b, r, n); if (!k) x.ohne = true;
@@ -344,8 +345,58 @@ function jpegIn(b) {
     if (!beste || e - i > beste[1] - beste[0]) beste = [i, e + 2];
     i = e + 1;
   }
-  return beste && b.slice(beste[0], beste[1]);
+  jpegOrt = beste ? beste[0] : 0; return beste && b.slice(beste[0], beste[1]);
 }
+let jpegOrt = 0;   // wo jpegIn zuletzt fuendig wurde
+/*RAW-ANFANG*/
+// RAW anderer Hersteller: eingebettete Vorschau und Aufnahmedaten gezielt lesen, statt die ganze Datei zu durchsuchen.
+// Ergebnis {r: Aufnahmedaten wie exifLesen, gross: [Anfang, Laenge], klein: [Anfang, Laenge]}; Stellen in der Datei, null = nichts gefunden.
+const OM_RAW = /\.(orf|ori)$/i;
+async function rawInfo(f) {
+  const KOPF = 262144, lies = async (o, l) => o < 0 || o >= f.size || l <= 0 ? new Uint8Array(0) : o + l <= kopf.length ? kopf.subarray(o, o + l) : new Uint8Array(await f.slice(o, Math.min(f.size, o + l)).arrayBuffer());
+  const kopf = new Uint8Array(await f.slice(0, KOPF).arrayBuffer()), sicht = b => new DataView(b.buffer, b.byteOffset, b.byteLength), v = sicht(kopf), wort = (b, o, l) => String.fromCharCode(...b.subarray(o, o + l)), funde = []; let r = {};
+  const fund = (o, l) => { if (o > 0 && l > 1000 && o + l <= f.size && !funde.some(x => x[0] === o)) funde.push([o, l]); };
+  const exifBei = async o => { const b = (await lies(o, KOPF)).slice(), e = exifLesen(b.buffer); if (e.mini) fund(o + e.mini[0], e.mini[1]); delete e.mini; delete e.sterneOrt; return e; };
+  const dazu = e => { for (const k in e) if (r[k] === undefined || r[k] === null || r[k] === '') r[k] = e[k]; };
+  if (kopf.length < 100) return {r, gross: null, klein: null};
+  if (wort(kopf, 0, 15) === 'FUJIFILMCCD-RAW') { const o = v.getUint32(84), l = v.getUint32(88); fund(o, l); r = await exifBei(o); }
+  else if (wort(kopf, 4, 7) === 'ftypcrx') {   // Canon CR3: Kaesten wie in einem Film
+    const kaesten = async (von, bis, tu) => { for (let o = von; o + 8 <= bis;) { const k = await lies(o, 32); if (k.length < 8) return; const d = sicht(k); let l = d.getUint32(0), h = 8; if (l === 1 && k.length >= 16) { l = Number(d.getBigUint64(8)); h = 16; } if (!l) l = bis - o; if (l < h) return; await tu(wort(k, 4, 4), o + h, o + l, k.subarray(h)); o += l; } };
+    const tiff = async (a, z) => { const b = (await lies(a, z - a)).slice(); return exifLesen(b.buffer); }; let spur = null;
+    const tief = async (art, a, z, b) => {
+      if (['moov', 'trak', 'mdia', 'minf', 'stbl'].includes(art)) { if (art === 'trak') spur = {}; await kaesten(a, z, tief); if (art === 'trak' && spur.o && spur.l && spur.jpg) fund(spur.o, spur.l); }
+      else if (art === 'uuid') { const id = b[0]; if (id === 0x85) await kaesten(a + 16, z, tief); else if (id === 0xea) await kaesten(a + 24, z, tief); }
+      else if (art === 'CMT1') dazu(await tiff(a, z)); else if (art === 'CMT2') { const e = await tiff(a, z); delete e.kamera; delete e.dreh; for (const k in e) if (e[k] !== null && e[k] !== '') r[k] = e[k]; }
+      else if (art === 'PRVW') { const d = sicht(await lies(a, 16)); fund(a + 16, d.getUint32(12)); } else if (art === 'THMB') { const d = sicht(await lies(a, 16)); fund(a + 16, d.getUint32(8)); }
+      else if (spur && art === 'stsz') { const d = sicht(await lies(a, 16)); spur.l = d.getUint32(4) || (d.byteLength >= 16 ? d.getUint32(12) : 0); }
+      else if (spur && art === 'co64') { const d = sicht(await lies(a, 16)); spur.o = Number(d.getBigUint64(8)); }
+      else if (spur && art === 'stsd') spur.jpg = true;
+    };
+    await kaesten(0, f.size, tief);
+  } else if (v.getUint16(0) === 0x4949 || v.getUint16(0) === 0x4D4D) {   // alle uebrigen bauen auf TIFF auf
+    r = await exifBei(0); const le = v.getUint16(0) === 0x4949, weite = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 13: 4}, gesehen = new Set(), offen = [v.getUint32(4, le)];
+    while (offen.length && gesehen.size < 40) {
+      const o = offen.shift(); if (!o || gesehen.has(o) || o + 6 > f.size) continue; gesehen.add(o);
+      const z = await lies(o, 2); if (z.length < 2) continue; const n = sicht(z).getUint16(0, le); if (!n || n > 600) continue;
+      const b = await lies(o + 2, 12 * n + 4), d = sicht(b), m = new Map(); if (b.length < 12 * n) continue;
+      for (let i = 0; i < n; i++) m.set(d.getUint16(12 * i, le), {typ: d.getUint16(12 * i + 2, le), l: d.getUint32(12 * i + 4, le), p: 12 * i + 8});
+      const werte = async t => { const e = m.get(t); if (!e || !weite[e.typ] || e.l > 64 && t !== 0x14A) return []; const g = weite[e.typ] * e.l, w = g <= 4 ? b.subarray(e.p, e.p + 4) : await lies(d.getUint32(e.p, le), Math.min(g, 256)), x = sicht(w), a = []; for (let i = 0; i < e.l && (i + 1) * weite[e.typ] <= w.length; i++) a.push(e.typ === 3 ? x.getUint16(2 * i, le) : x.getUint32(4 * i, le)); return a; };
+      if (b.length >= 12 * n + 4) offen.push(d.getUint32(12 * n, le)); offen.push(...await werte(0x14A));
+      const [jo] = await werte(0x201), [jl] = await werte(0x202); if (jo && jl) fund(jo, jl);
+      const [druck] = await werte(0x103), so = await werte(0x111), sl = await werte(0x117); if ((druck === 6 || druck === 7) && so.length === 1 && sl.length === 1) fund(so[0], sl[0]);
+      const pan = m.get(0x2E); if (pan && pan.l > 1000) { const p = d.getUint32(pan.p, le); fund(p, pan.l); dazu(await exifBei(p)); }   // Panasonic und Leica: JpgFromRaw
+    }
+  }
+  // Was ist es wirklich? Verlustfreies JPEG (SOF3) sind Rohdaten, das kann kein Browser zeigen.
+  const masse = async ([o, l]) => { let p = 2; const a = await lies(o, 2); if (a[0] !== 0xFF || a[1] !== 0xD8) return 0;
+    for (let i = 0; i < 60 && p < l; i++) { const s = await lies(o + p, 10); if (s.length < 10 || s[0] !== 0xFF) return 0; if (s[1] === 0xFF) { p++; continue; } if (s[1] >= 0xC0 && s[1] <= 0xC2) return (s[5] * 256 + s[6]) * (s[7] * 256 + s[8]); if (s[1] >= 0xC3 && s[1] <= 0xCF && s[1] !== 0xC4 && s[1] !== 0xC8 && s[1] !== 0xCC || s[1] === 0xDA) return 0; p += 2 + s[2] * 256 + s[3]; } return 0; };
+  const gut = []; for (const x of funde) { const g = await masse(x); if (g) gut.push([g, x]); } gut.sort((a, b) => b[0] - a[0]);
+  if (!gut.length) { const b = new Uint8Array(await f.slice(0, 6e6).arrayBuffer()), j = jpegIn(b); if (j) { const o = jpegOrt; gut.push([1, [o, j.length]]); } }
+  const gross = gut.length ? gut[0][1] : null, klein = (gut.filter(x => x[0] >= 15000 && x[1][1] < 400000).pop() || [])[1] || null;
+  if (gross && !(r.wann && r.kamera)) dazu(await exifBei(gross[0]));
+  return {r, gross, klein};
+}
+/*RAW-ENDE*/
 async function rawVorschau(f) { const v = jpegIn(new Uint8Array(await f.slice(0, 6e6).arrayBuffer())); return v && new Blob([v], {type: 'image/jpeg'}); }
 // JPEG-Daten mit eingesetzter Drehung (fuer Vorschauen ohne eigene Angabe)
 const drehKopf = d => new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, d, 0, 0, 0, 0, 0, 0, 0]);
@@ -355,9 +406,9 @@ function mitDrehung(v, d) {
   return s[1] > s[0] ? [v] : [drehKopf(d), v.subarray(2)];
 }
 // Die eingebettete Vorschau kennt die Drehung nicht: aus dem Kopf des ORF uebernehmen
-async function drehen(vorschau, f) {
+async function drehen(vorschau, f, d) {
   if (!vorschau) return vorschau;
-  const d = exifLesen(await f.slice(0, 262144).arrayBuffer()).dreh;
+  if (d === undefined) d = exifLesen(await f.slice(0, 262144).arrayBuffer()).dreh;
   if (!(d > 1 && d < 9)) return vorschau;
   if (exifLesen(await vorschau.slice(0, 70000).arrayBuffer()).dreh) return vorschau;
   const i = new Image(), u = URL.createObjectURL(vorschau); i.src = u;
@@ -367,6 +418,7 @@ async function drehen(vorschau, f) {
 async function bild(g, raw) {
   const j = g.d.find(x => x.art === 'jpg'), r = g.d.find(x => x.art === 'raw');
   if (j && !(raw && r)) return {blob: j.f, voll: true};
+  if (r && !OM_RAW.test(r.f.name)) { const i = await rawInfo(r.f); if (!i.gross) return {blob: null}; return {blob: await drehen(new Blob([await r.f.slice(i.gross[0], i.gross[0] + i.gross[1]).arrayBuffer()], {type: 'image/jpeg'}), r.f, i.r.dreh), voll: false}; }
   if (r) return {blob: await drehen(await rawVorschau(r.f), r.f), voll: false};
   return {blob: null};
 }
