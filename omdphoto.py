@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.26.1"
+VERSION = "0.27.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1184,8 +1184,8 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #dlg label:has(:checked){background:var(--li)}#dlg input{width:20px;height:20px;accent-color:var(--ak);flex:none}
 #dlg small{display:block;color:var(--ls);font-size:13px}#dnote{color:var(--ls);font-size:14px;margin:0 0 14px}
 #dlg .z{display:flex;gap:10px}#dlg .z button{flex:1;min-height:50px;border-radius:12px;background:var(--li);font-weight:600}
-#dn{margin:4px 12px 0;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#dn b{color:var(--tx);font-weight:600}#dna{min-height:44px;color:var(--ak);font-weight:600}
-/*NDCSS-ANFANG*/#nd{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#nd>div{max-width:520px;margin:0 auto}
+#dn{margin:4px 12px 0;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#dn b{color:var(--tx);font-weight:600}#dna,#dzw{min-height:44px;color:var(--ak);font-weight:600}
+/*NDCSS-ANFANG*/.nurmac{display:none}#nd{position:fixed;inset:0;z-index:16;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}#nd>div{max-width:520px;margin:0 auto}
 #nd h1{white-space:normal;font-size:21px;margin:0 0 12px}#nd .card{background:var(--fl);border-radius:14px;padding:14px;margin:0 0 12px}#nd .cardHead{display:flex;align-items:center;gap:10px;margin:0 0 10px}#nd .cardHead h2{font-size:17px;margin:0}#nd .cardHead .sub{margin-left:auto;color:var(--ls);font-size:13px}#nd .ic{color:var(--ak);display:flex}
 #nd svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#nd select,#nd textarea,#nd input[type=text],#nd input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li);border-radius:10px;padding:10px;width:100%;min-height:44px}
 #nd textarea{display:block;resize:none;overflow:hidden;overflow-wrap:anywhere;font:15px/1.45 ui-monospace,Menlo,monospace}#nd input[type=number]{width:74px;text-align:center}#nd .stack{display:flex;flex-direction:column;gap:8px}
@@ -1197,7 +1197,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 @media (hover:hover) and (pointer:fine){body{font-size:14px}h1{font-size:15px}header{padding:8px 14px;gap:8px}.kn{min-height:34px;padding:0 12px}.seg button{min-height:28px;padding:0 11px}.tag{margin:14px 0 6px}.tag h2{font-size:14.5px}.tag button{min-height:28px;font-size:13px}.w{width:40px;height:40px}.w i{width:22px;height:22px;font-size:13px;line-height:18px}
 .m{font-size:11px}.u{font-size:12px;padding:5px 8px}.t{font-size:12px;bottom:32px}footer{padding:9px 14px}#info,#akt,#gname,#gtext,#gexif{font-size:12.5px}#los{min-height:36px;padding:0 16px;border-radius:10px}#akt{min-height:34px;margin-top:6px}#sort{font-size:13px;min-height:34px;padding:0 8px}
 #gross .o,#gross .n{padding:8px 14px}#gart{bottom:54px}#gart button{min-height:26px;font-size:12.5px}#gtext{bottom:96px}#gexif{top:58px;padding:8px 12px}#frage h2{font-size:19px}#frage button{min-height:46px;font-size:15px}
-#dlg h2{font-size:17px}#dlg legend,#dnote,#dn{font-size:12.5px}#dlg label{min-height:40px}#dlg input{width:16px;height:16px}#dlg small{font-size:12px}#dlg .z button{min-height:38px;border-radius:10px}#dna{min-height:32px}}
+#dlg h2{font-size:17px}#dlg legend,#dnote,#dn{font-size:12.5px}#dlg label{min-height:40px}#dlg input{width:16px;height:16px}#dlg small{font-size:12px}#dlg .z button{min-height:38px;border-radius:10px}#dna,#dzw{min-height:32px}}
 </style></head><body>
 <header><button class="kn" id="heim">‹ Übersicht</button><h1 id="titel">omdphoto</h1><button class="kn" id="neu">Neu einlesen</button><button class="kn" id="ende">✕ Beenden</button>
 <div class="seg" id="fsicht"><button data-v="alle">Alle</button><button data-v="markiert">Markiert</button><button data-v="stern">Sterne</button></div>
@@ -1211,10 +1211,11 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fheim">‹ Übersicht</button><button id="fende">✕ Beenden</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
-<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div></fieldset>
+<fieldset id="dz"><legend>Wohin?</legend><label><input type="radio" name="dz" value="ordner"><span>Ordner<small id="dzo">Dateien-App → a-Shell mini → Kamerabilder</small></span></label><label><input type="radio" name="dz" value="fotos"><span>Fotos-App<small>Direkt in deine Mediathek</small></span></label><div id="dn">So wird gespeichert, zum Beispiel: <b id="dnb"></b><br><button id="dna" type="button">Ordner und Namen ändern …</button></div><div class="nurmac" style="margin:0 12px"><button id="dzw" type="button">Anderen Zielordner wählen …</button> <span id="dzm" role="status"></span></div></fieldset>
 <fieldset id="da" hidden><legend id="dal"></legend><label><input type="radio" name="da" value="nein"><span>Überspringen</span></label><label><input type="radio" name="da" value="ja"><span id="dat"></span></label></fieldset>
 <p id="dnote"></p><div class="z"><button id="dnein">Abbrechen</button><button id="dja">Laden</button></div></div></div>
 <!--ND-ANFANG--><div id="nd" hidden role="dialog" aria-modal="true" aria-labelledby="ndt"><div><h1 id="ndt">Ordner und Dateinamen</h1>
+<section class="card nurmac"><div class="cardHead"><h2>Zielordner</h2></div><div id="zwo" style="overflow-wrap:anywhere"></div><div class="z"><button class="kn" id="zwahl">Anderen Ordner wählen …</button></div><p id="zmeld" role="status" style="margin:6px 0 0"></p></section>
 <section class="card"><div class="cardHead"><h2>Voreinstellung</h2></div><select id="nprof" aria-label="Voreinstellung"></select><div class="z"><input type="text" id="nname" placeholder="Name, z. B. Urlaub" aria-label="Name der Voreinstellung"><button class="kn" id="nsich">Speichern</button><button class="kn" id="nweg">Löschen</button></div></section>
 <!--KARTEN-ANFANG--><section class="card">
         <div class="cardHead"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 4v13a2 2 0 0 0 2 2h4"/><path d="M4 9h6"/><rect x="12" y="6" width="9" height="6" rx="1.5"/><rect x="12" y="15" width="9" height="6" rx="1.5"/></svg></span><h2>Unterordner</h2></div>
@@ -1335,7 +1336,7 @@ return {TOKEN_LIST, DEFAULTS, parseExifDate, planNames};
 </script>
 <script>
 'use strict';
-const ZIELTEXT=__ZIEL__;if(ZIELTEXT.startsWith('im '))document.getElementById('dzo').textContent=ZIELTEXT.slice(11,-1);
+let ZIELTEXT=__ZIEL__;if(ZIELTEXT.startsWith('im '))document.getElementById('dzo').textContent=ZIELTEXT.slice(11,-1);
 /*EXIF-ANFANG*/
 // Aufnahmedaten aus JPEG und ORF lesen. Derselbe Text steht auch in omdphoto.py (zwischen den Marken).
 const EXIF_NAMEN = {brennweite: 'Brennweite', belichtung: 'Belichtungszeit', blende: 'Blende', iso: 'ISO', kamera: 'Kamera', objektiv: 'Objektiv', datum: 'Datum', uhrzeit: 'Uhrzeit', format: 'Format'};
@@ -1444,6 +1445,10 @@ function rasterNachbar(l, e, taste) {
   }
   return gut;
 }
+// Kurze Hilfe an Knoepfen: zeigt der Browser, wenn die Maus einen Moment darauf steht
+function hilfen(h) { for (const i in h) for (const e of document.querySelectorAll(i)) e.title = h[i]; }
+// Klick mit Umschalttaste: l = Bilder in der gezeigten Reihenfolge (Kennungen), anker = zuletzt angeklicktes Bild (oder Stapel), bis = jetzt angeklicktes
+function bereichVon(l, anker, bis) { const q = [...anker, ...bis].map(s => l.indexOf(s)).filter(i => i >= 0); return q.length ? l.slice(Math.min(...q), Math.max(...q) + 1) : []; }
 const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
 // Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixForm(W, H, anzahl, verhaeltnis, leiste) {
@@ -1525,12 +1530,21 @@ function malen(){if(reihe){malNoetig=true;return}malNoetig=false;
   const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=url('klein',g);b.append(im);e.append(b);
   if(g.markiert){const m=document.createElement('span');m.className='m';m.textContent='Markiert '+g.d.filter(b=>b.markiert).map(b=>b.ext).join('+');e.append(m)}
   if(g.sterne){const t=document.createElement('span');t.className='t';t.textContent='★'.repeat(g.sterne);e.append(t)}
-  const w=document.createElement('button');w.className='w';w.setAttribute('aria-label',bildvon(g).name+' auswählen');w.innerHTML='<i>✓</i>';w.onclick=()=>um(g);e.append(w);
+  const w=document.createElement('button');w.className='w';w.setAttribute('aria-label',bildvon(g).name+' auswählen');w.innerHTML='<i>✓</i>';w.title='Auswählen (Leertaste). Mit gedrückter Umschalttaste ⇧: alle bis hierher';w.onclick=()=>um(g);e.append(w);
   const u=document.createElement('div');u.className='u';const n=document.createElement('span');n.textContent=g.s.split('/').pop();
   const x=document.createElement('span');for(const d of g.d){const y=document.createElement('b');y.dataset.p=d.path;y.textContent=' '+d.ext;x.append(y)}
   u.append(n,x);e.append(u);gr.append(e);
   if(viele&&viele.length>1){e.classList.add('stapel');e.viele=viele;b.setAttribute('aria-label','Serie mit '+viele.length+' Bildern ansehen');b.onclick=()=>serieAuf(g.serie);w.setAttribute('aria-label','Ganze Serie auswählen');w.onclick=()=>{const an=viele.every(q=>wahl.has(q.s));viele.forEach(q=>an?wahl.delete(q.s):wahl.add(q.s));zeigen()};n.textContent=g.serie.name+' · '+viele.length;x.replaceChildren()}});
  zeigen()}
+hilfen({'#heim,#fheim':'Zurück zur Übersicht von omdphoto','#neu':'Liste der Bilder neu von der Kamera holen','#ende,#fende':'omdphoto beenden','#fsicht [data-v=alle]':'Alle Bilder auf der Kamera','#fsicht [data-v=markiert]':'Bilder, die du in der Kamera zum Teilen markiert hast','#fsicht [data-v=stern]':'Bilder, die in der Kamera Sterne bekommen haben',
+ '#fart [data-v=markiert]':'Genau die in der Kamera markierten Dateien','#fart [data-v=jpg]':'Nur JPEG zeigen und laden','#fart [data-v=raw]':'Nur RAW zeigen und laden','#fart [data-v=alles]':'JPEG, RAW und Filme zeigen und laden','#sort':'Reihenfolge der Bilder','#alle,#salle':'Alle gezeigten Bilder auswählen oder die Auswahl aufheben','#los':'Ausgewählte Bilder von der Kamera herunterladen',
+ '#svor':'Vorige Serie (Taste Bild auf)','#snach':'Nächste Serie (Taste Bild ab)','#gzu':'Großes Bild schließen (Enter oder Esc)','#gw':'Bild auswählen oder Auswahl aufheben (Leertaste)','#gv':'Voriges Bild (Taste ←)','#gn':'Nächstes Bild (Taste →)','#gx':'Aufnahmedaten ein- und ausblenden (Taste I)','#gart button':'JPEG oder RAW zeigen (Taste R)',
+ '#dna':'Unterordner, Dateinamen und Freitext einstellen','#dzw':'Festlegen, in welchen Ordner geladen wird'});
+// Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher auswaehlen
+let anker=[];
+for(const [i,was] of [['raster','.k'],['sm','.sb']]){$(i).addEventListener('mousedown',e=>{if(e.shiftKey)e.preventDefault()});
+ $(i).addEventListener('click',e=>{const k=e.target.closest(was);if(!k)return;const m=k.viele?k.viele.map(g=>g.s):[k.g?k.g.s:k.dataset.s];if(!e.shiftKey){anker=m;return}
+  e.preventDefault();e.stopPropagation();const l=sichtbar().map(g=>g.s);if(!anker.some(s=>l.includes(s)))anker=m;for(const s of bereichVon(l,anker,m))wahl.add(s);if(k.g)hierS=k.g;zeigen()},true)}
 function um(g){wahl.has(g.s)?wahl.delete(g.s):wahl.add(g.s);zeigen()}
 function zeigen(){
  const da=new Map(gruppen.flatMap(g=>g.d.map(b=>[b.path,b.da||b.fotos])));
@@ -1563,8 +1577,13 @@ function leiste(){
 const zahl=d=>d.length+(d.length===1?' Datei':' Dateien');
 /*NDJS-ANFANG*/
 // ---- Ordner und Dateinamen nach den Regeln von FotoDownload (FDN, beim Bauen von dort uebernommen) ----
-const NG=__NAMEN__,NFEST={'*standard':['Standard (wie FotoDownload)',{}],'*kamera':['Kameraname behalten, ein Ordner je Tag',{folderPattern:'{Datum}',namePattern:'{Original}',dateFmt:'iso',lowerExt:false}]};
-let S=Object.assign({},FDN.DEFAULTS,NG.S||{}),nprofile=NG.profile||{},nprofil=NG.S?NG.profil||'':'*standard';
+const NG=__NAMEN__,NSTD=Object.assign({},FDN.DEFAULTS,{namePattern:'{Text}_{Original}_{Datum}'}),NFEST={'*standard':['Standard: Freitext_Original_Datum',{}],'*fotodownload':['Wie FotoDownload: Datum_Zeit_Original',{namePattern:FDN.DEFAULTS.namePattern}],'*kamera':['Kameraname behalten, ein Ordner je Tag',{folderPattern:'{Datum}',namePattern:'{Original}',dateFmt:'iso',lowerExt:false}]};
+let nprofile=NG.profile||{},nprofil=NG.S?NG.profil||'':'*standard',S=Object.assign({},NSTD,nprofil==='*standard'?{}:NG.S||{});
+// Zielordner am Mac: Auswahlfenster von macOS, sag() zeigt den Stand
+async function nziel(sag,knopf){knopf.disabled=true;sag('Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen.');
+ try{await api('/api/waehlen',{art:'ziel'});for(;;){const l=await api('/api/lage');if(l.phase==='neu'){NG.ziel=l.ziel;$('zwo').textContent=l.ziel;sag('');await NHIER.zielneu(l);break}if(l.phase!=='waehlt'){sag(l.text||'');break}await new Promise(f=>setTimeout(f,300))}}
+ catch(e){sag('Das Programm antwortet nicht.')}knopf.disabled=false}
+$('zwahl').onclick=()=>nziel(t=>{$('zmeld').textContent=t},$('zwahl'));
 const nsichern=()=>api('/api/namen',{S,profile:nprofile,profil:nprofil}).catch(()=>{});
 const nteil=(b,x)=>{const n=b.name,p=n.lastIndexOf('.'),[Y,M,D]=b.tag.split('-').map(Number),[h,m,s]=b.zeit.split(':').map(Number);
  const r={id:b.path,path:b.path,name:n,base:n.slice(0,p),origExt:n.slice(p+1),ext:n.slice(p+1).toLowerCase(),kind:b.art==='jpg'?'jpg':b.art==='raw'?'raw':'video',pairKey:b.path.replace(/\.[^.]+$/,''),date:{Y,M,D,h,m,s,ms:'000'},dateSrc:'datei',make:'',model:NHIER.modell()};
@@ -1591,14 +1610,15 @@ for(const t of FDN.TOKEN_LIST){const b=document.createElement('button');b.type='
 $('nd').addEventListener('input',e=>{if(e.target.closest('#nprof,#nname,#folderPreset'))return;if(e.target.matches('textarea'))e.target.value=e.target.value.replace(/[\r\n]+/g,'');nneu()});
 $('nd').addEventListener('click',e=>{const b=e.target.closest('.seg2 button');if(b){S[b.parentNode.dataset.key]=b.dataset.v;nneu();const p=nprofil;nzeigen();nprofil=p}});
 $('folderPreset').onchange=e=>{if(e.target.value==='*')$('folderPattern').focus();else{$('folderPattern').value=e.target.value;nneu()}};
-$('nprof').onchange=e=>{nprofil=e.target.value;const p=nprofil.startsWith('*')?NFEST[nprofil][1]:nprofile[nprofil.slice(1)];if(p)S=Object.assign({},FDN.DEFAULTS,p);$('nname').value=nprofil.startsWith('=')?nprofil.slice(1):'';nzeigen()};
+$('nprof').onchange=e=>{nprofil=e.target.value;const p=nprofil.startsWith('*')?NFEST[nprofil][1]:nprofile[nprofil.slice(1)];if(p)S=Object.assign({},NSTD,p);$('nname').value=nprofil.startsWith('=')?nprofil.slice(1):'';nzeigen()};
 $('nsich').onclick=()=>{const n=$('nname').value.trim();if(!n){$('nname').focus();return}if(nprofile[n]&&nprofil!=='='+n&&!confirm('„'+n+'“ gibt es schon. Überschreiben?'))return;nprofile[n]=Object.assign({},S);nprofil='='+n;nzeigen();nsichern()};
 $('nweg').onclick=()=>{delete nprofile[nprofil.slice(1)];nprofil='';$('nname').value='';nzeigen();nsichern()};
-const noeffnen=()=>{$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
+const noeffnen=()=>{$('zwo').textContent=NG.ziel||'';$('zmeld').textContent='';$('nd').hidden=false;$('nd').scrollTop=0;nzeigen()};
 $('nfertig').onclick=()=>{nsichern();$('nd').hidden=true;NHIER.fertig()};
 /*NDJS-ENDE*/
 let dopt=[],dwahl=0,ersetzen=false;
-const NHIER={immer:false,modell:()=>$('titel').textContent.split(' · ')[1]||'',erstes:()=>dopt[dwahl]&&dopt[dwahl].d[0],fertig:()=>dialog()};
+const NHIER={immer:false,modell:()=>$('titel').textContent.split(' · ')[1]||'',erstes:()=>dopt[dwahl]&&dopt[dwahl].d[0],fertig:()=>dialog(),zielneu:async()=>{ZIELTEXT='im Ordner „'+NG.ziel+'“';$('dzo').textContent=NG.ziel;while(liest)await new Promise(f=>setTimeout(f,100));await einlesen();if(!$('dlg').hidden)dialog()}};
+$('dzw').onclick=()=>nziel(t=>{$('dzm').textContent=t},$('dzw'));
 $('dna').onclick=()=>{$('dlg').hidden=true;noeffnen()};
 function dialog(){dopt=umfang();if(!dopt.length)return;dwahl=Math.min(dwahl,dopt.length-1);const q=$('dq');q.textContent='';
  dopt.forEach((o,i)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='dq';r.checked=i===dwahl;r.onchange=()=>{dwahl=i;dialog()};
@@ -1766,7 +1786,7 @@ function rasterTaste(e){const t=e.key.toLowerCase(),a=document.activeElement;if(
  if(/^arrow/.test(t)){e.preventDefault();if(a&&a!==document.body)a.blur();const l=[...document.querySelectorAll('.k')];if(!l.length)return true;
   if(!k||!rahmenAn){const oben=document.querySelector('header').offsetHeight,sieht=q=>{const r=q.getBoundingClientRect();return r.bottom>oben+30&&r.top<innerHeight-90};if(!k||!sieht(k))k=l.find(sieht)||l[0]}
   else{const n=rasterNachbar(l,k,t);if(!n)return true;k=n}
-  hierR=k.dataset.s;rahmenAn=true;zeigen();rahmenZeigen();return true}
+  hierR=k.dataset.s;anker=k.viele?k.viele.map(g=>g.s):[hierR];rahmenAn=true;zeigen();rahmenZeigen();return true}
  if(!rahmenAn||!k)return false;
  if(t==='enter'||t===' '){if(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))return false;e.preventDefault();if(e.repeat)return true;if(a)a.blur();k.querySelector(t===' '?'.w':'.b').click();return true}
  if(t==='escape'){rahmenAn=false;zeigen();return true}return false}
@@ -1804,7 +1824,7 @@ GALERIE = r"""<!DOCTYPE html>
 __NDHTML__
 <script>
 const $=i=>document.getElementById(i),api=(p,d)=>fetch(p,d?{method:'POST',headers:{'X-Kamerabilder':'1'},body:JSON.stringify(d)}:{cache:'no-store'}).then(r=>r.json());
-const NHIER={immer:true,modell:()=>'',erstes:()=>null,fertig:()=>{}};
+const NHIER={immer:true,modell:()=>'',erstes:()=>null,fertig:()=>{},zielneu:async l=>{if(l.eigen!==OMD_EIGEN||l.eigen){await nsichern();location.reload()}else OMD_ZIEL=l.ziel}};
 __NDJS__
 </script>
 <script>
@@ -2247,9 +2267,9 @@ function malen(anzahl = 0) {
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
-    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => umschalten([g]);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.title = 'Markieren (Leertaste). Mit gedrückter Umschalttaste ⇧: alle bis hierher'; w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
-    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => tonneUm(g); u.append(k); }
+    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => tonneUm(g); u.append(k); }
     if (viele) {
       e.classList.add('stapel'); e.viele = viele; o.setAttribute('aria-label', 'Serie mit ' + viele.length + ' Bildern ansehen'); o.onclick = () => serieAuf(g.serie); w.setAttribute('aria-label', 'Ganze Serie markieren'); w.onclick = () => umschalten(viele);
       const k = u.querySelector('.korb'); if (k) k.remove(); e.append(o, w, u); gr.append(e); blick.observe(o); return;
@@ -2580,7 +2600,7 @@ function rasterTaste(e) {   // true = erledigt
       const oben = h.querySelector('.kopf').offsetHeight, sieht = q => { const r = q.getBoundingClientRect(); return r.bottom > oben + 30 && r.top < innerHeight - 90; };
       if (!k || !sieht(k)) k = l.find(sieht) || l[0];
     } else { let n = rasterNachbar(l, k, t); if (!n && (t === 'arrowright' || t === 'arrowdown') && gezeichnet < liste.length) { weiter(gezeichnet + STUFE); l = alle(); n = rasterNachbar(l, k, t); } if (!n) return true; k = n; }
-    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
+    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); anker = k.viele ? k.viele.map(g => g.s) : [hierR.s]; rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
   }
   if (LOKAL && (t === 'delete' || t === 'backspace') && !e.repeat) { e.preventDefault(); loeschFragen(); return true; }
   if (!rahmenAn || !k) return false;
@@ -2613,7 +2633,7 @@ function matrixMalen() {
     const e = document.createElement('div'), o = document.createElement('button'), u = document.createElement('div'), n = document.createElement('span'), s = document.createElement('span'), w = document.createElement('button'), b = document.createElement('b');
     e.className = 'sb'; e.g = g; o.className = 'so'; o.setAttribute('aria-label', 'Bild ' + (i + 1) + ', ' + g.name + ', groß ansehen'); o.onclick = () => { hierS = g; auf(liste.indexOf(g)); };
     u.className = 'su'; b.textContent = i + 1; n.className = 'sn'; n.textContent = g.name; s.className = 'ss'; w.className = 'sh'; w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => { hierS = g; umschalten([g]); };
-    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
+    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
     if (g.klein || g.mini) { const q = new Image(); q.alt = ''; q.onload = () => { const v = q.naturalWidth / q.naturalHeight; if (!i && Math.abs(v - sbild) > .1) { sbild = v; matrixLegen(); } }; q.src = g.klein || g.mini; o.append(q); }
     e.append(o, u); sblick.observe(e); return e;
   }));
@@ -2631,7 +2651,13 @@ function matrixZeigen() {
   const r = rest(); $('srest').textContent = !r.length && t ? 'Löschmarken entfernen' : 'Rest zum Löschen'; $('sweg').textContent = t ? t + ' löschen …' : 'Löschen …'; $('sweg').style.opacity = t ? 1 : .45;
 }
 const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.sterne);
-$('srest').title = 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren';
+hilfen({'#gheim': 'Zurück zur Übersicht von omdphoto', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
+  '#gart [data-v=jpg]': 'Nur JPEG-Bilder zeigen', '#gart [data-v=raw]': 'Nur RAW-Bilder zeigen', '#gart [data-v=alles]': 'JPEG, RAW und Filme zeigen', '#gsort': 'Reihenfolge der Bilder', '#gfilter': 'Welche Bilder gezeigt werden: alle, markierte, zum Löschen markierte oder mit Sternen',
+  '#galle': 'Alle gezeigten Bilder markieren oder die Markierung aufheben', '#gstern': 'Den markierten Bildern Sterne geben (einzelnes Bild: Tasten 1 bis 5)', '#gfoto': 'Markierte Bilder in die Fotos-App übernehmen', '#gfdl': 'Bilder an FotoDownload übergeben: umbenennen, einsortieren, kopieren',
+  '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': 'An andere Programme oder Geräte weitergeben',
+  '#svor': 'Vorige Serie (Taste Bild auf)', '#snach': 'Nächste Serie (Taste Bild ab)', '#srest': 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren',
+  '#vzu': 'Großes Bild schließen (Enter oder Esc)', '#vd,#vd2': 'Zum Löschen markieren, gelöscht wird noch nichts (Taste D)', '#vw,#vw2': 'Bild markieren oder Markierung aufheben (Leertaste)', '#vz': 'Voriges Bild (Taste ←)', '#vm': 'Nächstes Bild (Taste →)',
+  '#vaus': 'Vollbild beenden (Taste F)', '#vgross': 'Vollbild: nur das Bild und eine dünne Leiste (Taste F)', '#ve': 'Aufnahmedaten ein- und ausblenden (Taste I)', '#vart button': 'JPEG oder RAW zeigen (Taste R)', '#vsterne': 'Sterne geben (Tasten 1 bis 5, 0 entfernt sie)'});
 $('srest').onclick = () => {
   const r = rest(), t = liste.filter(g => tonne.has(g.s));
   if (!r.length) { if (t.length) markieren(t, ''); return; }
@@ -2670,6 +2696,17 @@ function serieTaste(e) {
   if (LOKAL && (t === 'delete' || t === 'backspace')) { e.preventDefault(); loeschFragen(); return; }
   if (t === 'b') { bearbeiten(hierS, x => { meldung = x; zeigen(); }); return; }
   if (sterneAn() && /^[0-5]$/.test(e.key)) { meldung = ''; bewerten([hierS], +e.key); }
+}
+// Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher markieren
+let anker = [];
+for (const [i, was] of [['gin', '.b'], ['sm', '.sb']]) {
+  $(i).addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); });
+  $(i).addEventListener('click', e => {
+    const k = e.target.closest(was); if (!k) return; const m = k.viele ? k.viele.map(g => g.s) : [k.g ? k.g.s : k.dataset.s]; if (!e.shiftKey) { anker = m; return; }
+    e.preventDefault(); e.stopPropagation(); const l = liste.map(g => g.s); if (!anker.some(s => l.includes(s))) anker = m;
+    const b = new Set(bereichVon(l, anker, m)), neu = liste.filter(g => b.has(g.s) && !tonne.has(g.s) && !wahl.has(g.s)), weg = liste.filter(g => b.has(g.s) && tonne.has(g.s)).length; if (k.g) hierS = k.g;
+    if (neu.length) { markieren(neu, 'm'); vorsorgen(neu); } if (weg) { meldung = zahl(weg, 'Bild bleibt', 'Bilder bleiben') + ' zum Löschen markiert.'; } zeigen();
+  }, true);
 }
 const andere = d => { const f = serienFolge(), s = f[f.indexOf(reihe) + d]; if (s) serieAuf(s, s.l[0], 'raster'); };
 $('svor').onclick = () => andere(-1); $('snach').onclick = () => andere(1); $('szu').onclick = serieZu;
@@ -3158,6 +3195,7 @@ def aktualisieren(version, weiter):
 
 # Hinweis auf eine neue Version: Knopf in der Kopfzeile, nie ueber einem Bild. Ohne Internet passiert nichts.
 NEUHEIT = """<script>(async()=>{
+const kopf=document.querySelector('header h1'),vz=document.createElement('small');if(kopf&&location.pathname!=='/'){vz.textContent='Version __V__';vz.title='Version des Programms';vz.style.cssText='color:var(--ls);font-size:12px;white-space:nowrap';kopf.after(vz);const st=document.createElement('style');st.textContent='@media(max-width:900px){header h1+small{display:none}}';document.head.append(st)}
 const jetzt='__V__',mac=__M__,z=v=>v.split('.').reduce((a,x)=>a*1000+ +x,0);await new Promise(f=>setTimeout(f,1500));
 let v='';for(;;){
  try{v=(await(await fetch('__Q__/version.txt?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})).text()).trim()}catch(e){v=''}
@@ -3706,6 +3744,7 @@ $('kamera').onclick=()=>{location.href='/kamera'};
 const T={neu:['Verzeichnis auswählen','Es öffnet sich die Dateien-Auswahl. Zum Ordner gehen und „Öffnen“ antippen.'],letzter:['Verzeichnis wird geöffnet …','Bei Netzlaufwerken kann das einen Moment dauern.'],eigene:['Verzeichnis wird geöffnet …',''],ziel:['Zielordner auswählen','Es öffnet sich ein Auswahlfenster. Es kann hinter dem Browser liegen.']};
 $('zo').textContent=E.ziel;const bn=t=>{$('bn').textContent=t||'noch keines ausgewählt'};bn(E.bearbeiten);
 $('bw').onclick=async()=>{$('bw').disabled=true;try{bn((await ruf('/api/bearbeiten',{waehlen:true})).name)}catch(e){weg()}$('bw').disabled=false};
+for(const [i,t] of Object.entries({kamera:'Bilder auf der Kamera über WLAN ansehen und laden',neu:'Ein Verzeichnis auswählen und ansehen',letzter:'Das zuletzt gezeigte Verzeichnis wieder öffnen',eigene:'Die von der Kamera geladenen Bilder ansehen',ende:'omdphoto beenden',einst:'Zielordner, Bearbeitungsprogramm, Sterne und Aufnahmedaten einstellen'}))if($(i))$(i).title=t;
 for(const a in T)$(a).onclick=async()=>{$('dlg').close();$('meld').textContent='';[$('wt').textContent,$('wp').textContent]=T[a];$('wzu').hidden=true;$('warte').hidden=false;wartet=Date.now();try{await ruf('/api/waehlen',{art:a})}catch(e){weg();return}schau(a)};
 if(E.gleich){[$('wt').textContent,$('wp').textContent]=T[E.gleich];$('warte').hidden=false;wartet=Date.now();setTimeout(()=>schau(E.gleich))}
 async function schau(a){
@@ -3725,7 +3764,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 def kamera_seite():
     wo = "im Ordner „%s“" % ziel_kurz() if MAC else "Ordner „Kamerabilder“ in der Dateien-App"
     return geraetetext(SEITE.replace("__EXIF__", EXIF)).replace("__ZIEL__", json.dumps(wo).replace("<", "\\u003c"), 1).replace(
-        "__NAMEN__", json.dumps(namen_lesen()).replace("<", "\\u003c"), 1)
+        "__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz())).replace("<", "\\u003c"), 1)
 
 
 def uebersicht_seite():
@@ -3751,7 +3790,7 @@ def galerie_seite():
     seite = geraetetext(GALERIE.replace("__EXIFJS__", exif, 1).replace("__NDCSS__", teil("/*NDCSS-" + "ANFANG*/", "/*NDCSS-" + "ENDE*/"), 1)
                         .replace("__NDHTML__", teil("<!--ND-" + "ANFANG-->", "<!--ND-" + "ENDE-->"), 1)
                         .replace("__NDJS__", teil("/*NAMEN-" + "ANFANG*/", "/*NAMEN-" + "ENDE*/") + "\n" + teil("/*NDJS-" + "ANFANG*/", "/*NDJS-" + "ENDE*/"), 1))
-    return seite.replace("__NAMEN__", json.dumps(namen_lesen()).replace("<", "\\u003c"), 1).replace("__DATEN__", daten, 1)
+    return seite.replace("__NAMEN__", json.dumps(dict(namen_lesen(), ziel=ziel_kurz())).replace("<", "\\u003c"), 1).replace("__DATEN__", daten, 1)
 
 
 def sterne_merken(daten):
@@ -3875,7 +3914,7 @@ class Seite(BaseHTTPRequestHandler):
             return self.senden(baum_kinder(parse_qs(u.query).get("p", [""])[0]))
         if u.path == "/api/lage":
             kontakt[0] = time.time()
-            return self.senden(lage)
+            return self.senden(dict(lage, ziel=ziel_kurz() if MAC else "Kamerabilder", eigen=bool(ordner["wurzel"]) and im_ziel(ordner["wurzel"])))
         if u.path == "/kamera":
             return self.senden(kamera_seite().encode(), "text/html; charset=utf-8")
         if u.path == "/api/status":

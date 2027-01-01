@@ -105,6 +105,10 @@ function rasterNachbar(l, e, taste) {
   }
   return gut;
 }
+// Kurze Hilfe an Knoepfen: zeigt der Browser, wenn die Maus einen Moment darauf steht
+function hilfen(h) { for (const i in h) for (const e of document.querySelectorAll(i)) e.title = h[i]; }
+// Klick mit Umschalttaste: l = Bilder in der gezeigten Reihenfolge (Kennungen), anker = zuletzt angeklicktes Bild (oder Stapel), bis = jetzt angeklicktes
+function bereichVon(l, anker, bis) { const q = [...anker, ...bis].map(s => l.indexOf(s)).filter(i => i >= 0); return q.length ? l.slice(Math.min(...q), Math.max(...q) + 1) : []; }
 const SERIE_FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
 // Genau anzahl Bilder passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
 function matrixForm(W, H, anzahl, verhaeltnis, leiste) {

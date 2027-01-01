@@ -432,9 +432,9 @@ function malen(anzahl = 0) {
     }
     const e = document.createElement('div'), o = document.createElement('button'), w = document.createElement('button'), u = document.createElement('div');
     e.className = 'b'; e.dataset.s = g.s; o.className = 'o'; o.g = g; g.o = o; o.setAttribute('aria-label', g.name + ' groß ansehen'); o.onclick = () => auf(i);
-    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => umschalten([g]);
+    w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.title = 'Markieren (Leertaste). Mit gedrückter Umschalttaste ⇧: alle bis hierher'; w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
-    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => tonneUm(g); u.append(k); }
+    if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => tonneUm(g); u.append(k); }
     if (viele) {
       e.classList.add('stapel'); e.viele = viele; o.setAttribute('aria-label', 'Serie mit ' + viele.length + ' Bildern ansehen'); o.onclick = () => serieAuf(g.serie); w.setAttribute('aria-label', 'Ganze Serie markieren'); w.onclick = () => umschalten(viele);
       const k = u.querySelector('.korb'); if (k) k.remove(); e.append(o, w, u); gr.append(e); blick.observe(o); return;
@@ -765,7 +765,7 @@ function rasterTaste(e) {   // true = erledigt
       const oben = h.querySelector('.kopf').offsetHeight, sieht = q => { const r = q.getBoundingClientRect(); return r.bottom > oben + 30 && r.top < innerHeight - 90; };
       if (!k || !sieht(k)) k = l.find(sieht) || l[0];
     } else { let n = rasterNachbar(l, k, t); if (!n && (t === 'arrowright' || t === 'arrowdown') && gezeichnet < liste.length) { weiter(gezeichnet + STUFE); l = alle(); n = rasterNachbar(l, k, t); } if (!n) return true; k = n; }
-    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
+    hierR = k.viele ? k.viele[0] : gruppen.find(g => g.s === k.dataset.s); anker = k.viele ? k.viele.map(g => g.s) : [hierR.s]; rahmenAn = true; if (meldung) meldung = ''; zeigen(); k.scrollIntoView({block: 'nearest'}); return true;
   }
   if (LOKAL && (t === 'delete' || t === 'backspace') && !e.repeat) { e.preventDefault(); loeschFragen(); return true; }
   if (!rahmenAn || !k) return false;
@@ -798,7 +798,7 @@ function matrixMalen() {
     const e = document.createElement('div'), o = document.createElement('button'), u = document.createElement('div'), n = document.createElement('span'), s = document.createElement('span'), w = document.createElement('button'), b = document.createElement('b');
     e.className = 'sb'; e.g = g; o.className = 'so'; o.setAttribute('aria-label', 'Bild ' + (i + 1) + ', ' + g.name + ', groß ansehen'); o.onclick = () => { hierS = g; auf(liste.indexOf(g)); };
     u.className = 'su'; b.textContent = i + 1; n.className = 'sn'; n.textContent = g.name; s.className = 'ss'; w.className = 'sh'; w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => { hierS = g; umschalten([g]); };
-    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
+    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.title = 'Zum Löschen markieren (Taste D)'; k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
     if (g.klein || g.mini) { const q = new Image(); q.alt = ''; q.onload = () => { const v = q.naturalWidth / q.naturalHeight; if (!i && Math.abs(v - sbild) > .1) { sbild = v; matrixLegen(); } }; q.src = g.klein || g.mini; o.append(q); }
     e.append(o, u); sblick.observe(e); return e;
   }));
@@ -816,7 +816,13 @@ function matrixZeigen() {
   const r = rest(); $('srest').textContent = !r.length && t ? 'Löschmarken entfernen' : 'Rest zum Löschen'; $('sweg').textContent = t ? t + ' löschen …' : 'Löschen …'; $('sweg').style.opacity = t ? 1 : .45;
 }
 const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.sterne);
-$('srest').title = 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren';
+hilfen({'#gheim': 'Zurück zur Übersicht von omdphoto', '#gwechsel': 'Ein anderes Verzeichnis auswählen', '#mehrl': 'Bilder aus einem weiteren Ordner dazunehmen', '#geinst': 'Einstellungen', '#gzurueck': 'Verzeichnis schließen',
+  '#gart [data-v=jpg]': 'Nur JPEG-Bilder zeigen', '#gart [data-v=raw]': 'Nur RAW-Bilder zeigen', '#gart [data-v=alles]': 'JPEG, RAW und Filme zeigen', '#gsort': 'Reihenfolge der Bilder', '#gfilter': 'Welche Bilder gezeigt werden: alle, markierte, zum Löschen markierte oder mit Sternen',
+  '#galle': 'Alle gezeigten Bilder markieren oder die Markierung aufheben', '#gstern': 'Den markierten Bildern Sterne geben (einzelnes Bild: Tasten 1 bis 5)', '#gfoto': 'Markierte Bilder in die Fotos-App übernehmen', '#gfdl': 'Bilder an FotoDownload übergeben: umbenennen, einsortieren, kopieren',
+  '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': 'An andere Programme oder Geräte weitergeben',
+  '#svor': 'Vorige Serie (Taste Bild auf)', '#snach': 'Nächste Serie (Taste Bild ab)', '#srest': 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren',
+  '#vzu': 'Großes Bild schließen (Enter oder Esc)', '#vd,#vd2': 'Zum Löschen markieren, gelöscht wird noch nichts (Taste D)', '#vw,#vw2': 'Bild markieren oder Markierung aufheben (Leertaste)', '#vz': 'Voriges Bild (Taste ←)', '#vm': 'Nächstes Bild (Taste →)',
+  '#vaus': 'Vollbild beenden (Taste F)', '#vgross': 'Vollbild: nur das Bild und eine dünne Leiste (Taste F)', '#ve': 'Aufnahmedaten ein- und ausblenden (Taste I)', '#vart button': 'JPEG oder RAW zeigen (Taste R)', '#vsterne': 'Sterne geben (Tasten 1 bis 5, 0 entfernt sie)'});
 $('srest').onclick = () => {
   const r = rest(), t = liste.filter(g => tonne.has(g.s));
   if (!r.length) { if (t.length) markieren(t, ''); return; }
@@ -855,6 +861,17 @@ function serieTaste(e) {
   if (LOKAL && (t === 'delete' || t === 'backspace')) { e.preventDefault(); loeschFragen(); return; }
   if (t === 'b') { bearbeiten(hierS, x => { meldung = x; zeigen(); }); return; }
   if (sterneAn() && /^[0-5]$/.test(e.key)) { meldung = ''; bewerten([hierS], +e.key); }
+}
+// Umschalttaste + Klick: alle Bilder vom zuletzt angeklickten bis hierher markieren
+let anker = [];
+for (const [i, was] of [['gin', '.b'], ['sm', '.sb']]) {
+  $(i).addEventListener('mousedown', e => { if (e.shiftKey) e.preventDefault(); });
+  $(i).addEventListener('click', e => {
+    const k = e.target.closest(was); if (!k) return; const m = k.viele ? k.viele.map(g => g.s) : [k.g ? k.g.s : k.dataset.s]; if (!e.shiftKey) { anker = m; return; }
+    e.preventDefault(); e.stopPropagation(); const l = liste.map(g => g.s); if (!anker.some(s => l.includes(s))) anker = m;
+    const b = new Set(bereichVon(l, anker, m)), neu = liste.filter(g => b.has(g.s) && !tonne.has(g.s) && !wahl.has(g.s)), weg = liste.filter(g => b.has(g.s) && tonne.has(g.s)).length; if (k.g) hierS = k.g;
+    if (neu.length) { markieren(neu, 'm'); vorsorgen(neu); } if (weg) { meldung = zahl(weg, 'Bild bleibt', 'Bilder bleiben') + ' zum Löschen markiert.'; } zeigen();
+  }, true);
 }
 const andere = d => { const f = serienFolge(), s = f[f.indexOf(reihe) + d]; if (s) serieAuf(s, s.l[0], 'raster'); };
 $('svor').onclick = () => andere(-1); $('snach').onclick = () => andere(1); $('szu').onclick = serieZu;
