@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.23.1"
+VERSION = "0.24.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1336,11 +1336,13 @@ function exifLesen(puffer) {
   const st = a.get(0x4746); if (st && st.typ === 3 && st.o + 2 <= n) { r.sterne = zahl(st); r.sterneOrt = st.o; r.le = le; } r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
   r.wann = wort(x.get(0x9003)) || wort(a.get(0x132)); r.objektiv = wort(x.get(0xA434));
   const mk = x.get(0x927C);
-  if (!r.objektiv && mk) {   // Objektivname in den Herstellerangaben von Olympus / OM System
+  r.sub = wort(x.get(0x9291));
+  if (mk) {   // Herstellerangaben von Olympus / OM System: Objektivname und Serienaufnahme
     const kopf = txt(mk.o, 10), weit = kopf === 'OM SYSTEM' ? 16 : kopf === 'OLYMPUS' ? 12 : 0;
     if (weit && mk.o + weit < n) {
-      const ml = v.getUint16(mk.o + weit - 4) === 0x4949, q = ifd(mk.o + weit, mk.o, ml).get(0x2010);
-      if (q) r.objektiv = wort(ifd(q.typ === 7 ? q.o : mk.o + zahl(q), mk.o, ml).get(0x203));
+      const ml = v.getUint16(mk.o + weit - 4) === 0x4949, m = ifd(mk.o + weit, mk.o, ml), q = m.get(0x2010), c = m.get(0x2020), unter = e => ifd(e.typ === 7 ? e.o : mk.o + zahl(e), mk.o, ml);
+      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 4 <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml)]; }   // [0 = Einzelbild, sonst Serie oder Bracketing; Nummer in der Serie]
+      if (q && !r.objektiv) r.objektiv = wort(unter(q).get(0x203));
     }
   }
   return r;
@@ -1719,6 +1721,14 @@ h.innerHTML = `<style>
 #gbaum .n{flex:1;min-width:0;min-height:42px;padding:4px 10px;border-radius:8px;text-align:left;overflow-wrap:anywhere}#gbaum .n small{color:var(--ls);margin-left:6px}#gbaum .n[aria-current]{background:var(--ak);color:#14161a;font-weight:700}#gbaum .n[aria-current] small{color:inherit}#gbaum .hoch{min-height:42px;padding:4px 10px;color:var(--ls)}#gbaum p{margin:4px 10px;color:var(--ls);font-size:14px}
 @media(max-width:619px){#gal.baum #gtrenn{display:none}#gal{--bb:100%}#gal.baum .in{padding-left:14px}}
 @media(hover:hover){#gbaum .n:not([aria-current]):hover{background:var(--fl)}}
+.sicon{display:grid;place-items:center}#gal .sicon{padding:0 11px}.sicon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;display:block}#gal .sicon:disabled{opacity:.35;cursor:default}#gal #szu,#gstap[aria-pressed=true]{background:var(--ak)!important;color:#14161a!important;font-weight:700}#voll:not(.ganz) #vser2{display:none}
+#gal .b.stapel{margin:7px 7px 0 0;box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0 #59636f,6px -6px 0 -1px var(--bg),6px -6px 0 0 #454e59}#gal .b.stapel .u span:first-child{color:var(--tx);font-weight:600}
+#serie{position:fixed;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#serie .sob{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--li)}#sname{flex:1 1 120px;min-width:0;text-align:center;font-size:14px;color:var(--ls);overflow-wrap:anywhere}#sname b{color:var(--tx)}
+#sm{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:6px;align-content:start;-webkit-overflow-scrolling:touch}#sm .sb{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--fl);border-radius:8px;border:2px solid transparent;overflow:hidden}#sm .sb.an{border-color:var(--ak)}#sm .sb.weg{border-color:#ff6b5e}#sm .sb.weg .su{background:#5a231f}#sm .sb.hier{outline:2px solid #fff;outline-offset:1px}
+#sm .so{flex:1;min-height:0;min-width:0;display:block;position:relative;width:100%}#sm .so img,#sm .so canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#sm .su{flex:none;height:36px;display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;font-size:13px;color:var(--ls);white-space:nowrap;overflow:hidden}#sm .su b{color:var(--tx)}#sm .sn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#sm .ss{color:#ffd34d;letter-spacing:-1px;flex:none}
+#sm .su button{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--ls)}#sm .su button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#sm .sb.an .sh{color:var(--ak)}#sm .sb.weg .sk{color:#fff}#sm.eng .sn{display:none}#sm.eng .su{justify-content:space-between;padding-left:5px;gap:0}#sm.eng .su button{width:28px}
+@media (hover:hover) and (pointer:fine){.sicon svg{width:18px;height:18px}#serie .sob{padding:6px 10px}#sname{font-size:12.5px}#sm .su{height:28px;font-size:12px}#sm .su button{width:28px;height:28px}#sm .su button svg{width:15px;height:15px}}
+@media(max-width:619px){#voll.ganz #vser2{display:none}#sname{order:9;flex-basis:100%;font-size:13px}#gal #szahl{flex:1 1 90px;min-width:0}#sname .sd{display:none}#serie .sob{gap:6px;padding:6px}}
 #gal .knr{display:flex;gap:8px}#gal .knr .kn{min-width:44px;display:grid;place-items:center}#voll .nur.korb,#voll .nur.haken{padding:0;width:44px;justify-content:center}
 #frage{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;color:var(--tx)}#frage>div{background:var(--fl);border-radius:18px;padding:20px;width:100%;max-width:440px;max-height:100%;overflow:auto}#frage h2{font-size:20px;margin:0 0 8px}#frage p{margin:0 0 10px;color:var(--ls);white-space:pre-line;overflow-wrap:anywhere}#frage p.warn{color:#ffd34d}
 #frage label{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 12px;border-radius:10px}#frage label:has(:checked){background:var(--li)}#frage label input{width:20px;height:20px;accent-color:var(--ak);flex:none}#frage label small{display:block;color:var(--ls)}
@@ -1736,6 +1746,7 @@ h.innerHTML = `<style>
 }
 </style>
 <div class="kopf"><button class="kn" id="gheim" hidden>‹ Übersicht</button><button class="kn" id="gbk" aria-expanded="false" aria-controls="gbaum" title="Verzeichnisbaum ein- und ausblenden (Taste T)" aria-label="Verzeichnisbaum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v14h6M4 9h6M13 6.5h7v5h-7zM13 15.5h7v5h-7z"/></svg><span class="nb2">Ordner</span></button><h1>Bilder</h1><button class="kn" id="gwechsel" aria-label="Verzeichnis wechseln" hidden><span class="nb2">Verzeichnis wechseln</span><span class="nk">Wechseln</span></button><input type="file" id="mehr" webkitdirectory multiple><label class="kn" for="mehr" id="mehrl">＋ Ordner</label><button class="kn" id="geinst" aria-label="Einstellungen">⚙︎</button><button class="kn" id="gzurueck">Schließen</button>
+<button class="kn sicon" id="gser" disabled aria-label="Serienbildansicht" title="Keine Serienbilder gefunden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gstap" aria-pressed="true" title="Serien in der Übersicht als Stapel zeigen" hidden>Stapel</button>
 <div class="seg" id="gart"><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button><button data-v="alles">Alles</button></div>
 <select id="gsort" aria-label="Sortierung"><option value="datum-ab">Aufnahme: neueste zuerst</option><option value="datum-auf">Aufnahme: älteste zuerst</option><option value="name-auf">Name: aufsteigend</option><option value="name-ab">Name: absteigend</option></select>
 <select id="gfilter" aria-label="Welche Bilder"></select>
@@ -1743,9 +1754,11 @@ h.innerHTML = `<style>
 <nav id="gbaum" aria-label="Verzeichnisse" hidden></nav><div id="gtrenn" role="separator" aria-orientation="vertical" aria-label="Breite des Verzeichnisbaums" tabindex="0" title="Ziehen: Breite ändern. Doppelklick: zurücksetzen."></div><div class="in" id="gin"></div>
 <div class="fuss"><span id="ginfo" role="status"></span><button class="kn" id="gstern" style="background:var(--li);min-height:48px">★ Sterne</button><button class="kn" id="gfoto" style="background:var(--li);min-height:48px" hidden>Fotos-App</button><button class="kn" id="gfdl" style="background:var(--li);min-height:48px" hidden>Mit FotoDownload laden</button><button class="kn" id="gbearb" style="background:var(--li);min-height:48px" hidden>Bearbeiten</button><button class="kn" id="gladen" style="background:var(--li);min-height:48px" hidden>Laden …</button><button class="kn" id="gweg" style="background:var(--li);min-height:48px" hidden>Löschen …</button><button class="haupt" id="gteil">Teilen …</button></div>
 <div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
+<div id="serie" role="region" aria-label="Serienbildansicht" hidden><div class="sob"><button class="kn sicon" id="szu" aria-pressed="true" aria-label="Serienbildansicht beenden" title="Zurück zur normalen Ansicht (Taste S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><select id="szahl" aria-label="Bilder auf dem Bildschirm" title="So viele Bilder passen ohne Scrollen auf den Bildschirm"></select>
+<button class="kn" id="svor" aria-label="Vorige Serie">‹</button><div id="sname" role="status"></div><button class="kn" id="snach" aria-label="Nächste Serie">›</button><button class="kn" id="srest" hidden>Rest zum Löschen</button><button class="kn" id="sweg" hidden>Löschen …</button></div><div id="sm"></div></div>
 <div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
-<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn sicon" id="vser" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', MOV: 'film', MP4: 'film'};
@@ -1756,9 +1769,11 @@ let foto = '', liste = [], sort = 'datum-ab', ab = 0, lauf = 0, stand = '', vera
 try { const w = localStorage.getItem('omdphoto-sort'); if (/^(datum|name)-(auf|ab)$/.test(w)) sort = w; } catch (e) {}
 const sichtbar = () => liste;   // Reihenfolge bleibt stehen, bis neu gemalt wird
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric: true}) || a.s.localeCompare(b.s);
+let reihe = null;   // gezeigte Serie
 let zweig = '';   // nur beim direkten Oeffnen: gewaehlter Ordner aus dem Baum
 const weg0 = g => g.s.slice(g.s.indexOf(':') + 1, g.s.lastIndexOf('/'));
 function ordnen() {
+  if (reihe) { liste = reihe.l.filter(g => g.d.length); return; }   // in der Serienansicht gehoert auch das Blaettern nur zur Serie
   const [was, wie] = sort.split('-'), v = wie === 'ab' ? -1 : 1;
   liste = gruppen.filter(g => dateien(g).length && (!zweig || (weg0(g) + '/').startsWith(zweig + '/')) && (!ab || (g.sterne || 0) >= ab) && (!nur || (nur === 'm' ? wahl : tonne).has(g.s)));
   liste.sort((a, b) => v * (was === 'name' ? nachName(a, b) : (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : a.zeit && b.zeit && a.zeit !== b.zeit ? (a.zeit < b.zeit ? -1 : 1) : nachName(a, b))));
@@ -1780,7 +1795,7 @@ function markieren(l, wie) {   // wie: 'm', 'l' oder '' (keine Markierung)
   if (nur) veraltet = true;
   meldung = ''; zeigen(); markeSenden(l);
 }
-const kurz = t => { $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 1500); };
+const kurz = t => { if (reihe && offen < 0) { meldung = t; zeigen(); setTimeout(() => { if (meldung === t) { meldung = ''; zeigen(); } }, 3000); return; } $('vt').textContent = t; setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 1500); };
 function tonneUm(g) {
   if (!LOKAL) { kurz('Löschen geht nur, wenn das Verzeichnis mit ' + (/Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1) ? 'der Mac-App' : 'a-Shell') + ' geöffnet ist.'); return; }
   markieren([g], tonne.has(g.s) ? '' : 'l');
@@ -1831,6 +1846,7 @@ const kopf = g => g.gelesen || (g.gelesen = (async () => {
   const x = haupt(g); if (!x) { g.sterne = gemerkt(g) || 0; return {}; }
   const b = await lesen(x.f), r = exifLesen(b.buffer), w = (r.wann || '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/);
   if (w && +w[1]) { g.zeit = w[1] + '-' + w[2] + '-' + w[3] + ' ' + w[4]; g.tag = g.zeit.slice(0, 10); }
+  g.ms = w ? Date.parse(w[1] + '-' + w[2] + '-' + w[3] + 'T' + w[4]) + (r.sub ? Math.round(1000 * ('0.' + r.sub.replace(/\D/g, ''))) : 0) : 0; g.fein = !!r.sub; g.reihe = r.reihe; g.kam = r.kamera;   // fuer die Serienerkennung
   g.eigen = sterneAus(b, r); const m = gemerkt(g); if (g.sterne === undefined) g.sterne = m === null ? g.eigen : m;
   if (!g.mini) {
     const v = r.mini ? b.slice(r.mini[0], r.mini[0] + r.mini[1]) : x.art === 'raw' ? jpegIn(b) : null;
@@ -1889,10 +1905,10 @@ function sternzeile(z, tun) { for (let i = 1; i <= 5; i++) { const b = document.
 async function alleLesen() {
   const n = ++lauf, l = [...new Set([...liste, ...gruppen])].filter(g => !g.fertig); let i = 0, da = 0; if (!l.length) return;
   const t0 = Date.now(), arbeit = async () => { while (i < l.length && n === lauf && !h.hidden) { const g = l[i++]; try { await kopf(g); } catch (e) {} g.fertig = true; da++;
-    const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); } };
+    const s = (Date.now() - t0) / 1000, rest = s / da * (l.length - da); stand = [da, l.length, s > 3 && rest > 5 ? ', noch etwa ' + (rest > 90 ? Math.round(rest / 60) + ' Minuten' : Math.ceil(rest / 5) * 5 + ' Sekunden') : '']; balken(); serienSpaeter(); } };
   stand = [0, l.length, '']; balken(); await Promise.all([arbeit(), arbeit(), arbeit(), arbeit()]);
-  if (n !== lauf || h.hidden) return; stand = ''; balken();
-  if (offen >= 0) veraltet = true; else if (sort.startsWith('datum') || ab) neuOrdnen();
+  if (n !== lauf || h.hidden) return; stand = ''; balken(); serienFinden();
+  if (offen >= 0 || reihe) veraltet = true; else if (sort.startsWith('datum') || ab || serien.length) neuOrdnen();
 }
 // Fortschritt: erst Aufnahmedaten aller Bilder, sonst die sichtbaren Vorschaubilder
 let balkenBild = 0, kommt = false, nummer = 0;
@@ -1935,14 +1951,14 @@ function einlesen(neue, dazu, still) {
   if (dazu) { gruppen.push(...m.values()); if (!still) meldung = m.size ? m.size.toLocaleString('de-DE') + (m.size === 1 ? ' Bild' : ' Bilder') + ' dazugekommen.' : 'In diesem Ordner sind keine weiteren Bilder.'; }
   else {
     for (const g of gruppen) { if (g.klein) URL.revokeObjectURL(g.klein); if (g.mini) URL.revokeObjectURL(g.mini); }
-    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; zweig = ''; $('gfilter').value = '0'; $('gsort').value = sort;
+    blickfeld.clear(); zeiten = []; gruppen = [...m.values()]; wahl.clear(); tonne.clear(); meldung = ''; ab = 0; nur = ''; zweig = ''; reihe = null; serien = []; $('serie').hidden = true; serienKnopf(); $('gfilter').value = '0'; $('gsort').value = sort;
   }
   stand = ''; lauf++;
   for (const g of m.values()) { const n = gemerkt(g); if (n !== null) g.sterne = n; if (LOKAL) markeHolen(g); }
   if (!vorher || !dazu) art = gruppen.some(g => g.d.some(x => x.art === 'jpg')) ? 'jpg' : 'alles';
   h.hidden = false; document.body.style.overflow = 'hidden';
-  if (offen >= 0) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
-  if (LOKAL || sort.startsWith('datum') || ab) alleLesen(); balken();
+  if (offen >= 0 || reihe) veraltet = true; else if (dazu) neuOrdnen(); else { h.scrollTop = 0; malen(); }
+  alleLesen(); balken();   // auch fuer die Serienerkennung
   if (!LOKAL) { $('gbk').hidden = !baumOben().length; if (!$('gbk').hidden && baumAn()) baumZeigen(true); else baumZeigen(false, true); }
 }
 
@@ -2007,7 +2023,7 @@ async function zeigeKlein(g) {
 async function schaerfen() {
   if (schaerft) return; schaerft = true;
   try { for (;;) {
-    const g = [...blickfeld].find(q => !q.klein && !q.ohneBild && !(q.mini && langsam())); if (!g || h.hidden || offen >= 0) break;
+    const g = [...blickfeld].find(q => !q.klein && !q.ohneBild && !(q.mini && langsam())); if (!g || h.hidden || offen >= 0 || reihe) break;
     const t = Date.now(); let u = null; try { u = await rechneKlein(g); } catch (e) {}
     zeiten.push(Date.now() - t); if (!u) g.ohneBild = true; if (blickfeld.has(g) && (u || !g.mini)) setzeBild(g, u);
   } } finally { schaerft = false; }
@@ -2031,16 +2047,20 @@ const marke = g => { if (g.stern) g.stern.textContent = '★'.repeat(g.sterne ||
 // Grosse Ordner stueckweise zeichnen: weitere Kacheln kommen beim Blaettern dazu
 const KORB = $('vd').innerHTML, STUFE = 300; let blick, wache, gezeichnet = 0, weiter = () => {};
 function malen(anzahl = 0) {
+  if (reihe) { matrixMalen(); return; }
   ordnen(); const nurName = sort.startsWith('name');
   for (const b of $('gart').children) b.setAttribute('aria-pressed', b.dataset.v === art);
   if (blick) blick.disconnect(); if (wache) wache.disconnect();
-  blickfeld.clear(); for (const g of gruppen) g.o = null;
+  blickfeld.clear(); for (const g of gruppen) g.o = g.stern = null;
+  const stapel = new Map();   // Serie -> ihre Bilder in dieser Ansicht; gefilterte Ansichten zeigen jedes Bild einzeln
+  if (stapelAn && !nur && !ab) { for (const g of liste) if (g.serie) { const l = stapel.get(g.serie); if (l) l.push(g); else stapel.set(g.serie, [g]); } }
   blick = new IntersectionObserver(es => { for (const e of es) { const g = e.target.g; if (e.isIntersecting) { blickfeld.add(g); if (!e.target.fertig) zeigeKlein(g); else schaerfen(); } else blickfeld.delete(g); } balken(); }, {root: h, rootMargin: '200px'});
   const r = $('gin'), v = sichtbar(); r.replaceChildren();
   if (!v.length) { const p = document.createElement('p'); p.style.marginTop = '20px';
     p.textContent = gruppen.length ? (nur ? (nur === 'm' ? 'Keine markierten Bilder.' : 'Keine Bilder zum Löschen markiert.') + (art === 'alles' ? '' : ' Oben auf „Alles“ umschalten, um auch andere Dateiarten zu sehen.') : ab ? (stand ? 'Sterne werden gelesen …' : 'Keine Bilder mit so vielen Sternen.') : 'Keine passenden Bilder. Oben auf „Alles“ umschalten.') : 'In diesem Verzeichnis sind keine passenden Bilder (JPEG, ORF, ORI, MOV, MP4).'; r.append(p); }
   let tag = null, gr; const ende = document.createElement('div'); ende.style.height = '1px'; gezeichnet = 0;
   const kachel = (g, i) => {
+    const st = stapel.get(g.serie), viele = st && st.length > 1 ? st : null; if (viele && viele[0] !== g) return;
     if (nurName) { if (!gr) { gr = document.createElement('div'); gr.className = 'gr'; gr.style.marginTop = '14px'; r.append(gr); } }
     else if (g.tag !== tag) {
       tag = g.tag; const t = tag, k = document.createElement('div'), x = document.createElement('h2'), b = document.createElement('button');
@@ -2053,6 +2073,10 @@ function malen(anzahl = 0) {
     w.className = 'w'; w.innerHTML = '<i>✓</i>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => umschalten([g]);
     u.className = 'u'; const n = document.createElement('span'), a = document.createElement('span'); n.textContent = g.name; a.textContent = g.d.map(q => q.ext).sort().join(' '); u.append(n, a);
     if (LOKAL) { const k = document.createElement('button'); k.className = 'korb'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => tonneUm(g); u.append(k); }
+    if (viele) {
+      e.classList.add('stapel'); e.viele = viele; o.setAttribute('aria-label', 'Serie mit ' + viele.length + ' Bildern ansehen'); o.onclick = () => serieAuf(g.serie); w.setAttribute('aria-label', 'Ganze Serie markieren'); w.onclick = () => umschalten(viele);
+      const k = u.querySelector('.korb'); if (k) k.remove(); e.append(o, w, u); gr.append(e); blick.observe(o); return;
+    }
     g.stern = document.createElement('div'); g.stern.className = 'st'; marke(g);
     e.append(o, w, g.stern, u); gr.append(e); blick.observe(o);
   };
@@ -2066,7 +2090,12 @@ function malen(anzahl = 0) {
 function umschalten(l) { if (l.length > 1) l = l.filter(g => !tonne.has(g.s)); if (!l.length) return; const an = l.every(g => wahl.has(g.s)); markieren(l, an ? '' : 'm'); if (!an) vorsorgen(l); }
 const gewaehlt = () => sichtbar().filter(g => wahl.has(g.s));
 function zeigen() {
-  for (const e of $('gin').querySelectorAll('.b')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.classList.toggle('weg', tonne.has(e.dataset.s)); e.querySelector('.w').setAttribute('aria-pressed', an); }
+  for (const e of $('gin').querySelectorAll('.stapel')) {
+    const m = e.viele.filter(g => wahl.has(g.s)).length, t = e.viele.filter(g => tonne.has(g.s)).length, x = e.querySelectorAll('.u span'), alle = e.viele.length;
+    x[0].textContent = 'Serie · ' + alle + ' Bilder'; x[1].textContent = [m && m + ' markiert', t && t + ' zum Löschen'].filter(Boolean).join(' · ') || e.viele[0].name + ' …'; e.classList.toggle('an', m === alle); e.classList.toggle('weg', t === alle); e.querySelector('.w').setAttribute('aria-pressed', m === alle);
+  }
+  if (reihe) matrixZeigen();
+  for (const e of $('gin').querySelectorAll('.b:not(.stapel)')) { const an = wahl.has(e.dataset.s); e.classList.toggle('an', an); e.classList.toggle('weg', tonne.has(e.dataset.s)); e.querySelector('.w').setAttribute('aria-pressed', an); }
   const v = sichtbar(), w = gewaehlt(), d = w.flatMap(dateien);
   const frei = v.filter(g => !tonne.has(g.s)).length;
   $('galle').textContent = frei && w.length === frei ? 'Markierung aufheben' : 'Alle markieren'; $('galle').disabled = !frei;
@@ -2079,7 +2108,7 @@ function zeigen() {
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
   $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
-  const g = v[offen]; if (g) { $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
+  const g = v[offen]; if (g) { for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie; $(i).title = g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -2233,7 +2262,7 @@ for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.
 // Hat iPadOS es trotzdem beendet: beim naechsten Loslassen (braucht eine Beruehrung) wieder einschalten
 G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
-function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); offen = -1; finger.clear(); if (veraltet) neuOrdnen(); else schaerfen(); }
+function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else if (veraltet) neuOrdnen(); else schaerfen(); }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([sichtbar()[offen]]); $('vd').onclick = $('vd2').onclick = () => tonneUm(sichtbar()[offen]);
 $('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
@@ -2322,6 +2351,142 @@ $('gbk').onclick = () => baumZeigen($('gbaum').hidden);
 new ResizeObserver(() => { h.style.setProperty('--bo', h.querySelector('.kopf').offsetHeight + 'px'); h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px'); }).observe(h.querySelector('.kopf'));
 new ResizeObserver(() => h.style.setProperty('--bu', h.querySelector('.fuss').offsetHeight + 'px')).observe(h.querySelector('.fuss'));
 
+// ---- Serienbilder ----
+const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
+// Olympus / OM System schreiben Serienmodus und Nummer in jedes Bild. Andere Kameras: mindestens 3 Bilder mit hoechstens 0,5 s Abstand.
+let serien = [], serieUhr = 0, hierS = null, herkunft = '', spalten = 1, sblick = null, sbild = 1.33; var stapelAn = true;
+try { stapelAn = localStorage.getItem('omdphoto-stapel') !== '0'; } catch (e) {}
+function serienSpaeter() { if (!serieUhr) serieUhr = setTimeout(() => { serieUhr = 0; if (!h.hidden) serienFinden(); }, 1500); }
+// Liegen laut Dateinummer mehr Aufnahmen zwischen zwei Bildern als laut Seriennummer, sind es Reste zweier Serien
+const nummern = g => g.name.match(/(?:^|[_\- ])([A-Z_][A-Z0-9]{3})(\d{4})$/i);
+function dazwischen(a, b) { const x = nummern(a), y = nummern(b); return !!x && !!y && x[1] === y[1] && y[2] - x[2] > b.reihe[1] - a.reihe[1]; }
+function serienFinden() {
+  const ordnung = new Intl.Collator('de', {numeric: true}), l = gruppen.filter(g => g.ms && g.d.length).map(g => [weg0(g), Math.floor(g.ms / 1000), g]);
+  l.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1] || ordnung.compare(a[2].name, b[2].name));
+  for (const g of gruppen) g.serie = null; serien = []; let s = [];
+  const fertig = () => { if (s.length >= (s[0] && s[0].reihe ? 2 : 3)) { const r = {l: s, reihe: s[0].reihe ? s[0].reihe[0] > 1 : false}; for (const g of s) g.serie = r; serien.push(r); } s = []; };
+  for (let i = 0; i < l.length; i++) {
+    const b = l[i][2], a = s[s.length - 1]; let dazu = false;
+    if (a && l[i - 1][0] === l[i][0] && a.kam === b.kam) {
+      if (a.reihe && b.reihe) dazu = a.reihe[0] === b.reihe[0] && b.reihe[1] > a.reihe[1] && b.ms - a.ms <= 10000 && !dazwischen(a, b);   // faengt die Nummer neu an, ist es die naechste Serie
+      else if (!a.reihe && !b.reihe) dazu = a.fein && b.fein && Math.abs(b.ms - a.ms) <= 500;
+    }
+    if (!dazu) fertig();
+    if (!b.reihe || (b.reihe[0] > 0 && b.reihe[1] > 0)) s.push(b);
+  }
+  fertig();
+  if (reihe) { const g = reihe.l.find(q => q.d.length && q.serie); if (g) reihe = g.serie; }
+  serienKnopf(); if (offen >= 0 || reihe) zeigen();
+}
+function serienKnopf() {
+  const n = serien.length; $('gser').disabled = !n; $('gser').title = n ? 'Serienbildansicht (Taste S): ' + zahl(n, 'Serie', 'Serien') + ' gefunden' : 'Keine Serienbilder gefunden';
+  $('gstap').hidden = !n; $('gstap').setAttribute('aria-pressed', stapelAn);
+}
+const normalListe = () => { const r = reihe, l = liste; reihe = null; ordnen(); const n = liste; reihe = r; liste = l; return n; };
+const serienFolge = () => [...new Set(normalListe().map(g => g.serie).filter(Boolean))];
+function serieAuf(s, g, her = 'raster') {
+  if (!s) return; reihe = s; hierS = g || s.l[0]; herkunft = her; meldung = ''; sbild = 1.33;
+  if (offen >= 0) { zu(); return; }   // zu() zeichnet dann die Matrix
+  matrixMalen();
+}
+function serieZu() {
+  const g = hierS, s = reihe, her = herkunft; reihe = null; $('serie').hidden = true; $('sm').replaceChildren(); if (sblick) sblick.disconnect(); meldung = ''; neuOrdnen();
+  const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
+  const e = [...$('gin').querySelectorAll('.b')].find(q => q.viele ? q.viele[0].serie === s : q.dataset.s === (g && g.s)); if (e) e.scrollIntoView({block: 'nearest'});
+}
+const FELD = {4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 15: [5, 3], 16: [4, 4]};
+$('szahl').append(...Object.keys(FELD).map(n => new Option(n + ' Bilder', n))); $('szahl').value = '9';
+try { const n = localStorage.getItem('omdphoto-serie-zahl'); if (FELD[n]) $('szahl').value = n; } catch (e) {}
+// Genau so viele Bilder wie gewaehlt passen ohne Scrollen; quer oder hoch, je nachdem, wobei die Bilder groesser werden
+function matrixLegen() {
+  const m = $('sm'), W = m.clientWidth - 12, H = m.clientHeight - 12; if (!reihe || W < 50 || H < 50) return;
+  const [a, b] = FELD[$('szahl').value], u = matchMedia('(hover:hover) and (pointer:fine)').matches ? 32 : 40; let gut = null;
+  for (const [s, z] of [[a, b], [b, a]]) { const w = (W - 6 * (s - 1)) / s, y = (H - 6 * (z - 1)) / z, g = Math.min((w - 4) / sbild, y - u); if (!gut || g > gut[0]) gut = [g, s, y, w]; }
+  spalten = gut[1]; m.style.gridTemplateColumns = 'repeat(' + spalten + ',minmax(0,1fr))'; m.style.gridAutoRows = Math.floor(gut[2]) + 'px'; m.classList.toggle('eng', gut[3] < 170);
+}
+new ResizeObserver(() => { matrixLegen(); for (const e of $('sm').children) e.scharf = false; matrixSchaerfen(); }).observe($('sm'));
+function matrixMalen() {
+  ordnen(); if (liste.length < 2) { herkunft = 'raster'; serieZu(); return; }
+  if (!liste.includes(hierS)) hierS = liste[Math.min(liste.length - 1, Math.max(0, reihe.l.indexOf(hierS)))];
+  const m = $('sm'), y = m.scrollTop, alt = m.reihe === liste[0]; $('serie').hidden = false; $('srest').hidden = $('sweg').hidden = !LOKAL;
+  if (sblick) sblick.disconnect(); sblick = new IntersectionObserver(es => { for (const e of es) { e.target.nah = e.isIntersecting; if (!e.isIntersecting && e.target.scharf) { const g = e.target.g, i = new Image(); i.alt = ''; i.src = g.klein || g.mini || ''; e.target.scharf = false; if (i.src) e.target.firstChild.replaceChildren(i); } } matrixSchaerfen(); }, {root: m, rootMargin: '60%'});
+  m.replaceChildren(...liste.map((g, i) => {
+    const e = document.createElement('div'), o = document.createElement('button'), u = document.createElement('div'), n = document.createElement('span'), s = document.createElement('span'), w = document.createElement('button'), b = document.createElement('b');
+    e.className = 'sb'; e.g = g; o.className = 'so'; o.setAttribute('aria-label', 'Bild ' + (i + 1) + ', ' + g.name + ', groß ansehen'); o.onclick = () => { hierS = g; auf(liste.indexOf(g)); };
+    u.className = 'su'; b.textContent = i + 1; n.className = 'sn'; n.textContent = g.name; s.className = 'ss'; w.className = 'sh'; w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'; w.setAttribute('aria-label', g.name + ' markieren'); w.onclick = () => { hierS = g; umschalten([g]); };
+    u.append(b, n, s, w); if (LOKAL) { const k = document.createElement('button'); k.className = 'sk'; k.innerHTML = KORB; k.setAttribute('aria-label', g.name + ' zum Löschen markieren'); k.onclick = () => { hierS = g; tonneUm(g); }; u.append(k); }
+    if (g.klein || g.mini) { const q = new Image(); q.alt = ''; q.onload = () => { const v = q.naturalWidth / q.naturalHeight; if (!i && Math.abs(v - sbild) > .1) { sbild = v; matrixLegen(); } }; q.src = g.klein || g.mini; o.append(q); }
+    e.append(o, u); sblick.observe(e); return e;
+  }));
+  m.reihe = liste[0]; matrixLegen(); m.scrollTop = alt ? y : 0;
+  const f = serienFolge(), nr = f.indexOf(reihe); $('svor').disabled = nr < 1; $('snach').disabled = nr < 0 || nr === f.length - 1; $('svor').style.opacity = $('svor').disabled ? .35 : 1; $('snach').style.opacity = $('snach').disabled ? .35 : 1;
+  m.titel = (reihe.reihe ? 'Aufnahmereihe' : 'Serie') + (nr >= 0 && f.length > 1 ? ' ' + (nr + 1) + ' von ' + f.length : ''); zeigen(); zeigeHier();
+}
+function zeigeHier() { const e = [...$('sm').children].find(q => q.g === hierS); if (e) e.scrollIntoView({block: 'nearest'}); }
+function matrixZeigen() {
+  let m = 0, t = 0;
+  for (const e of $('sm').children) { const a = wahl.has(e.g.s), b = tonne.has(e.g.s); m += a; t += b; e.classList.toggle('an', a); e.classList.toggle('weg', b); e.classList.toggle('hier', e.g === hierS); e.querySelector('.ss').textContent = sterneAn() ? '★'.repeat(e.g.sterne || 0) : ''; e.querySelector('.sh').setAttribute('aria-pressed', a); const k = e.querySelector('.sk'); if (k) k.setAttribute('aria-pressed', b); }
+  const tagW = document.createElement('span'); tagW.className = 'sd';
+  const x = $('sname'), b = document.createElement('b'), z = liste[0] && liste[0].zeit; b.textContent = $('sm').titel || 'Serie'; if (z) tagW.textContent = ' · ' + z.slice(8, 10) + '.' + z.slice(5, 7) + '.' + z.slice(0, 4) + ' ' + z.slice(11);
+  x.replaceChildren(b, meldung ? ' · ' + meldung : ' · ' + zahl(liste.length, 'Bild', 'Bilder'), meldung ? '' : tagW, meldung ? '' : (m ? ' · ' + m + ' markiert' : '') + (t ? ' · ' + t + ' zum Löschen' : ''));
+  const r = rest(); $('srest').textContent = !r.length && t ? 'Löschmarken entfernen' : 'Rest zum Löschen'; $('sweg').textContent = t ? t + ' löschen …' : 'Löschen …'; $('sweg').style.opacity = t ? 1 : .45;
+}
+const rest = () => liste.filter(g => !wahl.has(g.s) && !tonne.has(g.s) && !g.sterne);
+$('srest').title = 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren';
+$('srest').onclick = () => {
+  const r = rest(), t = liste.filter(g => tonne.has(g.s));
+  if (!r.length) { if (t.length) markieren(t, ''); return; }
+  if (r.length + t.length === liste.length) { kurz('Zuerst die Bilder markieren oder mit Sternen versehen, die bleiben sollen.'); return; }
+  markieren(r, 'l');
+};
+$('sweg').onclick = () => loeschFragen();
+// Scharfe Bilder in Kachelgroesse, zwei gleichzeitig, nur in der Naehe des Ausschnitts
+let schaerftS = 0;
+async function matrixSchaerfen() {
+  while (schaerftS < 2 && reihe && offen < 0) {
+    const e = [...$('sm').children].find(q => q.nah && !q.scharf && !q.laeuft && !q.ohne); if (!e) return;
+    schaerftS++; e.laeuft = true;
+    try {
+      const o = e.firstChild, {blob} = await bild(e.g); if (!blob) { e.ohne = true; if (!o.firstChild) o.textContent = 'Keine Vorschau'; continue; }
+      const u = adr(blob), i = new Image(); i.src = u;
+      try {
+        await i.decode(); if (!e.isConnected) continue;
+        const d = devicePixelRatio || 1, q = Math.min(1, o.clientWidth * d / i.naturalWidth, o.clientHeight * d / i.naturalHeight), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * q)); c.height = Math.max(1, Math.round(i.naturalHeight * q));
+        const z = c.getContext('2d', {colorSpace: 'display-p3'}) || c.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(i, 0, 0, c.width, c.height);   // P3: Canvas kennt sonst nur sRGB
+        o.replaceChildren(c); e.scharf = true;
+        const v = i.naturalWidth / i.naturalHeight; if (e.g === liste[0] && Math.abs(v - sbild) > .1) { sbild = v; matrixLegen(); }
+      } finally { i.src = ''; URL.revokeObjectURL(u); }
+    } catch (x) { e.ohne = true; } finally { e.laeuft = false; schaerftS--; }
+  }
+}
+function serieTaste(e) {
+  const t = e.key.toLowerCase(), i = liste.indexOf(hierS), geh = {arrowleft: -1, arrowright: 1, arrowup: -spalten, arrowdown: spalten}[t], a = document.activeElement;
+  if (a && a.tagName === 'SELECT') { if (t === 's' || t === 'escape') a.blur(); else if (geh || t === ' ' || t === 'enter') return; }
+  if (geh) { e.preventDefault(); let n = i + geh; if (n >= liste.length && t === 'arrowdown' && Math.floor(i / spalten) < Math.floor((liste.length - 1) / spalten)) n = liste.length - 1; if (n >= 0 && n < liste.length) { hierS = liste[n]; if (a && a !== document.body) a.blur(); zeigen(); zeigeHier(); } return; }
+  if (t === 'pageup' || t === 'pagedown') { e.preventDefault(); $(t === 'pageup' ? 'svor' : 'snach').click(); return; }
+  if (e.repeat) { if (t === ' ') e.preventDefault(); return; }
+  if (t === 's' || t === 'escape') { e.preventDefault(); serieZu(); return; }
+  if (t === 'enter') { if (a && a.tagName === 'BUTTON') return; e.preventDefault(); auf(i); return; }
+  if (t === ' ' || t === 'd') { e.preventDefault(); if (a) a.blur(); meldung = ''; if (t === 'd') tonneUm(hierS); else umschalten([hierS]); return; }
+  if (LOKAL && (t === 'delete' || t === 'backspace')) { e.preventDefault(); loeschFragen(); return; }
+  if (t === 'b') { bearbeiten(hierS, x => { meldung = x; zeigen(); }); return; }
+  if (sterneAn() && /^[0-5]$/.test(e.key)) { meldung = ''; bewerten([hierS], +e.key); }
+}
+const andere = d => { const f = serienFolge(), s = f[f.indexOf(reihe) + d]; if (s) serieAuf(s, s.l[0], 'raster'); };
+$('svor').onclick = () => andere(-1); $('snach').onclick = () => andere(1); $('szu').onclick = serieZu;
+$('szahl').onchange = e => { try { localStorage.setItem('omdphoto-serie-zahl', e.target.value); } catch (x) {} matrixLegen(); for (const q of $('sm').children) q.scharf = false; e.target.blur(); zeigeHier(); matrixSchaerfen(); };
+$('gstap').onclick = () => { stapelAn = !stapelAn; try { localStorage.setItem('omdphoto-stapel', stapelAn ? '1' : '0'); } catch (e) {} serienKnopf(); neuOrdnen(); };
+// Aus der Uebersicht: die Serie unter dem Mauszeiger, sonst die erste, die gerade zu sehen ist
+let zeigtAuf = null; $('gin').addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.b'); zeigtAuf = b && e.pointerType === 'mouse' ? b : null; }); $('gin').addEventListener('pointerleave', () => { zeigtAuf = null; });
+$('gser').onclick = () => {
+  const von = e => { if (!e) return null; if (e.viele) return e.viele[0].serie.l[0]; const g = gruppen.find(q => q.s === e.dataset.s); return g && g.serie ? g : null; }, oben = h.querySelector('.kopf').offsetHeight;
+  let g = zeigtAuf && zeigtAuf.isConnected ? von(zeigtAuf) : null;
+  if (!g) for (const e of $('gin').querySelectorAll('.b')) { const r = e.getBoundingClientRect(); if (r.bottom < oben + 20) continue; if (r.top > innerHeight) break; if ((g = von(e))) break; }
+  if (!g) { const s = serienFolge()[0] || serien[0]; g = s && s.l[0]; } if (g) serieAuf(g.serie, g);
+};
+$('vser').onclick = $('vser2').onclick = () => { if (reihe) { zu(); return; } const g = sichtbar()[offen]; if (g && g.serie) serieAuf(g.serie, g, 'gross'); };
+serienKnopf();
+
 // Fragefenster; liegt im Vollbild mit darin, sonst waere es dort nicht zu sehen. Antwort: Kennung des Knopfs oder ''
 let fragt = null;
 function frage(titel, texte, knoepfe, dazu) {
@@ -2341,9 +2506,11 @@ function frage(titel, texte, knoepfe, dazu) {
 addEventListener('keydown', e => {
   if (h.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   if (fragt) { if (e.key === 'Escape' && !$('frage').dataset.fest) fragt(''); return; }
+  if (reihe && offen < 0) { serieTaste(e); return; }
   if (offen < 0) {
     const nd = document.getElementById('nd'), a = document.activeElement;
     if (e.key.toLowerCase() === 't' && !e.repeat && !$('gbk').hidden && !(nd && !nd.hidden) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { e.preventDefault(); baumZeigen($('gbaum').hidden); }
+    if (e.key.toLowerCase() === 's' && !e.repeat && !(nd && !nd.hidden) && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { e.preventDefault(); $('gser').click(); }
     return;
   }
   const g = sichtbar()[offen], taste = e.key.toLowerCase();
@@ -2354,13 +2521,13 @@ addEventListener('keydown', e => {
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
+  if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }
   if (taste === 'r') { if (!e.repeat) { if (beides(g)) $('vj').click(); else if (haupt(g)) kurz($('vj').title + '.'); } return; }
   if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
   if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
 // ---- Loeschen: nur mit a-Shell oder Mac-App ----
-const zahl = (n, e, m) => n.toLocaleString('de-DE') + ' ' + (n === 1 ? e : m);
 let loescht = false, abwarten = async () => {};
 if (LOKAL) window.OMD_FERTIG = async () => { await abwarten(true); return !offenGesamt; };   // vor dem Aktualisieren
 function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehmen
@@ -2370,6 +2537,7 @@ function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehm
   if (vorn && fort(vorn)) platz = liste.slice(0, offen).filter(g => !fort(g)).length; else if (vorn) platz = liste.filter(g => !fort(g)).indexOf(vorn);
   for (const g of gruppen) if (fort(g)) { wahl.delete(g.s); tonne.delete(g.s); blickfeld.delete(g); for (const u of [g.klein, g.mini]) if (u) URL.revokeObjectURL(u); }
   gruppen = gruppen.filter(g => !fort(g)); liste = liste.filter(g => !fort(g));
+  serienFinden();
   if (nur === 'l' && !tonne.size) { nur = ''; $('gfilter').value = '0'; }
   if (offen < 0) { neuOrdnen(); return; }
   veraltet = true; if (!liste.length) zu(); else if (vorn && fort(vorn)) auf(Math.min(platz, liste.length - 1)); else { offen = platz; $('vn').textContent = vorn.name + ' · ' + (offen + 1) + ' von ' + liste.length; $('vz').disabled = !offen; $('vm').disabled = offen === liste.length - 1; zeigen(); }
@@ -2378,19 +2546,19 @@ async function loeschFragen() {
   if (loescht || !LOKAL) return; loescht = true;
   try {
     const sagen = t => { if (offen >= 0) kurz(t); else { meldung = t; zeigen(); } };
-    let l = gruppen.filter(g => tonne.has(g.s)); const eins = !l.length && offen >= 0;
+    let l = (reihe ? liste : gruppen).filter(g => tonne.has(g.s)); const eins = !l.length && offen >= 0;
     if (eins) l = [sichtbar()[offen]];
     if (!l.length) { sagen('Es ist nichts zum Löschen markiert. Dafür unter einem Bild den Papierkorb antippen.'); return; }
     await abwarten(true); if (offenGesamt) { sagen('Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'); return; }
     if (sterneAn()) await Promise.race([Promise.all(l.map(g => kopf(g).catch(() => {}))), new Promise(f => setTimeout(f, 4000))]);
     const d = l.flatMap(g => g.d), paar = l.some(beides), hell = sterneAn() ? l.filter(g => g.sterne).length : 0, unklar = sterneAn() ? l.filter(g => haupt(g) && g.sterne === undefined).length : 0;
-    const a = await frage((l.length === 1 ? (eins ? 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + ' wirklich löschen?', [
+    const a = await frage((l.length === 1 ? (eins ? 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + (reihe && !eins ? ' dieser Serie' : '') + ' wirklich löschen?', [
       (l.length === 1 ? l[0].name + '. ' : '') + 'Das ' + (d.length === 1 ? 'ist 1 Datei' : 'sind ' + zahl(d.length, '', 'Dateien')) + (paar ? ' (RAW und JPEG)' : '') + '.',
       !eins && offen >= 0 && !tonne.has(sichtbar()[offen].s) ? '!Das gerade gezeigte Bild ist nicht dabei.' : '',
       hell ? '!Achtung: ' + (l.length === 1 ? 'Das Bild hat Sterne.' : zahl(hell, 'davon hat', 'davon haben') + ' Sterne.') : '',
       unklar ? '!Bei ' + zahl(unklar, 'Bild', 'Bildern') + ' ist noch nicht bekannt, ob Sterne vergeben sind.' : '',
       window.OMD_MAC ? 'Die Dateien kommen in den Papierkorb. Auf einer Speicherkarte wird der Platz erst frei, wenn du ihn leerst.' : 'Die Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.'],
-      [['', 'Abbrechen'], ...(eins ? [] : [['ansehen', 'Erst ansehen']]), ['ja', 'Löschen', 'rt']]);
+      [['', 'Abbrechen'], ...(eins || reihe ? [] : [['ansehen', 'Erst ansehen']]), ['ja', 'Löschen', 'rt']]);
     if (a === 'ansehen') { if (offen >= 0) zu(); nur = 'l'; ab = 0; $('gfilter').value = 'l'; art = 'alles'; meldung = ''; malen(); h.scrollTop = 0; return; }
     if (a === 'ja') await loeschen(l, !window.OMD_MAC);
   } finally { loescht = false; }

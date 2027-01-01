@@ -35,11 +35,13 @@ function exifLesen(puffer) {
   const st = a.get(0x4746); if (st && st.typ === 3 && st.o + 2 <= n) { r.sterne = zahl(st); r.sterneOrt = st.o; r.le = le; } r.f = zahl(x.get(0x829D)); r.t = zahl(x.get(0x829A)); r.mm = zahl(x.get(0x920A)); r.iso = zahl(x.get(0x8827));
   r.wann = wort(x.get(0x9003)) || wort(a.get(0x132)); r.objektiv = wort(x.get(0xA434));
   const mk = x.get(0x927C);
-  if (!r.objektiv && mk) {   // Objektivname in den Herstellerangaben von Olympus / OM System
+  r.sub = wort(x.get(0x9291));
+  if (mk) {   // Herstellerangaben von Olympus / OM System: Objektivname und Serienaufnahme
     const kopf = txt(mk.o, 10), weit = kopf === 'OM SYSTEM' ? 16 : kopf === 'OLYMPUS' ? 12 : 0;
     if (weit && mk.o + weit < n) {
-      const ml = v.getUint16(mk.o + weit - 4) === 0x4949, q = ifd(mk.o + weit, mk.o, ml).get(0x2010);
-      if (q) r.objektiv = wort(ifd(q.typ === 7 ? q.o : mk.o + zahl(q), mk.o, ml).get(0x203));
+      const ml = v.getUint16(mk.o + weit - 4) === 0x4949, m = ifd(mk.o + weit, mk.o, ml), q = m.get(0x2010), c = m.get(0x2020), unter = e => ifd(e.typ === 7 ? e.o : mk.o + zahl(e), mk.o, ml);
+      if (c) { const d = unter(c).get(0x600); if (d && d.typ === 3 && d.l >= 2 && d.o + 4 <= n) r.reihe = [v.getUint16(d.o, ml), v.getUint16(d.o + 2, ml)]; }   // [0 = Einzelbild, sonst Serie oder Bracketing; Nummer in der Serie]
+      if (q && !r.objektiv) r.objektiv = wort(unter(q).get(0x203));
     }
   }
   return r;

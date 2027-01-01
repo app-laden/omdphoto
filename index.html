@@ -85,6 +85,11 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <ul><li>Am besten mit einem kleinen Ordner anfangen und mit „＋ Ordner“ weitere dazuladen.</li><li>Der Ordner muss jedes Mal neu gewählt werden.</li><li>Die Originale bleiben immer unverändert. Sterne stehen nur in der App und in geteilten Kopien.</li><li>Braucht iOS oder iPadOS ab 18.4. Sonst „Einzelne Dateien wählen“.</li></ul>
 <p><b>Netzlaufwerk:</b> Es muss vorher in der Dateien-App verbunden sein: dort „…“ → „Mit Server verbinden“.</p>
 <p><b>Gut zu wissen:</b> Beide Wege merken sich Sterne und Einstellungen getrennt.</p></details>
+<details class="innen"><summary>Serienbilder ansehen und aussortieren</summary>
+<p>omdphoto erkennt Serien und Bracketing-Reihen an den Aufnahmedaten. In der Übersicht liegen sie als Stapel, mit „Stapel“ schaltest du das ab. Das Symbol mit den hintereinander liegenden Bildern ist grau, bis eine Serie gefunden ist.</p>
+<p>Das Symbol, die Taste S oder ein Klick auf den Stapel öffnet die Serienbildansicht. Noch einmal S oder das Symbol führt zurück. Daneben wählst du, wie viele Bilder ohne Scrollen auf den Bildschirm passen.</p>
+<ul><li><b>Pfeiltasten</b> gehen von Bild zu Bild. Leertaste, D, 1 bis 5 und B wirken wie im großen Bild.</li><li><b>Klick oder Enter</b> zeigt ein Bild groß, auch mit 1:1. Zurück geht es in die Serie.</li><li><b>„Rest zum Löschen“</b> nimmt alle Bilder der Serie, die weder markiert sind noch Sterne haben. Gelöscht wird erst mit „Löschen …“ nach der Nachfrage.</li><li><b>‹ ›</b> oder Bild auf/ab wechselt zur nächsten Serie.</li></ul>
+<p>Bei Olympus und OM System steht die Serie in den Bildern. Bei anderen Kameras gelten mindestens drei Bilder mit höchstens einer halben Sekunde Abstand als Serie.</p></details>
 <details class="innen"><summary>Zwischen Ordnern wechseln</summary>
 <p>„Ordner“ oben links (Taste T) zeigt neben den Bildern einen Verzeichnisbaum und blendet ihn wieder aus. Der Pfeil klappt einen Ordner auf, der Name zeigt seine Bilder samt Unterordnern. Die Linie zwischen Baum und Bildern lässt sich verschieben, ein Doppelklick darauf setzt die Breite zurück.</p>
 <p>Mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> wird nur der gewählte Ordner durchsucht. Das ist bei großen Archiven viel schneller. <span class="nurmac">„Eine Ebene höher“ zeigt auch die Ordner daneben.</span><span class="nurios">Der Baum beginnt bei dem Ordner, den du in der Dateien-Auswahl geöffnet hast. Wähle dort also ruhig einen weiter oben.</span></p></details>
@@ -153,7 +158,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.23.1',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.24.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
