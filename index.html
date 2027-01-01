@@ -97,7 +97,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p>Mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> wird nur der gewählte Ordner durchsucht. Das ist bei großen Archiven viel schneller. <span class="nurmac">„Eine Ebene höher“ zeigt auch die Ordner daneben.</span><span class="nurios">Der Baum beginnt bei dem Ordner, den du in der Dateien-Auswahl geöffnet hast. Wähle dort also ruhig einen weiter oben.</span></p></details>
 <details class="innen"><summary>Bilder durchsehen, markieren und löschen</summary>
 <p>Am schnellsten gehst du die Bilder einmal groß durch und entscheidest bei jedem:</p>
-<ul><li><b>Markieren</b> (Leertaste): zum Beispiel zum Laden oder Teilen.</li><li><b>Zum Löschen markieren</b> (D oder Papierkorb): Es wird noch nichts gelöscht. Ein Bild ist entweder markiert oder zum Löschen markiert.</li><li><b>Sterne</b> (1 bis 5, 0 entfernt sie).</li><li><b>Blättern</b> (← → oder wischen).</li><li><b>Vollbild</b> (F, noch einmal F beendet es).</li><li><b>Aufnahmedaten</b> (I wie Info, dasselbe wie „EXIF“).</li></ul>
+<ul><li><b>Markieren</b> (Leertaste): zum Beispiel zum Laden oder Teilen.</li><li><b>Zum Löschen markieren</b> (D oder Papierkorb): Es wird noch nichts gelöscht. Ein Bild ist entweder markiert oder zum Löschen markiert.</li><li><b>Sterne</b> (1 bis 5, 0 entfernt sie).</li><li><b>Blättern</b> (← → oder wischen).</li><li><b>Vollbild</b> (F, noch einmal F beendet es).</li><li><b>1:1</b> (Z wie Zoom, noch einmal Z zeigt das ganze Bild).</li><li><b>Aufnahmedaten</b> (I wie Info, dasselbe wie „EXIF“).</li></ul>
 <p>Danach wählst du über den Bildern „Markierte“, „Zum Löschen“ oder eine Sternezahl. Auch groß blätterst du dann nur durch diese Bilder.</p>
 <p><b>Löschen</b> („Löschen …“ oder die Löschtaste): Gelöscht werden alle zum Löschen markierten Bilder, im großen Bild ohne solche Markierung das gezeigte. RAW und JPEG gehen immer zusammen. Vorher fragt omdphoto nach und nennt die Zahl der Dateien.</p>
 <p>Am Mac kommen die Dateien in den Papierkorb, wenn das Laufwerk einen hat. Auf iPhone und iPad wird <b>endgültig</b> gelöscht. Löschen geht nur mit a-Shell oder der Mac-App, nicht bei „Direkt öffnen“ und nie auf der Kamera.</p>
@@ -160,7 +160,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.25.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.25.1',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
