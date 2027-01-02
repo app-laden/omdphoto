@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2014,6 +2014,9 @@ h.innerHTML = `<style>
 #voll .oben{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:#000}
 #voll .unten{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#000}
 #voll.pur .l{opacity:0;pointer-events:none}
+#vgl{position:absolute;left:0;width:50%;display:flex;flex-direction:column;gap:6px;padding-right:3px;z-index:1}#vgl[hidden],#vru[hidden]{display:none}#vgl .vp{flex:1 1 0;min-height:0;display:flex;flex-direction:column}#vgl .vpb{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none}#vgl .vpb img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+#gal .vpu{flex:none;height:30px;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--fl);color:var(--ls);font-size:13px;white-space:nowrap;overflow:hidden;cursor:pointer;border-radius:6px;box-sizing:border-box}#gal .vpu b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--tx);font-weight:400}#gal .vpu .ss{color:#ffd34d;letter-spacing:-1px}#gal .vpu .sz{flex:1}#gal .vpu.dran{box-shadow:inset 0 0 0 2px var(--ak)}#gal .vpu.dran b{font-weight:700}#gal .vpu .hk{color:var(--ak);font-weight:700}#gal .vpu .lk{color:#ff6b5e}#gal .vpu button{flex:none;min-width:34px;height:26px;border-radius:6px;background:#3a4350;color:var(--tx);font-size:13px;padding:0 7px}
+#vru{position:absolute;left:calc(50% + 3px);right:0;z-index:1}#voll.vgl video{left:50%;width:50%}@media(max-width:480px){#gal .vpu{padding:0 4px;gap:4px;font-size:12px}#gal .vpu button{min-width:28px;padding:0 4px}}
 #vf{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #vf img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #voll video{position:absolute;inset:80px 0;width:100%;height:calc(100% - 160px);z-index:1}
@@ -2077,12 +2080,13 @@ ${SERIE_CSS}
 <div id="gsterne" hidden>Sterne für die markierten Bilder<div class="zeile"></div><button class="kn" id="gkeine">Sterne entfernen</button></div>
 <div id="serie" role="region" aria-label="Serienbildansicht" hidden><div class="sob"><button class="kn sicon" id="szu" aria-pressed="true" aria-label="Serienbildansicht beenden" title="Zurück zur normalen Ansicht (Taste S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><select id="szahl" aria-label="Bilder auf dem Bildschirm" title="So viele Bilder passen ohne Scrollen auf den Bildschirm"></select>
 <button class="kn" id="svor" aria-label="Vorige Serie">‹</button><div id="sname" role="status"></div><button class="kn" id="snach" aria-label="Nächste Serie">›</button><button class="kn" id="srest" hidden>Rest zum Löschen</button><button class="kn" id="sweg" hidden>Löschen …</button></div><div id="sm"></div></div>
-<div id="voll" hidden><div id="vf"><img id="vi" alt=""></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
+<div id="voll" hidden><div id="vgl" hidden></div><div id="vf"><img id="vi" alt=""></div><div id="vru" class="vpu" hidden></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn sicon" id="vser" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn sicon" id="vp" aria-pressed="false" aria-label="Vergleichen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM3 13h8v6H3zM13 5h8v14h-8z"/></svg></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', NEF: 'raw', NRW: 'raw', CR2: 'raw', CR3: 'raw', ARW: 'raw', SR2: 'raw', RAF: 'raw', RW2: 'raw', RWL: 'raw', PEF: 'raw', SRW: 'raw', DNG: 'raw', MOV: 'film', MP4: 'film'};
+let pins = [], aktiv = -1;   // Vergleichen: [{g, ...}] links; aktiv = welches davon ausgewaehlt ist, -1 = das rechte
 let gruppen = [], art = 'jpg', wahl = new Set(), tonne = new Set(), nur = '', offen = -1, meldung = '';
 const mb = b => (b / 1e6).toLocaleString('de-DE', {maximumFractionDigits: b < 1e7 ? 1 : 0}) + ' MB';
 const dateien = g => g.d.filter(x => art === 'alles' || x.art === art);
@@ -2482,7 +2486,7 @@ function zeigen() {
   const gleich = w.length && w.every(g => (g.sterne || 0) === (w[0].sterne || 0)) ? w[0].sterne || 0 : 0;
   [...$('gsterne').querySelector('.zeile').children].forEach((b, i) => b.classList.toggle('an', i < gleich)); v.forEach(marke);
   $('ginfo').textContent = (meldung || (d.length ? w.length + ' von ' + v.length + ' markiert · ' + d.length + (d.length === 1 ? ' Datei, ' : ' Dateien, ') + mb(d.reduce((a, x) => a + x.f.size, 0)) : v.length + (v.length === 1 ? ' Bild' : ' Bilder') + ' · über den Kreis markieren')) + (!meldung && tonne.size ? ' · ' + tonne.size.toLocaleString('de-DE') + ' zum Löschen' : '');
-  const g = v[offen]; if (g) { $('vzu').textContent = reihe ? '‹ Zur Serie' : 'Schließen'; for (const i of ['vser', 'vser2']) { $(i).disabled = !g.serie && !reihe; $(i).setAttribute('aria-pressed', !!reihe); $(i).title = reihe ? 'Serienbildansicht beenden (Taste S)' : g.serie ? 'Serienbildansicht (Taste S): ' + g.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
+  if (v[offen]) { const q = v[offen], g = dran(); vglZeigen(); $('vzu').textContent = reihe ? '‹ Zur Serie' : 'Schließen'; for (const i of ['vser', 'vser2']) { $(i).disabled = !q.serie && !reihe; $(i).setAttribute('aria-pressed', !!reihe); $(i).title = reihe ? 'Serienbildansicht beenden (Taste S)' : q.serie ? 'Serienbildansicht (Taste S): ' + q.serie.l.length + ' Bilder' : 'Dieses Bild gehört zu keiner Serie'; } $('vw').classList.toggle('an', wahl.has(g.s)); $('vw').textContent = wahl.has(g.s) ? '✓ Markiert' : 'Markieren'; $('vw2').classList.toggle('an', wahl.has(g.s)); for (const i of ['vd', 'vd2']) { $(i).classList.toggle('rt', tonne.has(g.s)); $(i).setAttribute('aria-pressed', tonne.has(g.s)); } $('voll').classList.toggle('tonne', tonne.has(g.s));
     [...$('vsterne').children].forEach((b, i) => { b.classList.toggle('an', i < (g.sterne || 0)); b.setAttribute('aria-pressed', i < (g.sterne || 0)); });
     $('vs').disabled = !bereit(g); $('vs').style.opacity = bereit(g) ? 1 : .45; }
 }
@@ -2550,12 +2554,12 @@ if (!LOKAL && 'showDirectoryPicker' in window) {
 }
 $('gteil').onclick = () => teilen(gewaehlt().flatMap(dateien), t => { meldung = t; zeigen(); });
 if (KOPIE) $('vs').textContent = 'Kopieren …';
-$('vs').onclick = () => teilen(dateien(sichtbar()[offen]), t => { $('vt').textContent = t; });
+$('vs').onclick = () => teilen(dateien(dran()), t => { $('vt').textContent = t; });
 $('galle').onclick = () => umschalten(sichtbar());
 $('gart').onclick = e => { const v = e.target.dataset.v; if (v) { art = v; meldung = ''; malen(); } };
 $('gsort').onchange = e => { sort = e.target.value; try { localStorage.setItem('omdphoto-sort', sort); } catch (x) {} meldung = ''; malen(); h.scrollTop = 0; if (sort.startsWith('datum')) alleLesen(); };
 $('gfilter').onchange = e => { const f = e.target.value; nur = f === 'm' || f === 'l' ? f : ''; ab = nur ? 0 : +f; meldung = ''; h.scrollTop = 0; malen(); if (ab) { alleLesen(); malen(); } };
-sternzeile($('vsterne'), n => { const g = sichtbar()[offen]; bewerten([g], g.sterne === n ? 0 : n); });
+sternzeile($('vsterne'), n => { const g = dran(); bewerten([g], g.sterne === n ? 0 : n); });
 sternzeile($('gsterne').querySelector('.zeile'), n => { bewerten(gewaehlt(), n); $('gsterne').hidden = true; });
 function filterListe() {
   const alt = $('gfilter').value || '0', o = [['0', 'Alle Bilder'], ['m', ''], ...(LOKAL ? [['l', '']] : []), ...(sterneAn() ? [1, 2, 3, 4, 5].map(n => [n, '★'.repeat(n) + (n < 5 ? ' und mehr' : '')]) : [])];
@@ -2570,7 +2574,7 @@ let rawAn = false, k = 1, cx = .5, cy = .5, adresse = '', finger = new Map(), st
 const G = $('vf'), I = $('vi'), V = $('vv');
 const pass = () => { const w = I.naturalWidth || 4, y = I.naturalHeight || 3, z = Math.min(G.clientWidth / w, G.clientHeight / y); return [w * z, y * z]; };
 const eins = () => Math.max(1.02, (I.naturalWidth || 1) / (devicePixelRatio || 1) / pass()[0]);
-const grenze = x => Math.min(Math.max(4, eins() * 3), Math.max(1, x));
+const grenze = x => Math.min(Math.max(vergleich() ? 14 : 4, eins() * 3), Math.max(1, x));
 // Die Bildflaeche liegt zwischen den Leisten, damit nichts das Bild verdeckt. Antippen blendet sie aus: ganze Flaeche.
 function platz() {
   const V0 = $('voll'), H = V0.clientHeight, pur = V0.classList.contains('pur'); let o = 0, u = 0;
@@ -2578,7 +2582,7 @@ function platz() {
     const b = e.getBoundingClientRect(); if (!b.height) continue;
     if (e.classList.contains('oben')) o = b.bottom; else u = Math.max(u, H - b.top + (e.classList.contains('unten') ? 0 : 4));
   }
-  G.style.top = o + 'px'; G.style.bottom = u + 'px';
+  const v = vergleich(); G.style.left = v ? 'calc(50% + 3px)' : ''; G.style.top = o + 'px'; G.style.bottom = u + (v ? 30 : 0) + 'px'; $('vgl').style.top = o + 'px'; $('vgl').style.bottom = $('vru').style.bottom = u + 'px';
 }
 function setzen() {
   platz();
@@ -2586,10 +2590,11 @@ function setzen() {
   const w = fw * k, y = fh * k, m = (c, l, L) => l <= L ? .5 : Math.min(1 - L / 2 / l, Math.max(L / 2 / l, c));
   cx = m(cx, w, W); cy = m(cy, y, H);
   I.style.width = w + 'px'; I.style.height = y + 'px'; I.style.transform = 'translate(' + (W / 2 - cx * w) + 'px,' + (H / 2 - cy * y) + 'px)';
+  if (vergleich() && (k <= 1.01 || I.naturalWidth)) for (const p of pins) stiftSetzen(p, Math.max(w, y));
   $('v1').textContent = k > 1.01 ? (innerWidth <= 480 && $('voll').classList.contains('ganz') ? 'Ganz' : 'Ganzes Bild') : '1:1';
 }
 function zoom(n, x, y) {   // x, y im Fenster
-  y -= G.offsetTop;
+  y -= G.offsetTop; x -= G.offsetLeft;
   const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(), px = cx + (x - W / 2) / (fw * k), py = cy + (y - H / 2) / (fh * k);
   k = grenze(n); cx = px - (x - W / 2) / (fw * k); cy = py - (y - H / 2) / (fh * k); setzen();
 }
@@ -2599,7 +2604,7 @@ const beides = g => g.d.some(x => x.art === 'jpg') && g.d.some(x => x.art === 'r
 async function auf(i) {
   const v = sichtbar(); if (i < 0 || i >= v.length) return;
   if (offen < 0) rawAn = art === 'raw';
-  const g = v[i]; offen = i; leeren(); $('voll').hidden = false; k = 1; cx = cy = .5; $('vt').textContent = '';
+  const g = v[i]; offen = i; leeren(); $('voll').hidden = false; if (!vergleich()) { k = 1; cx = cy = .5; } aktiv = -1; $('vt').textContent = '';
   $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + v.length; $('vz').disabled = i === 0; $('vm').disabled = i === v.length - 1; zeigen();
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
   if (g.klein || g.mini) I.src = g.klein || g.mini; else I.removeAttribute('src');
@@ -2627,15 +2632,15 @@ async function laden(g, i) {
   const t = $('vt').textContent; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 2500); }
 $('vj').onclick = () => { if (beides(sichtbar()[offen])) artZeigen(!rawAn); };
 $('vart').onclick = e => { const w = e.target.dataset.v; if (w) artZeigen(w === 'raw'); };
-function artZeigen(raw) { if (raw === rawAn) return; rawAn = raw; $('vt').textContent = ''; laden(sichtbar()[offen], offen); }
+function artZeigen(raw) { if (raw === rawAn) return; rawAn = raw; $('vt').textContent = ''; pins.forEach(stiftLaden); laden(sichtbar()[offen], offen); }
 // ---- Aufnahmedaten ----
 let exifAn = false;
 try { exifAn = localStorage.getItem('omdphoto-exif-an') === '1'; } catch (e) {}
 async function exif() {
-  const g = sichtbar()[offen], K = $('vx'); $('ve').setAttribute('aria-pressed', exifAn); K.hidden = !exifAn; if (!g || !exifAn) return;
+  const g = dran(), K = $('vx'); $('ve').setAttribute('aria-pressed', exifAn); K.hidden = !exifAn; if (!g || !exifAn) return;
   let r; K.textContent = 'Wird gelesen …';
-  try { r = await kopf(g); } catch (e) { if (sichtbar()[offen] === g) K.textContent = 'Aufnahmedaten nicht lesbar.'; return; }
-  if (sichtbar()[offen] === g && exifAn) exifZeigen(K, exifFelder(), r, g.d.map(q => q.art));
+  try { r = await kopf(g); } catch (e) { if (dran() === g) K.textContent = 'Aufnahmedaten nicht lesbar.'; return; }
+  if (dran() === g && exifAn) exifZeigen(K, exifFelder(), r, g.d.map(q => q.art));
 }
 $('ve').onclick = () => { exifAn = !exifAn; try { localStorage.setItem('omdphoto-exif-an', exifAn ? '1' : '0'); } catch (e) {} exif(); };
 $('geinst').onclick = () => einstellungen();
@@ -2656,9 +2661,9 @@ for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) G.
 // Hat iPadOS es trotzdem beendet: beim naechsten Loslassen (braucht eine Beruehrung) wieder einschalten
 G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = false; const f = F.requestFullscreen || F.webkitRequestFullscreen; try { const p = f.call(F); if (p) p.catch(() => {}); } catch (e) {} });
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
-function zu() { ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; if (!reihe && liste[offen]) hierR = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else { if (veraltet) neuOrdnen(); else { schaerfen(); zeigen(); } if (rahmenAn) rahmenZeigen(); } }
-$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([sichtbar()[offen]]); $('vd').onclick = $('vd2').onclick = () => tonneUm(sichtbar()[offen]);
-$('v1').onclick = () => einszu(G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
+function zu() { if (!reihe) vglAus(true); ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; if (!reihe && liste[offen]) hierR = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else { if (veraltet) neuOrdnen(); else { schaerfen(); zeigen(); } if (rahmenAn) rahmenZeigen(); } }
+$('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([dran()]); $('vd').onclick = $('vd2').onclick = () => tonneUm(dran());
+$('v1').onclick = () => einszu(G.offsetLeft + G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
 const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
 G.onpointerdown = e => { try { G.setPointerCapture(e.pointerId); } catch (x) {} if (!finger.size) start = null; finger.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (finger.size < 3) { merk(); if (finger.size > 1) start.weit = true; } };
@@ -2666,16 +2671,70 @@ G.onpointermove = e => {
   if (!finger.has(e.pointerId) || !start) return; finger.set(e.pointerId, {x: e.clientX, y: e.clientY});
   const p = [...finger.values()], [x, y] = mitte(p), [fw, fh] = pass(); if (Math.hypot(x - start.x, y - start.y) > 10) start.weit = true;
   if (p.length === 2 && start.d) { k = start.k; cx = start.cx; cy = start.cy; zoom(start.k * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / start.d, start.x, start.y); cx -= (x - start.x) / (fw * k); cy -= (y - start.y) / (fh * k); setzen(); }
-  else if (p.length === 1 && start.k > 1.01) { cx = start.cx - (x - start.x) / (fw * k); cy = start.cy - (y - start.y) / (fh * k); setzen(); }
+  else if (p.length === 1 && start.k > 1.01) { const a = cx, b = cy; cx = start.cx - (x - start.x) / (fw * k); cy = start.cy - (y - start.y) / (fh * k); setzen(); if (e.shiftKey && vergleich()) { for (const q of pins) { q.ox -= cx - a; q.oy -= cy - b; } setzen(); } }
 };
 const hoch = e => {
   if (!finger.has(e.pointerId)) return; finger.delete(e.pointerId); if (finger.size) { merk(); return; }
   const s = start; start = null; if (!s || e.type === 'pointercancel') return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
   if (s.weit) { if (s.n === 1 && s.k <= 1.01 && k <= 1.01 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) auf(offen + (dx < 0 ? 1 : -1)); return; }
-  const j = Date.now(); if (j - tippzeit < 320) { clearTimeout(tipp); tippzeit = 0; einszu(e.clientX, e.clientY); } else { tippzeit = j; tipp = setTimeout(() => { $('voll').classList.toggle('pur'); setzen(); }, 330); }
+  if (vergleich()) waehle(-1);
+  const j = Date.now(); if (j - tippzeit < 320) { clearTimeout(tipp); tippzeit = 0; einszu(e.clientX, e.clientY); } else { tippzeit = j; tipp = setTimeout(() => { if (vergleich()) return; $('voll').classList.toggle('pur'); setzen(); }, 330); }
 };
 G.onpointerup = hoch; G.onpointercancel = hoch;
 addEventListener('resize', () => { if (offen >= 0) setzen(); });
+// ---- Vergleichen: links ein oder zwei angeheftete Bilder, rechts wird weitergeblaettert. Zoom und Ausschnitt laufen gemeinsam. ----
+function vergleich() { return pins.length > 0; }
+function dran() { return pins[aktiv] ? pins[aktiv].g : sichtbar()[offen]; }   // darauf wirken Sterne, Markieren, Loeschen, Bearbeiten und EXIF
+function waehle(n) { if (aktiv === n) return; aktiv = n; zeigen(); exif(); }
+function vglAus(still) { if (!pins.length) return; pins = []; aktiv = -1; vglBauen(); if (!still && offen >= 0) { k = 1; cx = cy = .5; setzen(); zeigen(); exif(); } }
+function anheften(n) {   // 0 = links oben (P), 1 = darunter (L): das rechts gezeigte Bild; steht es dort schon, ist Schluss
+  const g = sichtbar()[offen]; if (!g) return; if (g.d.some(x => x.art === 'film')) { kurz('Videos lassen sich nicht vergleichen.'); return; }
+  if (!pins.length) n = 0; if (pins[n] && pins[n].g === g) { vglAus(); return; }
+  const da = pins.findIndex(p => p.g === g);
+  if (da >= 0) { if (!pins[n]) { kurz('Dieses Bild steht schon links. Erst weiterblättern, dann L.'); return; } pins.reverse(); }   // steht am anderen Platz: tauschen
+  else pins[n] = {g, ox: 0, oy: 0};
+  aktiv = -1; F.classList.remove('pur'); vglBauen(); setzen(); zeigen(); exif();
+}
+function vglBauen() {
+  const an = vergleich(); F.classList.toggle('vgl', an); $('vgl').hidden = $('vru').hidden = !an; $('vp').setAttribute('aria-pressed', an); $('vp').title = an ? 'Vergleich beenden' : 'Vergleichen: dieses Bild links anheften und rechts weiterblättern (Taste P)';
+  for (const p of pins) if (!p.e) {
+    const e = p.e = document.createElement('div'), b = p.b = document.createElement('div'), i = p.i = document.createElement('img'), u = p.u = document.createElement('div'); e.className = 'vp'; b.className = 'vpb'; u.className = 'vpu'; i.alt = p.g.name; i.onload = () => setzen(); b.append(i); e.append(b, u);
+    u.onclick = () => waehle(pins.indexOf(p)); stiftMaus(p); stiftLaden(p);
+  }
+  for (const e of [...$('vgl').children]) if (!pins.some(p => p.e === e)) { const a = e.querySelector('img'); a.onload = null; if (a.dataset.u) URL.revokeObjectURL(a.dataset.u); }
+  $('vgl').replaceChildren(...pins.map(p => p.e)); if (offen >= 0) platz();
+}
+async function stiftLaden(p) {
+  const nr = p.nr = (p.nr || 0) + 1; if (!p.i.src && (p.g.klein || p.g.mini)) p.i.src = p.g.klein || p.g.mini;
+  let q = null; try { q = await bild(p.g, rawAn && beides(p.g)); } catch (e) {} if (nr !== p.nr || !pins.includes(p) || !q || !q.blob) return;
+  const u = adr(q.blob), n = new Image(); n.src = u; try { await n.decode(); } catch (e) { URL.revokeObjectURL(u); return; } if (nr !== p.nr || !pins.includes(p)) { URL.revokeObjectURL(u); return; }
+  if (p.i.dataset.u) URL.revokeObjectURL(p.i.dataset.u); p.i.dataset.u = u; p.i.src = u;
+}
+// lang = laengere Kante des rechten Bildes auf dem Bildschirm: so sind alle Bilder gleich stark vergroessert, auch bei anderer Aufloesung
+function stiftSetzen(p, lang) {
+  const W = p.b.clientWidth, H = p.b.clientHeight, x = p.i.naturalWidth, y = p.i.naturalHeight; if (!x || !W) return; if (k <= 1.01) p.ox = p.oy = 0;
+  const passt = Math.min(W / x, H / y), z = k > 1.01 ? Math.max(passt, lang / Math.max(x, y)) : passt, w = x * z, l = y * z, m = (c, a, L) => a <= L ? .5 : Math.min(1 - L / 2 / a, Math.max(L / 2 / a, c)); p.w = w; p.h = l;
+  p.i.style.width = w + 'px'; p.i.style.height = l + 'px'; p.i.style.transform = 'translate(' + (W / 2 - m(cx + p.ox, w, W) * w) + 'px,' + (H / 2 - m(cy + p.oy, l, H) * l) + 'px)';
+}
+function stiftMaus(p) {   // Klick waehlt aus, Ziehen verschiebt alle gemeinsam (mit Umschalttaste nur dieses), Doppelklick zeigt 1:1
+  let s = null, zuletzt = 0; const b = p.b;
+  b.onpointerdown = e => { if (e.button) return; try { b.setPointerCapture(e.pointerId); } catch (x) {} s = {x: e.clientX, y: e.clientY, weit: false, cx, cy, ox: p.ox, oy: p.oy, id: e.pointerId}; };
+  b.onpointermove = e => { if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.hypot(dx, dy) > 6) s.weit = true; if (k <= 1.01 || !s.weit) return; if (e.shiftKey) { p.ox = s.ox - dx / p.w; p.oy = s.oy - dy / p.h; } else { cx = s.cx - dx / p.w; cy = s.cy - dy / p.h; } setzen(); };
+  b.onpointerup = e => {
+    if (!s) return; const weit = s.weit; s = null; if (weit) return; waehle(pins.indexOf(p)); const j = Date.now(); if (j - zuletzt > 320) { zuletzt = j; return; } zuletzt = 0;
+    if (k > 1.01) { k = 1; cx = cy = .5; } else { const r = p.i.getBoundingClientRect(); cx = (e.clientX - r.left) / r.width; cy = (e.clientY - r.top) / r.height; k = eins(); } setzen();
+  };
+  b.onpointercancel = () => { s = null; }; for (const n of ['touchstart', 'touchmove']) b.addEventListener(n, e => { if (k > 1.01 && e.cancelable) e.preventDefault(); }, {passive: false});
+}
+function vglZeigen() {
+  if (!vergleich()) return; const schild = (u, g, an, mehr) => {
+    const t = (c, x, q) => { const s = document.createElement(c === 'b' ? 'b' : 'span'); if (c !== 'b') s.className = c; s.textContent = x; if (q) s.title = q; return s; }, l = [t('b', g.name, g.name)];
+    if (sterneAn() && g.sterne) l.push(t('ss', '★'.repeat(g.sterne))); if (wahl.has(g.s)) l.push(t('hk', '✓', 'Markiert')); if (tonne.has(g.s)) l.push(t('lk', '✕', 'Zum Löschen markiert')); l.push(t('sz', ''), ...mehr || []); u.replaceChildren(...l); u.classList.toggle('dran', an); };
+  pins.forEach((p, i) => schild(p.u, p.g, aktiv === i));
+  const kn = (n, z, t) => { const b = document.createElement('button'); b.textContent = z; b.title = t; b.setAttribute('aria-label', t); b.onclick = e => { e.stopPropagation(); anheften(n); }; return b; }, g = sichtbar()[offen];
+  schild($('vru'), g, aktiv < 0, [kn(0, '↖', pins[0].g === g ? 'Vergleich beenden (Taste P)' : 'Dieses Bild nach links oben (Taste P)'), kn(1, '↙', pins[1] && pins[1].g === g ? 'Vergleich beenden (Taste L)' : 'Dieses Bild nach links unten (Taste L)')]);
+}
+$('vru').onclick = () => waehle(-1); $('vp').onclick = () => { if (vergleich()) vglAus(); else anheften(0); }; vglBauen();
 // ---- Verzeichnisbaum links. Mit dem Programm kommt er vom Laufwerk (ein Klick oeffnet nur diesen Ordner), sonst aus den geladenen Dateien. ----
 const baumAn = () => { try { return localStorage.getItem('omdphoto-baum') === '1'; } catch (e) { return false; } };
 let baumStand = window.OMD_BAUM || null, wechsleZu = null; const kinderVon = new Map(); let offeneOrdner = new Set();
@@ -2765,14 +2824,14 @@ function serienKnopf() {
 const normalListe = () => { const r = reihe, l = liste; reihe = null; ordnen(); const n = liste; reihe = r; liste = l; return n; };
 const serienFolge = () => [...new Set(normalListe().map(g => g.serie).filter(Boolean))];
 function serieAuf(s, g, her = 'raster') {
-  if (!s) return; reihe = s; hierS = g || s.l[0]; herkunft = her; meldung = ''; sbild = 1.33;
+  if (!s) return; if (document.activeElement) document.activeElement.blur(); reihe = s; hierS = g || s.l[0]; herkunft = her; meldung = ''; sbild = 1.33;
   if (offen >= 0) { zu(); return; }   // zu() zeichnet dann die Matrix
   matrixMalen();
 }
 function serieZu() {
   const g = hierS, s = reihe, her = herkunft; reihe = null; $('serie').hidden = true; $('sm').replaceChildren(); if (sblick) sblick.disconnect(); meldung = ''; neuOrdnen();
   hierR = g; const i = liste.indexOf(g); if (her === 'gross' && i >= 0) { auf(i); return; }
-  if (rahmenAn) { zeigen(); rahmenZeigen(); return; }
+  vglAus(true); if (rahmenAn) { zeigen(); rahmenZeigen(); return; }
   const e = [...$('gin').querySelectorAll('.b')].find(q => q.viele ? q.viele[0].serie === s : q.dataset.s === (g && g.s)); if (e) e.scrollIntoView({block: 'nearest'});
 }
 // Im grossen Bild: Serienansicht aus, das Bild bleibt stehen und geblaettert wird wieder durch alle
@@ -2955,19 +3014,20 @@ addEventListener('keydown', e => {
   const g = sichtbar()[offen], taste = e.key.toLowerCase();
   if (taste === ' ' || taste === 'd') {
     e.preventDefault(); if (e.repeat) return; if (document.activeElement) document.activeElement.blur();   // sonst drueckt die Leertaste auch den Knopf
-    if (taste === 'd') tonneUm(g); else umschalten([g]);
-    if (F.classList.contains('pur') && (LOKAL || taste === ' ')) kurz(tonne.has(g.s) ? 'Zum Löschen markiert' : wahl.has(g.s) ? 'Markiert' : 'Nicht markiert');
+    const a = dran(); if (taste === 'd') tonneUm(a); else umschalten([a]);
+    if (F.classList.contains('pur') && (LOKAL || taste === ' ')) kurz(tonne.has(a.s) ? 'Zum Löschen markiert' : wahl.has(a.s) ? 'Markiert' : 'Nicht markiert');
     return;
   }
   if (LOKAL && (taste === 'delete' || taste === 'backspace')) { e.preventDefault(); if (!e.repeat) loeschFragen(); return; }
   if (taste === 'enter') { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) { rahmenAn = true; zu(); } return; }
   if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
+  if (taste === 'p' || taste === 'l') { if (!e.repeat) anheften(taste === 'p' ? 0 : 1); return; }
   if (taste === 'z') { if (!e.repeat && !$('v1').hidden) $('v1').click(); return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }
   if (taste === 'r') { if (!e.repeat) { if (beides(g)) $('vj').click(); else if (haupt(g)) kurz($('vj').title + '.'); } return; }
-  if (taste === 'b' && !e.repeat) { bearbeiten(g, vsagen); return; }
-  if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([sichtbar()[offen]], +e.key); if (e.key === 'Escape') { if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
+  if (taste === 'b' && !e.repeat) { bearbeiten(dran(), vsagen); return; }
+  if (sterneAn() && /^[0-5]$/.test(e.key)) bewerten([dran()], +e.key); if (e.key === 'Escape') { if (vergleich()) vglAus(); else if (F.classList.contains('ganz')) ganzAus(); else zu(); } if (e.key === 'ArrowLeft') auf(offen - 1); if (e.key === 'ArrowRight') auf(offen + 1); });
 // ---- Loeschen: nur mit a-Shell oder Mac-App ----
 let loescht = false, abwarten = async () => {};
 if (LOKAL) window.OMD_FERTIG = async () => { await abwarten(true); return !offenGesamt; };   // vor dem Aktualisieren
@@ -2978,6 +3038,7 @@ function entfernen(pfade) {   // geloeschte Dateien aus Ansicht und Auswahl nehm
   if (vorn && fort(vorn)) platz = liste.slice(0, offen).filter(g => !fort(g)).length; else if (vorn) platz = liste.filter(g => !fort(g)).indexOf(vorn);
   for (const g of gruppen) if (fort(g)) { wahl.delete(g.s); tonne.delete(g.s); blickfeld.delete(g); for (const u of [g.klein, g.mini]) if (u) URL.revokeObjectURL(u); }
   gruppen = gruppen.filter(g => !fort(g)); liste = liste.filter(g => !fort(g));
+  pins = pins.filter(p => !fort(p.g)); aktiv = -1; vglBauen();
   serienFinden();
   if (nur === 'l' && !tonne.size) { nur = ''; $('gfilter').value = '0'; }
   if (offen < 0) { neuOrdnen(); return; }
@@ -2988,12 +3049,12 @@ async function loeschFragen() {
   try {
     const sagen = t => { if (offen >= 0) kurz(t); else { meldung = t; zeigen(); } };
     let l = (reihe ? liste : gruppen).filter(g => tonne.has(g.s)); const eins = !l.length && offen >= 0;
-    if (eins) l = [sichtbar()[offen]];
+    if (eins) l = [dran()];
     if (!l.length) { sagen('Es ist nichts zum Löschen markiert. Dafür unter einem Bild den Papierkorb antippen.'); return; }
     await abwarten(true); if (offenGesamt) { sagen('Es werden noch Sterne gespeichert. Bitte gleich noch einmal versuchen.'); return; }
     if (sterneAn()) await Promise.race([Promise.all(l.map(g => kopf(g).catch(() => {}))), new Promise(f => setTimeout(f, 4000))]);
     const d = l.flatMap(g => g.d), paar = l.some(beides), hell = sterneAn() ? l.filter(g => g.sterne).length : 0, unklar = sterneAn() ? l.filter(g => haupt(g) && g.sterne === undefined).length : 0;
-    const a = await frage((l.length === 1 ? (eins ? 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + (reihe && !eins ? ' dieser Serie' : '') + ' wirklich löschen?', [
+    const a = await frage((l.length === 1 ? (eins ? vergleich() ? '„' + l[0].name + '“' : 'Dieses Bild' : '1 Bild') : zahl(l.length, '', 'Bilder')) + (reihe && !eins ? ' dieser Serie' : '') + ' wirklich löschen?', [
       (l.length === 1 ? l[0].name + '. ' : '') + 'Das ' + (d.length === 1 ? 'ist 1 Datei' : 'sind ' + zahl(d.length, '', 'Dateien')) + (paar ? ' (RAW und JPEG)' : '') + '.',
       !eins && offen >= 0 && !tonne.has(sichtbar()[offen].s) ? '!Das gerade gezeigte Bild ist nicht dabei.' : '',
       hell ? '!Achtung: ' + (l.length === 1 ? 'Das Bild hat Sterne.' : zahl(hell, 'davon hat', 'davon haben') + ' Sterne.') : '',
@@ -3058,7 +3119,7 @@ async function bearbeiten(g, sagen) {
   try { const a = await ruf('/api/bearbeiten', {pfad: x.f.webkitRelativePath}); sagen(a.text); } catch (e) { sagen('Das Programm antwortet nicht.'); } finally { gibt = false; }
 }
 const vsagen = t => { $('vt').textContent = t; if (t) setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 5000); };
-$('vb').onclick = () => bearbeiten(sichtbar()[offen], vsagen);
+$('vb').onclick = () => bearbeiten(dran(), vsagen);
 $('gbearb').onclick = () => bearbeiten(gewaehlt()[0], t => { meldung = t; zeigen(); });
 if (LOKAL) {   // ---- Betrieb in a-Shell ----
   $('vd').hidden = $('vd2').hidden = $('vl').hidden = $('gweg').hidden = false; $('gladen').hidden = false; if (window.OMD_EIGEN) $('gladen').textContent = 'Umbenennen …';

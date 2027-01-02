@@ -95,7 +95,7 @@ dialog button,.kn2{font:inherit;color:inherit;border:0;cursor:pointer;width:100%
 <p>Mit <span class="nurios">a-Shell</span><span class="nurmac">der Mac-App</span> wird nur der gewählte Ordner durchsucht. Das ist bei großen Archiven viel schneller. <span class="nurmac">„Eine Ebene höher“ zeigt auch die Ordner daneben.</span><span class="nurios">Der Baum beginnt bei dem Ordner, den du in der Dateien-Auswahl geöffnet hast. Wähle dort also ruhig einen weiter oben.</span></p></details>
 <details class="innen"><summary>Bilder durchsehen, markieren und löschen</summary>
 <p>Am schnellsten gehst du die Bilder einmal groß durch und entscheidest bei jedem:</p>
-<ul><li><b>Markieren</b> (Leertaste): zum Beispiel zum Laden oder Teilen.</li><li><b>Zum Löschen markieren</b> (D oder Papierkorb): Es wird noch nichts gelöscht. Ein Bild ist entweder markiert oder zum Löschen markiert.</li><li><b>Sterne</b> (1 bis 5, 0 entfernt sie).</li><li><b>Blättern</b> (← → oder wischen).</li><li><b>Vollbild</b> (F, noch einmal F beendet es).</li><li><b>1:1</b> (Z wie Zoom, noch einmal Z zeigt das ganze Bild).</li><li><b>Aufnahmedaten</b> (I wie Info, dasselbe wie „EXIF“).</li></ul>
+<ul><li><b>Markieren</b> (Leertaste): zum Beispiel zum Laden oder Teilen.</li><li><b>Zum Löschen markieren</b> (D oder Papierkorb): Es wird noch nichts gelöscht. Ein Bild ist entweder markiert oder zum Löschen markiert.</li><li><b>Sterne</b> (1 bis 5, 0 entfernt sie).</li><li><b>Blättern</b> (← → oder wischen).</li><li><b>Vollbild</b> (F, noch einmal F beendet es).</li><li><b>1:1</b> (Z wie Zoom, noch einmal Z zeigt das ganze Bild).</li><li><b>Aufnahmedaten</b> (I wie Info, dasselbe wie „EXIF“).</li><li><b>Vergleichen</b> (P wie Pin): heftet das Bild links an, rechts blätterst du weiter. P ersetzt das angeheftete Bild durch das rechte, L heftet ein zweites darunter. Noch einmal dieselbe Taste ohne Weiterblättern, das Symbol oder Esc beendet den Vergleich. Ein Klick wählt aus, für welches Bild Sterne und Markierungen gelten. 1:1 und Verschieben gelten für alle Bilder gemeinsam, mit gedrückter Umschalttaste verschiebst du nur eines.</li></ul>
 <p><b>Auch in der Übersicht</b> geht alles mit der Tastatur: Die Pfeiltasten bewegen einen weißen Rahmen, Enter öffnet das Bild oder die Serie und führt wieder zurück, Esc blendet den Rahmen aus.</p>
 <p><b>Mehrere Bilder auf einmal markieren:</b> beim ersten Bild den Kreis anklicken, dann mit gedrückter Umschalttaste (⇧) das letzte Bild. Alle dazwischen werden mitmarkiert. Genauso nimmst du Markierungen wieder weg: beim ersten Bild den Kreis ausschalten, dann mit ⇧ das letzte anklicken. Mit dem Papierkorb geht beides auch fürs Löschen. Bilder mit der jeweils anderen Markierung bleiben dabei, wie sie sind.</p>
 <p>Bleibt die Maus einen Moment auf einem Knopf stehen, erscheint eine kurze Erklärung, mit der Taste in Klammern.</p>
@@ -169,7 +169,7 @@ document.getElementById('einstz').onclick=()=>document.getElementById('einstd').
 <script src="galerie.js"></script>
 <script>
 'use strict';
-const VERSION='0.32.0',ZIEL='~/Documents/omdphoto.py';
+const VERSION='0.33.0',ZIEL='~/Documents/omdphoto.py';
 const link=b=>'ashellmini:'+encodeURIComponent(b);
 document.getElementById('v').textContent=VERSION;
 // Jede Zeile ist ein Befehl; "exit" schließt danach das a-Shell-Fenster (iPad).
