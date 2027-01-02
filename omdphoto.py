@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.33.0"
+VERSION = "0.34.0"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -1277,6 +1277,7 @@ footer{position:fixed;inset:auto 0 0;z-index:6;background:var(--fl);border-top:1
 #gbild{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #gbild img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #gname{font-size:14px;color:#d5dae2;text-align:center}
+.zk{font-size:18px;min-width:36px}@media(max-width:999px){.zk{display:none}}
 #gtext{position:absolute;z-index:3;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;white-space:nowrap}
 #gtext:empty{display:none}
 #gart{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(66px + env(safe-area-inset-bottom));z-index:2;padding:2px;background:#0009;transition:opacity .15s}#gart button{min-height:36px;padding:0 12px;font-size:14px}#gross.pur #gart{opacity:0;pointer-events:none}
@@ -1326,7 +1327,7 @@ header #akt{flex:1 1 560px;margin-top:0}
 <div id="serie" role="region" aria-label="Serienbildansicht" hidden><div class="sob"><button class="kn sicon" id="szu" aria-label="Serienbildansicht beenden" title="Zurück zur normalen Ansicht (Taste S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><select id="szahl" aria-label="Bilder auf dem Bildschirm" title="So viele Bilder passen ohne Scrollen auf den Bildschirm"></select><button class="kn" id="svor" aria-label="Vorige Serie">‹</button><div id="sname" role="status"></div><button class="kn" id="snach" aria-label="Nächste Serie">›</button><button class="kn" id="salle">Alle auswählen</button></div><div id="sm"></div></div>
 <div id="gross" hidden><div id="gbild"><img id="gimg" alt=""></div><div id="gtext" role="status"></div><div id="gexif" hidden></div><div id="gart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="o"><button class="kn" id="gzu">Schließen</button><div id="gname"></div><span class="gk"><button class="kn sicon" id="gser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn" id="gw">Auswählen</button></span></div>
-<div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn" id="g1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
+<div class="n"><button class="kn" id="gv">‹ Zurück</button><button class="kn zk" id="gminus" aria-label="Kleiner" title="Kleiner, in Schritten von 10 % (Taste −)">−</button><button class="kn" id="g1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn zk" id="gplus" aria-label="Größer" title="Größer, in Schritten von 10 % (Taste +)">+</button><button class="kn" id="gx" aria-pressed="false">EXIF</button><button class="kn" id="gn">Weiter ›</button></div></div>
 <div id="frage"><div><h2 id="fh">Kamera wird gesucht …</h2><p id="fp"></p><div id="fk" hidden>
 <button class="haupt" data-v="markiert"></button><button data-v="stern">Bilder mit Sternen</button><button data-v="alle"></button></div><button id="fende">✕ Schließen</button></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt">Herunterladen</h2><fieldset><legend>Welche Bilder?</legend><div id="dq"></div></fieldset>
@@ -1564,6 +1565,13 @@ function rasterNachbar(l, e, taste) {
   }
   return gut;
 }
+// Zoom mit + und -: naechste glatte 10 %. voll = Vergroesserung bei 100 % (ein Bildpunkt = ein Bildschirmpunkt), k = jetzige; 1 = ganzes Bild
+function zoomStufe(k, voll, plus) {
+  const p = k / voll * 100; let n = plus ? Math.floor(p / 10 + .001) * 10 + 10 : Math.ceil(p / 10 - .001) * 10 - 10;
+  if (plus && n / 100 * voll <= 1.01) n += 10; const neu = Math.min(n / 100 * voll, Math.max(4, voll * 3));
+  return neu <= 1.01 ? 1 : neu;
+}
+const zoomText = (k, voll) => k <= 1.01 ? 'Ganzes Bild' : Math.round(k / voll * 100) + ' %';
 // Kurze Hilfe an Knoepfen: zeigt der Browser, wenn die Maus einen Moment darauf steht
 function hilfen(h) { for (const i in h) for (const e of document.querySelectorAll(i)) e.title = h[i]; }
 // Klick mit Umschalttaste: l = Bilder in der gezeigten Reihenfolge (Kennungen), anker = zuletzt angeklicktes Bild (oder Stapel), bis = jetzt angeklicktes
@@ -1822,6 +1830,10 @@ async function original(){const g=sichtbar()[offen],b=g&&bildvon(g);if(!g||orig|
  try{await n.decode()}catch(e){if(lade===g.s&&!alsRaw(g)){lade=0;$('gtext').textContent='Original konnte nicht geladen werden.'}return false}
  if(lade!==g.s||alsRaw(g))return false;lade=0;bildLauf++;I.style.visibility='';I.src=n.src;try{await I.decode()}catch(e){}if(sichtbar()[offen]!==g||alsRaw(g))return false;
  orig=n.naturalWidth;$('gtext').textContent='';setzen();return true}
+let stufenUhr=0;
+async function stufe(plus){const i=offen;if(k<=1.01&&!plus||lade)return;await original();if(i!==offen||offen<0)return;const voll=orig?orig/(devicePixelRatio||1)/pass()[0]:4,T=$('gtext');k=zoomStufe(k,voll,plus);setzen();
+ if(!orig||!/^(\d+ %|Ganzes Bild|)$/.test(T.textContent))return;const t=T.textContent=zoomText(k,voll);clearTimeout(stufenUhr);stufenUhr=setTimeout(()=>{if(T.textContent===t)T.textContent=''},1000)}
+$('gplus').onclick=()=>stufe(true);$('gminus').onclick=()=>stufe(false);
 async function einszu(x,y){if(k>1.01){k=1;setzen();return}const i=offen;await original();if(i===offen)zoom(eins(),x,y)}
 function auf(i){const v=sichtbar();if(i<0||i>=v.length)return;offen=i;const g=v[i];if($('gross').hidden)rawAn=A()==='raw';$('gross').hidden=false;document.body.style.overflow='hidden';
  rawLauf++;k=1;cx=cy=.5;orig=0;lade=0;$('gtext').textContent='';I.style.visibility='hidden';grossLaden(g,()=>{if(!alsRaw(g)&&v[i+1])new Image().src=url('gross',v[i+1])});
@@ -1931,6 +1943,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden){$('dnein')
   if(offen>=0&&t==='enter'&&!(a&&a.tagName==='BUTTON'&&a.matches(':focus-visible'))){e.preventDefault();if(!e.repeat){rahmenAn=true;zu()}return}}
  if(offen<0)return;if(e.key==='Escape')zu();if(e.key==='ArrowLeft')auf(offen-1);if(e.key==='ArrowRight')auf(offen+1);
  if(e.key===' '&&!e.repeat){e.preventDefault();if(document.activeElement)document.activeElement.blur();$('gw').click()}
+ if((e.key==='+'||e.key==='='||e.key==='-')&&!e.metaKey&&!e.ctrlKey){e.preventDefault();stufe(e.key!=='-')}
  if(e.key.toLowerCase()==='z'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)$('g1').click();
  if(e.key.toLowerCase()==='i'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)$('gx').click();
  if(e.key.toLowerCase()==='r'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!$('gart').hidden)$('gart').querySelector('[aria-pressed=false]').click()});
@@ -2021,6 +2034,7 @@ h.innerHTML = `<style>
 #vf img{position:absolute;left:0;top:0;max-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 #voll video{position:absolute;inset:80px 0;width:100%;height:calc(100% - 160px);z-index:1}
 #vn{font-size:14px;color:#d5dae2;text-align:center}
+#gal .zk{font-size:18px;min-width:36px}@media(max-width:999px){#gal .zk{display:none}}
 #vt{position:absolute;z-index:3;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:10px;padding:8px 14px;font-size:14px;max-width:90%}
 #vt:empty{display:none}
 #vx{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:14px;background:#000b;border-radius:12px;padding:10px 14px;font-size:14px;max-width:calc(100% - 28px);pointer-events:none;color:#fff}#vx div{display:flex;justify-content:space-between;gap:18px}#vx span{color:#b9c1cd}#vx b{font-weight:600;text-align:right}
@@ -2082,7 +2096,7 @@ ${SERIE_CSS}
 <button class="kn" id="svor" aria-label="Vorige Serie">‹</button><div id="sname" role="status"></div><button class="kn" id="snach" aria-label="Nächste Serie">›</button><button class="kn" id="srest" hidden>Rest zum Löschen</button><button class="kn" id="sweg" hidden>Löschen …</button></div><div id="sm"></div></div>
 <div id="voll" hidden><div id="vgl" hidden></div><div id="vf"><img id="vi" alt=""></div><div id="vru" class="vpu" hidden></div><video id="vv" controls playsinline hidden></video><div id="vt" role="status"></div><div id="vx" hidden></div><div id="vsterne" class="zeile"></div><div id="vart" class="seg" hidden><button data-v="jpg">JPEG</button><button data-v="raw">RAW</button></div>
 <div class="l oben"><button class="kn" id="vzu">Schließen</button><div id="vn"></div><div class="knr"><button class="kn sicon" id="vser" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn korb" id="vd" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="vw">Markieren</button></div></div>
-<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn" id="v1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn sicon" id="vp" aria-pressed="false" aria-label="Vergleichen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM3 13h8v6H3zM13 5h8v14h-8z"/></svg></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
+<div class="l unten"><button class="kn" id="vz" aria-label="Zurück">‹<span class="nb"> Zurück</span></button><button class="kn nur" id="vaus" aria-label="Vollbild beenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="nb">Vollbild</span></button><button class="kn nur sicon" id="vser2" disabled aria-label="Serienbildansicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h12v10H3zM6 10V7h12v10h-3M9 7V4h12v10h-3"/></svg></button><button class="kn nur haken" id="vw2" aria-label="Markieren">✓</button><button class="kn nur korb" id="vd2" aria-label="Zum Löschen markieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="kn zk" id="vminus" aria-label="Kleiner">−</button><button class="kn" id="v1" title="Echte Pixel oder ganzes Bild (Taste Z)">1:1</button><button class="kn zk" id="vplus" aria-label="Größer">+</button><button class="kn" id="ve" aria-pressed="false">EXIF</button><button class="kn nur" id="vj" aria-pressed="false" aria-label="RAW statt JPEG zeigen" hidden><span>JPEG</span><span>RAW</span></button><button class="kn sicon" id="vp" aria-pressed="false" aria-label="Vergleichen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM3 13h8v6H3zM13 5h8v14h-8z"/></svg></button><button class="kn" id="vgross" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="kn" id="vb">Bearbeiten</button><button class="kn" id="vs">Teilen</button><button class="kn" id="vl" hidden>Löschen …</button><button class="kn" id="vm" aria-label="Weiter"><span class="nb">Weiter </span>›</button></div></div>`;
 document.body.append(h);
 const $ = i => document.getElementById(i);
 const ARTEN = {JPG: 'jpg', JPEG: 'jpg', ORF: 'raw', ORI: 'raw', NEF: 'raw', NRW: 'raw', CR2: 'raw', CR3: 'raw', ARW: 'raw', SR2: 'raw', RAF: 'raw', RW2: 'raw', RWL: 'raw', PEF: 'raw', SRW: 'raw', DNG: 'raw', MOV: 'film', MP4: 'film'};
@@ -2598,6 +2612,11 @@ function zoom(n, x, y) {   // x, y im Fenster
   const W = G.clientWidth, H = G.clientHeight, [fw, fh] = pass(), px = cx + (x - W / 2) / (fw * k), py = cy + (y - H / 2) / (fh * k);
   k = grenze(n); cx = px - (x - W / 2) / (fw * k); cy = py - (y - H / 2) / (fh * k); setzen();
 }
+function stufe(plus) {   // in 10-%-Schritten um die Bildmitte
+  if (!adresse || !I.naturalWidth || sichtbar()[offen].d.some(x => x.art === 'film')) return;   // erst wenn das richtige Bild da ist, stimmen die Prozente
+  const voll = I.naturalWidth / (devicePixelRatio || 1) / pass()[0]; k = zoomStufe(k, voll, plus); setzen(); const t = zoomText(k, voll); if (!/^(\d+ %|Ganzes Bild|)$/.test($('vt').textContent)) return; $('vt').textContent = t; clearTimeout(stufenUhr); stufenUhr = setTimeout(() => { if ($('vt').textContent === t) $('vt').textContent = ''; }, 1000);
+}
+let stufenUhr = 0;
 const einszu = (x, y) => { if (!I.naturalWidth) return; if (k > 1.01) { k = 1; setzen(); } else zoom(eins(), x, y); };
 function leeren() { V.pause(); V.hidden = true; V.removeAttribute('src'); V.load(); if (adresse) { URL.revokeObjectURL(adresse); adresse = ''; } }
 const beides = g => g.d.some(x => x.art === 'jpg') && g.d.some(x => x.art === 'raw');
@@ -2618,7 +2637,7 @@ async function laden(g, i) {
   const spaet = setTimeout(() => { if (nr === ladung && da()) $('vt').textContent = 'Bild wird geladen (' + mb(((raw && g.d.find(x => x.art === 'raw')) || haupt(g) || g.d[0]).f.size) + ') …'; }, 500);
   const film = g.d.find(x => x.art === 'film'), da = () => nr === ladung && sichtbar()[offen] === g && !$('voll').hidden;
   $('vj').hidden = !!film; $('vj').disabled = !beides(g); $('vj').title = beides(g) ? 'JPEG oder RAW zeigen (Taste R)' : raw ? 'Von diesem Bild gibt es kein JPEG' : 'Von diesem Bild gibt es kein RAW';
-  $('v1').hidden = $('vb').disabled = !!film; $('vb').style.opacity = film ? .45 : 1; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
+  $('v1').hidden = $('vplus').hidden = $('vminus').hidden = $('vb').disabled = !!film; $('vb').style.opacity = film ? .45 : 1; exif(); kopf(g).then(() => { if (da()) zeigen(); }).catch(() => {}); vorsorgen([g]);
   if (film) { clearTimeout(spaet); adresse = adr(film.f); V.src = adresse; V.hidden = false; return; }
   let q; try { q = await bild(g, raw); } catch (e) { q = null; }
   if (!q || !q.blob) clearTimeout(spaet);
@@ -2663,6 +2682,7 @@ G.addEventListener('pointerup', () => { if (!wieder || echt()) return; wieder = 
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (echt()) wieder = false; else if (F.classList.contains('ganz') && k > 1.01 && Date.now() - beruehrt < 1500) wieder = true; else F.classList.remove('ganz', 'pur'); if (offen >= 0) requestAnimationFrame(() => { if (offen >= 0) setzen(); }); });
 function zu() { if (!reihe) vglAus(true); ganzAus(); leeren(); $('voll').hidden = true; $('voll').classList.remove('pur'); I.onload = null; I.removeAttribute('src'); if (reihe && liste[offen]) hierS = liste[offen]; if (!reihe && liste[offen]) hierR = liste[offen]; offen = -1; finger.clear(); if (reihe) { veraltet = true; matrixMalen(); } else { if (veraltet) neuOrdnen(); else { schaerfen(); zeigen(); } if (rahmenAn) rahmenZeigen(); } }
 $('vzu').onclick = zu; $('vz').onclick = () => auf(offen - 1); $('vm').onclick = () => auf(offen + 1); $('vw').onclick = $('vw2').onclick = () => umschalten([dran()]); $('vd').onclick = $('vd2').onclick = () => tonneUm(dran());
+$('vplus').onclick = () => stufe(true); $('vminus').onclick = () => stufe(false);
 $('v1').onclick = () => einszu(G.offsetLeft + G.clientWidth / 2, G.offsetTop + G.clientHeight / 2);
 const mitte = p => [p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length];
 const merk = () => { const p = [...finger.values()], [x, y] = mitte(p); start = {n: p.length, k, cx, cy, x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, weit: start && start.weit}; };
@@ -2913,7 +2933,7 @@ hilfen({'#gheim': 'Fenster schließen, zurück zur omdphoto-Startseite', '#gwech
   '#gbearb,#vb': 'Bild in deinem Bearbeitungsprogramm öffnen, RAW wenn vorhanden (Taste B)', '#gladen': window.OMD_EIGEN ? 'Bilder umbenennen und in Ordner einsortieren' : 'Bilder in den Zielordner kopieren, dabei umbenennen und einsortieren', '#gweg,#vl,#sweg': 'Zum Löschen markierte Bilder löschen, vorher kommt eine Nachfrage (Entf- oder Löschtaste)', '#gteil,#vs': KOPIE ? 'Kopien in einen Ordner legen, von dort im Finder teilen. Direkt teilen geht in „Verwalten“' : 'An andere Programme oder Geräte weitergeben',
   '#svor': 'Vorige Serie (Taste Bild auf)', '#snach': 'Nächste Serie (Taste Bild ab)', '#srest': 'Alle Bilder der Serie ohne Markierung und ohne Sterne zum Löschen markieren',
   '#vzu': 'Großes Bild schließen (Enter oder Esc)', '#vd,#vd2': 'Zum Löschen markieren, gelöscht wird noch nichts (Taste D)', '#vw,#vw2': 'Bild markieren oder Markierung aufheben (Leertaste)', '#vz': 'Voriges Bild (Taste ←)', '#vm': 'Nächstes Bild (Taste →)',
-  '#vaus': 'Vollbild beenden (Taste F)', '#vgross': 'Vollbild: nur das Bild und eine dünne Leiste (Taste F)', '#ve': 'Aufnahmedaten ein- und ausblenden (Taste I)', '#vart button': 'JPEG oder RAW zeigen (Taste R)', '#vsterne': 'Sterne geben (Tasten 1 bis 5, 0 entfernt sie)'});
+  '#vplus': 'Größer, in Schritten von 10 % (Taste +)', '#vminus': 'Kleiner, in Schritten von 10 % (Taste −)', '#vaus': 'Vollbild beenden (Taste F)', '#vgross': 'Vollbild: nur das Bild und eine dünne Leiste (Taste F)', '#ve': 'Aufnahmedaten ein- und ausblenden (Taste I)', '#vart button': 'JPEG oder RAW zeigen (Taste R)', '#vsterne': 'Sterne geben (Tasten 1 bis 5, 0 entfernt sie)'});
 $('srest').onclick = () => {
   const r = rest(), t = liste.filter(g => tonne.has(g.s));
   if (!r.length) { if (t.length) markieren(t, ''); return; }
@@ -3022,6 +3042,7 @@ addEventListener('keydown', e => {
   if (taste === 'enter') { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) { rahmenAn = true; zu(); } return; }
   if (taste === 's') { if (!e.repeat) { if (g.serie) $('vser').click(); else kurz('Dieses Bild gehört zu keiner Serie.'); } return; }
   if (taste === 'p' || taste === 'l') { if (!e.repeat) anheften(taste === 'p' ? 0 : 1); return; }
+  if (taste === '+' || taste === '=' || taste === '-') { e.preventDefault(); stufe(taste !== '-'); return; }
   if (taste === 'z') { if (!e.repeat && !$('v1').hidden) $('v1').click(); return; }
   if (taste === 'i') { if (!e.repeat) $('ve').click(); return; }
   if (taste === 'f') { if (!e.repeat) $(F.classList.contains('ganz') ? 'vaus' : 'vgross').click(); return; }

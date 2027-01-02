@@ -105,6 +105,13 @@ function rasterNachbar(l, e, taste) {
   }
   return gut;
 }
+// Zoom mit + und -: naechste glatte 10 %. voll = Vergroesserung bei 100 % (ein Bildpunkt = ein Bildschirmpunkt), k = jetzige; 1 = ganzes Bild
+function zoomStufe(k, voll, plus) {
+  const p = k / voll * 100; let n = plus ? Math.floor(p / 10 + .001) * 10 + 10 : Math.ceil(p / 10 - .001) * 10 - 10;
+  if (plus && n / 100 * voll <= 1.01) n += 10; const neu = Math.min(n / 100 * voll, Math.max(4, voll * 3));
+  return neu <= 1.01 ? 1 : neu;
+}
+const zoomText = (k, voll) => k <= 1.01 ? 'Ganzes Bild' : Math.round(k / voll * 100) + ' %';
 // Kurze Hilfe an Knoepfen: zeigt der Browser, wenn die Maus einen Moment darauf steht
 function hilfen(h) { for (const i in h) for (const e of document.querySelectorAll(i)) e.title = h[i]; }
 // Klick mit Umschalttaste: l = Bilder in der gezeigten Reihenfolge (Kennungen), anker = zuletzt angeklicktes Bild (oder Stapel), bis = jetzt angeklicktes
