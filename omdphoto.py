@@ -21,7 +21,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.34.0"
+VERSION = "0.34.1"
 PORT = 8091
 HOST = os.environ.get("KAMERA", "192.168.0.10")
 BASE = "http://" + HOST
@@ -2623,7 +2623,7 @@ const beides = g => g.d.some(x => x.art === 'jpg') && g.d.some(x => x.art === 'r
 async function auf(i) {
   const v = sichtbar(); if (i < 0 || i >= v.length) return;
   if (offen < 0) rawAn = art === 'raw';
-  const g = v[i]; offen = i; leeren(); $('voll').hidden = false; if (!vergleich()) { k = 1; cx = cy = .5; } aktiv = -1; $('vt').textContent = '';
+  const g = v[i]; offen = i; getauscht = -1; leeren(); $('voll').hidden = false; if (!vergleich()) { k = 1; cx = cy = .5; } aktiv = -1; $('vt').textContent = '';
   $('vn').textContent = g.name + ' · ' + (i + 1) + ' von ' + v.length; $('vz').disabled = i === 0; $('vm').disabled = i === v.length - 1; zeigen();
   I.style.visibility = 'hidden'; I.onload = () => { I.style.visibility = ''; setzen(); };
   if (g.klein || g.mini) I.src = g.klein || g.mini; else I.removeAttribute('src');
@@ -2707,16 +2707,19 @@ function vergleich() { return pins.length > 0; }
 function dran() { return pins[aktiv] ? pins[aktiv].g : sichtbar()[offen]; }   // darauf wirken Sterne, Markieren, Loeschen, Bearbeiten und EXIF
 function waehle(n) { if (aktiv === n) return; aktiv = n; zeigen(); exif(); }
 function vglAus(still) { if (!pins.length) return; pins = []; aktiv = -1; vglBauen(); if (!still && offen >= 0) { k = 1; cx = cy = .5; setzen(); zeigen(); exif(); } }
-function anheften(n) {   // 0 = links oben (P), 1 = darunter (L): das rechts gezeigte Bild; steht es dort schon, ist Schluss
+let getauscht = -1;   // Platz, an den der letzte Tastendruck nur getauscht hat
+function loesen(n) { if (!pins[n]) return; getauscht = -1; if (pins.length < 2) { vglAus(); return; } pins.splice(n, 1); aktiv = -1; vglBauen(); setzen(); zeigen(); exif(); }   // nur dieses eine Bild weg, das andere bleibt
+function anheften(n) {   // 0 = links oben (P), 1 = darunter (L): das rechts gezeigte Bild; steht es dort schon, wird dieser Platz geloest
   const g = sichtbar()[offen]; if (!g) return; if (g.d.some(x => x.art === 'film')) { kurz('Videos lassen sich nicht vergleichen.'); return; }
-  if (!pins.length) n = 0; if (pins[n] && pins[n].g === g) { vglAus(); return; }
+  if (!pins.length) n = 0; if (pins[n] && pins[n].g === g) { loesen(getauscht === n ? 1 - n : n); return; }   // nach einem Tausch bleibt das Bild, das vorher am anderen Platz stand
+  getauscht = -1;
   const da = pins.findIndex(p => p.g === g);
-  if (da >= 0) { if (!pins[n]) { kurz('Dieses Bild steht schon links. Erst weiterblättern, dann L.'); return; } pins.reverse(); }   // steht am anderen Platz: tauschen
+  if (da >= 0) { if (!pins[n]) { kurz('Dieses Bild steht schon links. Erst weiterblättern, dann L.'); return; } pins.reverse(); getauscht = n; }   // steht am anderen Platz: tauschen
   else pins[n] = {g, ox: 0, oy: 0};
   aktiv = -1; F.classList.remove('pur'); vglBauen(); setzen(); zeigen(); exif();
 }
 function vglBauen() {
-  const an = vergleich(); F.classList.toggle('vgl', an); $('vgl').hidden = $('vru').hidden = !an; $('vp').setAttribute('aria-pressed', an); $('vp').title = an ? 'Vergleich beenden' : 'Vergleichen: dieses Bild links anheften und rechts weiterblättern (Taste P)';
+  const an = vergleich(); F.classList.toggle('vgl', an); $('vgl').hidden = $('vru').hidden = !an; $('vp').setAttribute('aria-pressed', an); $('vp').title = an ? 'Vergleich ganz beenden (Esc)' : 'Vergleichen: dieses Bild links anheften und rechts weiterblättern (Taste P)';
   for (const p of pins) if (!p.e) {
     const e = p.e = document.createElement('div'), b = p.b = document.createElement('div'), i = p.i = document.createElement('img'), u = p.u = document.createElement('div'); e.className = 'vp'; b.className = 'vpb'; u.className = 'vpu'; i.alt = p.g.name; i.onload = () => setzen(); b.append(i); e.append(b, u);
     u.onclick = () => waehle(pins.indexOf(p)); stiftMaus(p); stiftLaden(p);
@@ -2750,9 +2753,9 @@ function vglZeigen() {
   if (!vergleich()) return; const schild = (u, g, an, mehr) => {
     const t = (c, x, q) => { const s = document.createElement(c === 'b' ? 'b' : 'span'); if (c !== 'b') s.className = c; s.textContent = x; if (q) s.title = q; return s; }, l = [t('b', g.name, g.name)];
     if (sterneAn() && g.sterne) l.push(t('ss', '★'.repeat(g.sterne))); if (wahl.has(g.s)) l.push(t('hk', '✓', 'Markiert')); if (tonne.has(g.s)) l.push(t('lk', '✕', 'Zum Löschen markiert')); l.push(t('sz', ''), ...mehr || []); u.replaceChildren(...l); u.classList.toggle('dran', an); };
-  pins.forEach((p, i) => schild(p.u, p.g, aktiv === i));
-  const kn = (n, z, t) => { const b = document.createElement('button'); b.textContent = z; b.title = t; b.setAttribute('aria-label', t); b.onclick = e => { e.stopPropagation(); anheften(n); }; return b; }, g = sichtbar()[offen];
-  schild($('vru'), g, aktiv < 0, [kn(0, '↖', pins[0].g === g ? 'Vergleich beenden (Taste P)' : 'Dieses Bild nach links oben (Taste P)'), kn(1, '↙', pins[1] && pins[1].g === g ? 'Vergleich beenden (Taste L)' : 'Dieses Bild nach links unten (Taste L)')]);
+  const kn = (n, z, t, f = anheften) => { const b = document.createElement('button'); b.textContent = z; b.title = t; b.setAttribute('aria-label', t); b.onclick = e => { e.stopPropagation(); f(n); }; return b; }, g = sichtbar()[offen];
+  pins.forEach((p, i) => schild(p.u, p.g, aktiv === i, [kn(i, '×', pins.length > 1 ? 'Nur dieses Bild aus dem Vergleich nehmen' : 'Vergleich beenden', loesen)]));
+  schild($('vru'), g, aktiv < 0, [kn(0, '↖', pins[0].g === g ? 'Linkes Bild wieder lösen (Taste P)' : 'Dieses Bild nach links oben (Taste P)'), kn(1, '↙', pins[1] && pins[1].g === g ? 'Unteres Bild wieder lösen (Taste L)' : 'Dieses Bild nach links unten (Taste L)')]);
 }
 $('vru').onclick = () => waehle(-1); $('vp').onclick = () => { if (vergleich()) vglAus(); else anheften(0); }; vglBauen();
 // ---- Verzeichnisbaum links. Mit dem Programm kommt er vom Laufwerk (ein Klick oeffnet nur diesen Ordner), sonst aus den geladenen Dateien. ----
